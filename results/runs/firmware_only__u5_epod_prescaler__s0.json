@@ -1,0 +1,30 @@
+{
+  "case_id": "u5_epod_prescaler",
+  "family": "stm32u5",
+  "fix_sha": "803ad83f",
+  "arm": "firmware_only",
+  "seed": 0,
+  "reasoning_effort": "low",
+  "estimated_input_tokens": 681939,
+  "prompt_tokens": 777205,
+  "cached_tokens": 0,
+  "completion_tokens": 2841,
+  "reasoning_tokens": 2830,
+  "elapsed_s": 86.33,
+  "plan_meta": null,
+  "request_sha256": "8c7932e67478a1c26e81f125ab78ea9d23663194d0350ad8577bfe03ec0002ac",
+  "response_sha256": "9d0f2143c61cfbb6c0cf0425ce8b447811a32d48ec37333ba8b3700218631b36",
+  "summary": {
+    "total_findings": 0,
+    "pdf_verified_quotes": 0,
+    "pdf_located_quotes": 0,
+    "fw_verified": 0,
+    "svd_verified": 0,
+    "mechanism_hit": false,
+    "grounded_hit": false,
+    "strict_hit": false,
+    "components_total": 1,
+    "components_hit": 0
+  },
+  "findings": []
+}

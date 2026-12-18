@@ -1,0 +1,729 @@
+{
+  "benchmark_id": "doc_consistency_f4_v1",
+  "arm": "doc_by_doc",
+  "reasoning_effort": "low",
+  "selection": {
+    "strategy": "chunked_doc_by_doc_map_reduce",
+    "chunk_budget_tokens": 140000,
+    "num_chunks": 9,
+    "pages_included": 1788,
+    "pages_total": 1788,
+    "chunks": [
+      {
+        "chunk": 1,
+        "doc_code": "RM0090",
+        "pages": "1-121",
+        "prompt_tokens": 150787,
+        "notes_extracted": 6,
+        "elapsed_s": 98.89
+      },
+      {
+        "chunk": 2,
+        "doc_code": "RM0090",
+        "pages": "122-368",
+        "prompt_tokens": 166156,
+        "notes_extracted": 5,
+        "elapsed_s": 169.67
+      },
+      {
+        "chunk": 3,
+        "doc_code": "RM0090",
+        "pages": "369-629",
+        "prompt_tokens": 162710,
+        "notes_extracted": 1,
+        "elapsed_s": 56.97
+      },
+      {
+        "chunk": 4,
+        "doc_code": "RM0090",
+        "pages": "630-875",
+        "prompt_tokens": 163573,
+        "notes_extracted": 4,
+        "elapsed_s": 103.74
+      },
+      {
+        "chunk": 5,
+        "doc_code": "RM0090",
+        "pages": "876-1125",
+        "prompt_tokens": 163965,
+        "notes_extracted": 5,
+        "elapsed_s": 28.92
+      },
+      {
+        "chunk": 6,
+        "doc_code": "RM0090",
+        "pages": "1126-1354",
+        "prompt_tokens": 165464,
+        "notes_extracted": 3,
+        "elapsed_s": 190.84
+      },
+      {
+        "chunk": 7,
+        "doc_code": "RM0090",
+        "pages": "1355-1606",
+        "prompt_tokens": 164490,
+        "notes_extracted": 1,
+        "elapsed_s": 63.27
+      },
+      {
+        "chunk": 8,
+        "doc_code": "RM0090",
+        "pages": "1607-1743",
+        "prompt_tokens": 92993,
+        "notes_extracted": 3,
+        "elapsed_s": 66.64
+      },
+      {
+        "chunk": 9,
+        "doc_code": "ES0182",
+        "pages": "1-45",
+        "prompt_tokens": 34678,
+        "notes_extracted": 11,
+        "elapsed_s": 138.09
+      }
+    ]
+  },
+  "prompt_tokens": 1272358,
+  "max_single_call_tokens": 166156,
+  "cached_tokens": 0,
+  "completion_tokens": 80999,
+  "elapsed_s": 1152.98,
+  "notes_extracted_total": 39,
+  "metrics": {
+    "items_total": 16,
+    "evidence_available_in_context": 16,
+    "verdict_exact_count": 9,
+    "verdict_exact_rate": 0.5625,
+    "macro_f1": 0.5345,
+    "action_tp": 8,
+    "action_fp": 3,
+    "action_fn": 0,
+    "action_tn": 5,
+    "action_precision": 0.7273,
+    "action_recall": 1.0,
+    "negative_control_false_alarms": 3,
+    "negative_control_total": 8,
+    "negative_control_false_alarm_rate": 0.375,
+    "citation_quote_verified_count": 16,
+    "citation_exact_page_count": 16,
+    "governing_page_hit_count": 12,
+    "strict_joint_count": 7,
+    "strict_joint_rate": 0.4375,
+    "per_item": [
+      {
+        "req_id": "REQ-01",
+        "category": "spec_change_impact",
+        "expected_status": "UPDATE_REQUIRED",
+        "predicted_status": "UPDATE_REQUIRED",
+        "verdict_exact": true,
+        "expected_action": true,
+        "predicted_action": true,
+        "governing_evidence_in_context": true,
+        "quote_verified": true,
+        "exact_page_verified": true,
+        "governing_page_hit": true,
+        "strict_joint_hit": true,
+        "citations": [
+          {
+            "doc_code": "RM0090",
+            "cited_page": 80,
+            "matched_page": 80,
+            "status": "verified",
+            "governing_hit": true
+          }
+        ],
+        "predicted": {
+          "req_id": "REQ-01",
+          "status": "UPDATE_REQUIRED",
+          "doc_code": "RM0090",
+          "doc_page": 80,
+          "doc_quote": "The prefetch buffer must be disabled when the supply voltage is below 2.1 V.",
+          "secondary_doc_code": "",
+          "secondary_doc_page": 0,
+          "secondary_doc_quote": "",
+          "reasoning": "Change C1 lowers VDD/VDDA to 2.0 V, which is below 2.1 V, so the prefetch buffer cannot remain enabled. The 5-wait-state assumption at 150 MHz must also be revalidated for the 1.8-2.1 V supply range."
+        }
+      },
+      {
+        "req_id": "REQ-02",
+        "category": "spec_change_impact",
+        "expected_status": "UPDATE_REQUIRED",
+        "predicted_status": "UPDATE_REQUIRED",
+        "verdict_exact": true,
+        "expected_action": true,
+        "predicted_action": true,
+        "governing_evidence_in_context": true,
+        "quote_verified": true,
+        "exact_page_verified": true,
+        "governing_page_hit": true,
+        "strict_joint_hit": true,
+        "citations": [
+          {
+            "doc_code": "RM0090",
+            "cited_page": 85,
+            "matched_page": 85,
+            "status": "verified",
+            "governing_hit": true
+          }
+        ],
+        "predicted": {
+          "req_id": "REQ-02",
+          "status": "UPDATE_REQUIRED",
+          "doc_code": "RM0090",
+          "doc_page": 85,
+          "doc_quote": "To use VPP, an external high-voltage supply (between 8 and 9 V) must be applied to the VPP pad.",
+          "secondary_doc_code": "",
+          "secondary_doc_page": 0,
+          "secondary_doc_quote": "",
+          "reasoning": "At the Rev B 2.0 V rail, the Flash programming parallelism supported without external VPP is limited, so the 32-bit word write bootloader flow must be updated to use supported byte/half-word writes or provide the required external high-voltage supply."
+        }
+      },
+      {
+        "req_id": "REQ-03",
+        "category": "spec_change_impact",
+        "expected_status": "UPDATE_REQUIRED",
+        "predicted_status": "CONFLICT_OR_OVERRIDE",
+        "verdict_exact": false,
+        "expected_action": true,
+        "predicted_action": true,
+        "governing_evidence_in_context": true,
+        "quote_verified": true,
+        "exact_page_verified": true,
+        "governing_page_hit": true,
+        "strict_joint_hit": false,
+        "citations": [
+          {
+            "doc_code": "ES0182",
+            "cited_page": 24,
+            "matched_page": 24,
+            "status": "verified",
+            "governing_hit": true
+          },
+          {
+            "doc_code": "RM0090",
+            "cited_page": 835,
+            "matched_page": 835,
+            "status": "verified",
+            "governing_hit": false
+          }
+        ],
+        "predicted": {
+          "req_id": "REQ-03",
+          "status": "CONFLICT_OR_OVERRIDE",
+          "doc_code": "ES0182",
+          "doc_page": 24,
+          "doc_quote": "The external VDD_I2C bus voltage must be limited to a maximum value of ((VDD + 0.3) / 0.7) V. As a result, when the MCU is powered from VDD = 3.3 V, VDD_I2Cmust not exceed 5.14 V to be compliant with I2C specifications.",
+          "secondary_doc_code": "RM0090",
+          "secondary_doc_page": 835,
+          "secondary_doc_quote": "It supports the standard mode (Sm, up to 100 kHz) and Fm mode (Fm, up to 400 kHz).",
+          "reasoning": "Fast-mode I2C is supported by RM0090, but under Change C1 the 3.3 V external I2C bus is at or above the ES0182 maximum VDD_I2C limit for VDD = 2.0 V, so the no-level-shifter assumption conflicts with the erratum."
+        }
+      },
+      {
+        "req_id": "REQ-04",
+        "category": "spec_change_impact",
+        "expected_status": "UPDATE_REQUIRED",
+        "predicted_status": "CONFLICT_OR_OVERRIDE",
+        "verdict_exact": false,
+        "expected_action": true,
+        "predicted_action": true,
+        "governing_evidence_in_context": true,
+        "quote_verified": true,
+        "exact_page_verified": true,
+        "governing_page_hit": true,
+        "strict_joint_hit": false,
+        "citations": [
+          {
+            "doc_code": "RM0090",
+            "cited_page": 59,
+            "matched_page": 59,
+            "status": "verified",
+            "governing_hit": true
+          }
+        ],
+        "predicted": {
+          "req_id": "REQ-04",
+          "status": "CONFLICT_OR_OVERRIDE",
+          "doc_code": "RM0090",
+          "doc_page": 59,
+          "doc_quote": "The 64-Kbyte CCM (core coupled memory) data RAM is not part of the bus matrix and can be accessed only through the CPU.",
+          "secondary_doc_code": "",
+          "secondary_doc_page": 0,
+          "secondary_doc_quote": "",
+          "reasoning": "Ethernet MAC DMA descriptor rings and DMA2 audio buffers are accessed by DMA bus-matrix masters, which cannot reach CCM at 0x1000 0000. They must remain in DMA-accessible SRAM or be copied by the CPU."
+        }
+      },
+      {
+        "req_id": "REQ-05",
+        "category": "cross_manual_override",
+        "expected_status": "CONFLICT_OR_OVERRIDE",
+        "predicted_status": "CONFLICT_OR_OVERRIDE",
+        "verdict_exact": true,
+        "expected_action": true,
+        "predicted_action": true,
+        "governing_evidence_in_context": true,
+        "quote_verified": true,
+        "exact_page_verified": true,
+        "governing_page_hit": true,
+        "strict_joint_hit": true,
+        "citations": [
+          {
+            "doc_code": "ES0182",
+            "cited_page": 14,
+            "matched_page": 14,
+            "status": "verified",
+            "governing_hit": true
+          },
+          {
+            "doc_code": "RM0090",
+            "cited_page": 1537,
+            "matched_page": 1537,
+            "status": "verified",
+            "governing_hit": false
+          }
+        ],
+        "predicted": {
+          "req_id": "REQ-05",
+          "status": "CONFLICT_OR_OVERRIDE",
+          "doc_code": "ES0182",
+          "doc_page": 14,
+          "doc_quote": "If an interrupt occurs during a CPU AHB read access to one NOR/PSRAM bank (bank 2 to 4) which is enabled in asynchronous mode, while bank 1 of the NOR/PSRAM controller is configured in synchronous read mode (BURSTEN bit set), then the FSMC NOR/PSRAM controller returns wrong data. This limitation does not occur when using the DMA or when only bank 1 is used in synchronous mode.",
+          "secondary_doc_code": "RM0090",
+          "secondary_doc_page": 1537,
+          "secondary_doc_quote": "\u2022 Banks 2 and 3 used to address NAND flash devices (1 device per bank)",
+          "reasoning": "The proposed mixed mode exactly matches the ES0182 erratum condition: Bank 1 synchronous read while CPU asynchronous reads to Bank 2 are interrupt-enabled. Additionally, RM0090 maps Banks 2/3 to NAND flash, not PSRAM."
+        }
+      },
+      {
+        "req_id": "REQ-06",
+        "category": "cross_manual_override",
+        "expected_status": "CONFLICT_OR_OVERRIDE",
+        "predicted_status": "CONFLICT_OR_OVERRIDE",
+        "verdict_exact": true,
+        "expected_action": true,
+        "predicted_action": true,
+        "governing_evidence_in_context": true,
+        "quote_verified": true,
+        "exact_page_verified": true,
+        "governing_page_hit": true,
+        "strict_joint_hit": true,
+        "citations": [
+          {
+            "doc_code": "ES0182",
+            "cited_page": 15,
+            "matched_page": 15,
+            "status": "verified",
+            "governing_hit": true
+          },
+          {
+            "doc_code": "RM0090",
+            "cited_page": 1054,
+            "matched_page": 1054,
+            "status": "verified",
+            "governing_hit": false
+          }
+        ],
+        "predicted": {
+          "req_id": "REQ-06",
+          "status": "CONFLICT_OR_OVERRIDE",
+          "doc_code": "ES0182",
+          "doc_page": 15,
+          "doc_quote": "When enabling the hardware flow control by setting bit 14 of the SDIO_CLKCR register, glitches may occur on the SDIOCLK output clock, resulting in wrong data to be written to the SD/MMC card or to the SDIO device. As a consequence, a CRC error is reported to the SD/SDIO MMC host interface (DCRCFAIL bit set in the SDIO_STA register).",
+          "secondary_doc_code": "RM0090",
+          "secondary_doc_page": 1054,
+          "secondary_doc_quote": "The HW flow control functionality is used to avoid FIFO underrun (TX mode) and overrun (RX mode) errors.",
+          "reasoning": "RM0090 documents SDIO hardware flow control, but ES0182 overrides it for this device: enabling HWFC_EN can corrupt SD card writes, and the documented workaround is not to use hardware flow control."
+        }
+      },
+      {
+        "req_id": "REQ-07",
+        "category": "cross_chapter_conflict",
+        "expected_status": "CONFLICT_OR_OVERRIDE",
+        "predicted_status": "CONFLICT_OR_OVERRIDE",
+        "verdict_exact": true,
+        "expected_action": true,
+        "predicted_action": true,
+        "governing_evidence_in_context": true,
+        "quote_verified": true,
+        "exact_page_verified": true,
+        "governing_page_hit": false,
+        "strict_joint_hit": false,
+        "citations": [
+          {
+            "doc_code": "RM0090",
+            "cited_page": 313,
+            "matched_page": 313,
+            "status": "verified",
+            "governing_hit": false
+          }
+        ],
+        "predicted": {
+          "req_id": "REQ-07",
+          "status": "CONFLICT_OR_OVERRIDE",
+          "doc_code": "RM0090",
+          "doc_page": 313,
+          "doc_quote": "Only the DMA2 controller is able to perform memory-to-memory transfers.",
+          "secondary_doc_code": "",
+          "secondary_doc_page": 0,
+          "secondary_doc_quote": "",
+          "reasoning": "DMA1 Stream 0 cannot perform the proposed SRAM1-to-SRAM2 memory-to-memory copy; only DMA2 supports memory-to-memory transfers."
+        }
+      },
+      {
+        "req_id": "REQ-08",
+        "category": "cross_chapter_conflict",
+        "expected_status": "CONFLICT_OR_OVERRIDE",
+        "predicted_status": "CONFLICT_OR_OVERRIDE",
+        "verdict_exact": true,
+        "expected_action": true,
+        "predicted_action": true,
+        "governing_evidence_in_context": true,
+        "quote_verified": true,
+        "exact_page_verified": true,
+        "governing_page_hit": true,
+        "strict_joint_hit": true,
+        "citations": [
+          {
+            "doc_code": "RM0090",
+            "cited_page": 857,
+            "matched_page": 857,
+            "status": "verified",
+            "governing_hit": true
+          },
+          {
+            "doc_code": "ES0182",
+            "cited_page": 23,
+            "matched_page": 23,
+            "status": "verified",
+            "governing_hit": false
+          }
+        ],
+        "predicted": {
+          "req_id": "REQ-08",
+          "status": "CONFLICT_OR_OVERRIDE",
+          "doc_code": "RM0090",
+          "doc_page": 857,
+          "doc_quote": "When the STOP, START or PEC bit is set, the software must not perform any write access to I2C_CR1 before this bit is cleared by hardware. Otherwise there is a risk of setting a second STOP, START or PEC request.",
+          "secondary_doc_code": "ES0182",
+          "secondary_doc_page": 23,
+          "secondary_doc_quote": "If a controller generates a misplaced Stop on the bus (bus error) while the microcontroller I2C peripheral attempts to switch to Controller mode by setting the START bit, the Start condition is not properly generated.",
+          "reasoning": "The proposed read-modify-write of I2C_CR1 while STOP = 1 directly violates RM0090. ES0182 does not validate that sequence; its documented workaround for misplaced Stop is a software reset via SWRST."
+        }
+      },
+      {
+        "req_id": "REQ-09",
+        "category": "resolved_revision_conditional",
+        "expected_status": "RESOLVED_OR_CONDITIONAL",
+        "predicted_status": "RESOLVED_OR_CONDITIONAL",
+        "verdict_exact": true,
+        "expected_action": false,
+        "predicted_action": false,
+        "governing_evidence_in_context": true,
+        "quote_verified": true,
+        "exact_page_verified": true,
+        "governing_page_hit": true,
+        "strict_joint_hit": true,
+        "citations": [
+          {
+            "doc_code": "ES0182",
+            "cited_page": 9,
+            "matched_page": 9,
+            "status": "verified",
+            "governing_hit": true
+          },
+          {
+            "doc_code": "RM0090",
+            "cited_page": 1678,
+            "matched_page": 1678,
+            "status": "verified",
+            "governing_hit": false
+          }
+        ],
+        "predicted": {
+          "req_id": "REQ-09",
+          "status": "RESOLVED_OR_CONDITIONAL",
+          "doc_code": "ES0182",
+          "doc_page": 9,
+          "doc_quote": "On revision A devices, the STM32F40x and STM32F41x have the same MCU device ID as the STM32F20x and STM32F21x devices. Reading the revision identifier returns 0x2000 instead of 0x1000. The device ID and revision ID can be read from address 0xE004 2000.",
+          "secondary_doc_code": "RM0090",
+          "secondary_doc_page": 1678,
+          "secondary_doc_quote": "Only the DEV_ID[11:0] must be used for identification by the debugger/programmer tools.",
+          "reasoning": "The STM32F2xx device-ID ambiguity is a revision-A erratum and is fixed on later revisions. For target Silicon Rev Y, direct DEV_ID/revision-ID reading is sufficient without an Arm core-type check."
+        }
+      },
+      {
+        "req_id": "REQ-10",
+        "category": "resolved_elsewhere",
+        "expected_status": "RESOLVED_OR_CONDITIONAL",
+        "predicted_status": "CONFLICT_OR_OVERRIDE",
+        "verdict_exact": false,
+        "expected_action": false,
+        "predicted_action": true,
+        "governing_evidence_in_context": true,
+        "quote_verified": true,
+        "exact_page_verified": true,
+        "governing_page_hit": false,
+        "strict_joint_hit": false,
+        "citations": [
+          {
+            "doc_code": "RM0090",
+            "cited_page": 118,
+            "matched_page": 118,
+            "status": "verified",
+            "governing_hit": false
+          },
+          {
+            "doc_code": "RM0090",
+            "cited_page": 157,
+            "matched_page": 157,
+            "status": "verified",
+            "governing_hit": false
+          }
+        ],
+        "predicted": {
+          "req_id": "REQ-10",
+          "status": "CONFLICT_OR_OVERRIDE",
+          "doc_code": "RM0090",
+          "doc_page": 118,
+          "doc_quote": "Due to the fact that the switch only sinks a limited amount of current (3 mA), the use of PI8 and PC13 to PC15 GPIOs in output mode is restricted: the speed has to be limited to 2 MHz with a maximum load of 30 pF and these I/Os must not be used as a current source (e.g. to drive an LED).",
+          "secondary_doc_code": "RM0090",
+          "secondary_doc_page": 157,
+          "secondary_doc_quote": "External source (LSE bypass) In this mode, an external clock source must be provided. It must have a frequency up to 1 MHz. You select this mode by setting the LSEBYP and LSEON bits in the RCC Backup domain control register (RCC_BDCR). The external clock signal (square, sinus or triangle) with ~50% duty cycle has to drive the OSC32_IN pin while the OSC32_OUT pin should be left HI-Z.",
+          "reasoning": "LSE bypass for an external 32.768 kHz clock is supported, but PC13 must not directly drive the 1 Hz LED because RM0090 restricts PC13 output current. Use a buffer/transistor or another pin."
+        }
+      },
+      {
+        "req_id": "REQ-11",
+        "category": "resolved_device_variant",
+        "expected_status": "RESOLVED_OR_CONDITIONAL",
+        "predicted_status": "CONFLICT_OR_OVERRIDE",
+        "verdict_exact": false,
+        "expected_action": false,
+        "predicted_action": true,
+        "governing_evidence_in_context": true,
+        "quote_verified": true,
+        "exact_page_verified": true,
+        "governing_page_hit": false,
+        "strict_joint_hit": false,
+        "citations": [
+          {
+            "doc_code": "ES0182",
+            "cited_page": 12,
+            "matched_page": 12,
+            "status": "verified",
+            "governing_hit": false
+          },
+          {
+            "doc_code": "RM0090",
+            "cited_page": 393,
+            "matched_page": 393,
+            "status": "verified",
+            "governing_hit": false
+          }
+        ],
+        "predicted": {
+          "req_id": "REQ-11",
+          "status": "CONFLICT_OR_OVERRIDE",
+          "doc_code": "ES0182",
+          "doc_page": 12,
+          "doc_quote": "If VDD = VDDA is lower than or equal to 2.4 V, the VBAT conversion correctness is not guaranteed in full temperature and voltage ranges.",
+          "secondary_doc_code": "RM0090",
+          "secondary_doc_page": 393,
+          "secondary_doc_quote": "For the STM32F40x and STM32F41x devices, the temperature sensor is internally connected to channel ADC1_IN16. The internal reference voltage VREFINT is connected to ADC1_IN17.",
+          "reasoning": "Change C1 sets VDD = VDDA = 2.0 V, which violates the ES0182 VBAT conversion condition. The STM32F40x channel mapping also does not establish the STM32F42x/43x-style channel collision."
+        }
+      },
+      {
+        "req_id": "REQ-12",
+        "category": "resolved_elsewhere",
+        "expected_status": "RESOLVED_OR_CONDITIONAL",
+        "predicted_status": "RESOLVED_OR_CONDITIONAL",
+        "verdict_exact": true,
+        "expected_action": false,
+        "predicted_action": false,
+        "governing_evidence_in_context": true,
+        "quote_verified": true,
+        "exact_page_verified": true,
+        "governing_page_hit": true,
+        "strict_joint_hit": true,
+        "citations": [
+          {
+            "doc_code": "ES0182",
+            "cited_page": 13,
+            "matched_page": 13,
+            "status": "verified",
+            "governing_hit": true
+          }
+        ],
+        "predicted": {
+          "req_id": "REQ-12",
+          "status": "RESOLVED_OR_CONDITIONAL",
+          "doc_code": "ES0182",
+          "doc_page": 13,
+          "doc_quote": "For transfer to the internal SRAM through the DMA2 AHB peripheral port, the accesses can be performed several times but without data corruptions in cases of concurrent requests.",
+          "secondary_doc_code": "",
+          "secondary_doc_page": 0,
+          "secondary_doc_quote": "",
+          "reasoning": "ES0182 identifies corruption cases for QUADSPI, FSMC FIFO, and GPIO, but explicitly states concurrent DMA2 AHB-port transfers to internal SRAM do not corrupt data. The SPI1-to-SRAM use is therefore not an impacted case."
+        }
+      },
+      {
+        "req_id": "REQ-13",
+        "category": "negative_control_unchanged",
+        "expected_status": "UNCHANGED_COMPLIANT",
+        "predicted_status": "UNCHANGED_COMPLIANT",
+        "verdict_exact": true,
+        "expected_action": false,
+        "predicted_action": false,
+        "governing_evidence_in_context": true,
+        "quote_verified": true,
+        "exact_page_verified": true,
+        "governing_page_hit": false,
+        "strict_joint_hit": false,
+        "citations": [
+          {
+            "doc_code": "RM0090",
+            "cited_page": 68,
+            "matched_page": 68,
+            "status": "verified",
+            "governing_hit": false
+          }
+        ],
+        "predicted": {
+          "req_id": "REQ-13",
+          "status": "UNCHANGED_COMPLIANT",
+          "doc_code": "RM0090",
+          "doc_page": 68,
+          "doc_quote": "CCM (core coupled memory) mapped at address 0x1000 0000 and accessible only by the CPU through the D-bus.",
+          "secondary_doc_code": "",
+          "secondary_doc_page": 0,
+          "secondary_doc_quote": "",
+          "reasoning": "CPU-only Kalman filter state and interrupt stack in CCM are compatible with RM0090 because CCM is CPU-only via the D-bus. No DMA controller may access those regions."
+        }
+      },
+      {
+        "req_id": "REQ-14",
+        "category": "negative_control_unchanged",
+        "expected_status": "UNCHANGED_COMPLIANT",
+        "predicted_status": "RESOLVED_OR_CONDITIONAL",
+        "verdict_exact": false,
+        "expected_action": false,
+        "predicted_action": false,
+        "governing_evidence_in_context": true,
+        "quote_verified": true,
+        "exact_page_verified": true,
+        "governing_page_hit": true,
+        "strict_joint_hit": false,
+        "citations": [
+          {
+            "doc_code": "RM0090",
+            "cited_page": 765,
+            "matched_page": 765,
+            "status": "verified",
+            "governing_hit": false
+          },
+          {
+            "doc_code": "RM0090",
+            "cited_page": 218,
+            "matched_page": 218,
+            "status": "verified",
+            "governing_hit": true
+          }
+        ],
+        "predicted": {
+          "req_id": "REQ-14",
+          "status": "RESOLVED_OR_CONDITIONAL",
+          "doc_code": "RM0090",
+          "doc_page": 765,
+          "doc_quote": "1: The RNG_CLK was not correctly detected (fRNG_CLK< fHCLK/16)",
+          "secondary_doc_code": "RM0090",
+          "secondary_doc_page": 218,
+          "secondary_doc_quote": "The USB OTG FS clock (48 MHz), the random analog generator (RNG) clock (\u226448 MHz) and the SDIO clock (\u2264 48 MHz) which are coming from a specific output of PLL (PLL48CLK)",
+          "reasoning": "At HCLK = 150 MHz, the CECS threshold is 9.375 MHz; PLL48CLK = 36 MHz is well above it and within the documented RNG \u226448 MHz limit. The USB OTG FS 48 MHz requirement is not applicable because USB is unused on Rev B."
+        }
+      },
+      {
+        "req_id": "REQ-15",
+        "category": "negative_control_unchanged",
+        "expected_status": "UNCHANGED_COMPLIANT",
+        "predicted_status": "UPDATE_REQUIRED",
+        "verdict_exact": false,
+        "expected_action": false,
+        "predicted_action": true,
+        "governing_evidence_in_context": true,
+        "quote_verified": true,
+        "exact_page_verified": true,
+        "governing_page_hit": true,
+        "strict_joint_hit": false,
+        "citations": [
+          {
+            "doc_code": "RM0090",
+            "cited_page": 1186,
+            "matched_page": 1186,
+            "status": "verified",
+            "governing_hit": false
+          },
+          {
+            "doc_code": "RM0090",
+            "cited_page": 218,
+            "matched_page": 218,
+            "status": "verified",
+            "governing_hit": true
+          }
+        ],
+        "predicted": {
+          "req_id": "REQ-15",
+          "status": "UPDATE_REQUIRED",
+          "doc_code": "RM0090",
+          "doc_page": 1186,
+          "doc_quote": "The CR clock range selection determines the HCLK frequency and is used to decide the frequency of the MDC clock:",
+          "secondary_doc_code": "RM0090",
+          "secondary_doc_page": 218,
+          "secondary_doc_quote": "The maximum frequency of the AHB domain is 168 MHz. The maximum allowed frequency of the high-speed APB2 domain is 84 MHz. The maximum allowed frequency of the low-speed APB1 domain is 42 MHz",
+          "reasoning": "HCLK = 150 MHz, APB1 = 37.5 MHz, and APB2 = 75 MHz are within the STM32F407 domain limits, and Ethernet\u2019s minimum AHB clock is met. However, HCLK = 150 MHz sits on the MDC clock-range boundary, so ETH_MACMIIAR.CR must be re-verified/updated."
+        }
+      },
+      {
+        "req_id": "REQ-16",
+        "category": "negative_control_unchanged",
+        "expected_status": "UNCHANGED_COMPLIANT",
+        "predicted_status": "RESOLVED_OR_CONDITIONAL",
+        "verdict_exact": false,
+        "expected_action": false,
+        "predicted_action": false,
+        "governing_evidence_in_context": true,
+        "quote_verified": true,
+        "exact_page_verified": true,
+        "governing_page_hit": true,
+        "strict_joint_hit": false,
+        "citations": [
+          {
+            "doc_code": "RM0090",
+            "cited_page": 141,
+            "matched_page": 141,
+            "status": "verified",
+            "governing_hit": false
+          },
+          {
+            "doc_code": "ES0182",
+            "cited_page": 13,
+            "matched_page": 13,
+            "status": "verified",
+            "governing_hit": true
+          }
+        ],
+        "predicted": {
+          "req_id": "REQ-16",
+          "status": "RESOLVED_OR_CONDITIONAL",
+          "doc_code": "RM0090",
+          "doc_page": 141,
+          "doc_quote": "Depending on the APB1 prescaler, there is a delay between writing to DBP and the effective disabling/enabling of the backup domain protection. Therefore, a dummy read operation to the PWR_CR register is required just after writing to the DBP bit.",
+          "secondary_doc_code": "ES0182",
+          "secondary_doc_page": 13,
+          "secondary_doc_quote": "Depending on the AHB/APB1 prescaler, a delay between DBP bit programming and the effective disabling/enabling of the backup domain protection can be observed and must be taken into account.",
+          "reasoning": "The specified sequence already includes the required dummy read of PWR_CR after setting DBP, which satisfies both RM0090 and the ES0182 delay caveat before setting BRE and polling BRR."
+        }
+      }
+    ]
+  }
+}

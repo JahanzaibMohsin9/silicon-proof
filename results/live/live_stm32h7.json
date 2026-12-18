@@ -1,0 +1,1295 @@
+{
+  "family": "stm32h7",
+  "manifest": {
+    "family": "stm32h7",
+    "git_ref": "HEAD",
+    "order_seed": 0,
+    "total_units": 3559,
+    "total_manual_pages_included": 3329,
+    "total_manual_pages_available": 3329,
+    "total_errata_pages": 122,
+    "total_fw_files": 103,
+    "total_hal_files": 5,
+    "estimated_tokens": 2934899,
+    "focus_files": [
+      "drivers/spi/spi_stm32.c",
+      "drivers/dma/dma_stm32.c",
+      "drivers/i2c/i2c_stm32_v2.c",
+      "drivers/serial/uart_stm32.c",
+      "drivers/ethernet/eth_stm32_hal.c",
+      "soc/st/stm32/stm32h7x/soc.c"
+    ],
+    "bundle_sha256": "af6ac1186593a6683b840a44bdae75410933f71a2b26a346904b725f669251b0"
+  },
+  "prompt_tokens": 3451880,
+  "cached_tokens": 3451776,
+  "completion_tokens": 16797,
+  "reasoning_tokens": 14171,
+  "elapsed_s": 1203.2,
+  "request_sha256": "a6ae1ed46e256d75f711ee3c257b3fd807077a9ba91833a28db9498bd6252b50",
+  "response_sha256": "226f152cdf0ed507c8752c8d05e77292c496cc8849b0ccd39545bfd3dc8895be",
+  "findings": [
+    {
+      "finding": {
+        "id": "I2C-2.19.1-10BIT-NACK",
+        "severity": "high",
+        "title": "Missing 10-bit controller NACK recovery in I2C v2",
+        "doc_code": "ES0392",
+        "doc_section": "2.19.1",
+        "doc_page": 40,
+        "doc_quote": "In 10-bit-address controller mode, if both NACKF flag and START bit get simultaneously set, proceed as follows:",
+        "fw_file": "drivers/i2c/i2c_stm32_v2.c",
+        "fw_line": 651,
+        "fw_quote": "if ((isr & I2C_ISR_NACKF) != 0U) {",
+        "peripheral": "I2C1/I2C2/I2C3/I2C4",
+        "register": "I2C_ISR",
+        "bitfield": "NACKF (with I2C_CR2.START)",
+        "cross_file_deps": [
+          "drivers/i2c/i2c_stm32_v2.c",
+          "drivers/i2c/i2c_stm32_common.c"
+        ],
+        "root_cause": "The NACK path is generic: it clears NACKF and records is_nack, but does not detect the 10-bit-address case where START is still set. Without waiting for STOPF and cycling PE, a subsequent transfer can be blocked.",
+        "fix_patch": "if ((isr & I2C_ISR_NACKF) && (data->dev_config & I2C_ADDR_10_BITS) &&\n    (stm32_reg_read(&regs->CR2) & I2C_CR2_START)) {\n\tLL_I2C_ClearFlag_NACK(regs);\n\twhile (!LL_I2C_IsActiveFlag_STOP(regs)) { }\n\tLL_I2C_Disable(regs);\n\tk_busy_wait(1); /* at least three APB cycles */\n\tLL_I2C_Enable(regs);\n} else if ((isr & I2C_ISR_NACKF) != 0U) {",
+        "confidence": "high"
+      },
+      "verification": {
+        "pdf_check": {
+          "status": "verified",
+          "cited_page": 40,
+          "matched_page": 40,
+          "exact_on_cited": true
+        },
+        "fw_check": {
+          "status": "verified",
+          "verified": true,
+          "matched_path": "drivers/i2c/i2c_stm32_v2.c",
+          "claimed_line": 651,
+          "matched_line": 652
+        },
+        "svd_check": {
+          "found": true,
+          "peripheral": "I2C1",
+          "base_address_hex": "0x40005400",
+          "register": "ISR",
+          "absolute_address_hex": "0x40005418",
+          "offset_hex": "0x0018",
+          "reset_value_hex": "0x00000001",
+          "access": "read-write",
+          "register_schema": {
+            "name": "ISR",
+            "offset_hex": "0x0018",
+            "size": 32,
+            "reset_value_hex": "0x00000001",
+            "access": "read-write",
+            "fields": [
+              {
+                "name": "TXE",
+                "lsb": 0,
+                "msb": 0,
+                "width": 1,
+                "mask_hex": "0x00000001",
+                "access": "read-write",
+                "description": "Transmit data register empty (transmitters) This bit is set by hardware when the I2C_TXDR register is empty. It is cleared when the next data to be sent is written in the I2C_TXDR register. This bit can be written to 1 b"
+              },
+              {
+                "name": "TXIS",
+                "lsb": 1,
+                "msb": 1,
+                "width": 1,
+                "mask_hex": "0x00000002",
+                "access": "read-write",
+                "description": "Transmit interrupt status (transmitters) This bit is set by hardware when the I2C_TXDR register is empty and the data to be transmitted must be written in the I2C_TXDR register. It is cleared when the next data to be sen"
+              },
+              {
+                "name": "RXNE",
+                "lsb": 2,
+                "msb": 2,
+                "width": 1,
+                "mask_hex": "0x00000004",
+                "access": "read-only",
+                "description": "Receive data register not empty (receivers) This bit is set by hardware when the received data is copied into the I2C_RXDR register, and is ready to be read. It is cleared when I2C_RXDR is read. Note: This bit is cleared"
+              },
+              {
+                "name": "ADDR",
+                "lsb": 3,
+                "msb": 3,
+                "width": 1,
+                "mask_hex": "0x00000008",
+                "access": "read-only",
+                "description": "Address matched (slave mode) This bit is set by hardware as soon as the received slave address matched with one of the enabled slave addresses. It is cleared by software by setting ADDRCF bit. Note: This bit is cleared b"
+              },
+              {
+                "name": "NACKF",
+                "lsb": 4,
+                "msb": 4,
+                "width": 1,
+                "mask_hex": "0x00000010",
+                "access": "read-only",
+                "description": "Not Acknowledge received flag This flag is set by hardware when a NACK is received after a byte transmission. It is cleared by software by setting the NACKCF bit. Note: This bit is cleared by hardware when PE=0."
+              },
+              {
+                "name": "STOPF",
+                "lsb": 5,
+                "msb": 5,
+                "width": 1,
+                "mask_hex": "0x00000020",
+                "access": "read-only",
+                "description": "Stop detection flag This flag is set by hardware when a Stop condition is detected on the bus and the peripheral is involved in this transfer: either as a master, provided that the STOP condition is generated by the peri"
+              },
+              {
+                "name": "TC",
+                "lsb": 6,
+                "msb": 6,
+                "width": 1,
+                "mask_hex": "0x00000040",
+                "access": "read-only",
+                "description": "Transfer Complete (master mode) This flag is set by hardware when RELOAD=0, AUTOEND=0 and NBYTES data have been transferred. It is cleared by software when START bit or STOP bit is set. Note: This bit is cleared by hardw"
+              },
+              {
+                "name": "TCR",
+                "lsb": 7,
+                "msb": 7,
+                "width": 1,
+                "mask_hex": "0x00000080",
+                "access": "read-only",
+                "description": "Transfer Complete Reload This flag is set by hardware when RELOAD=1 and NBYTES data have been transferred. It is cleared by software when NBYTES is written to a non-zero value. Note: This bit is cleared by hardware when "
+              },
+              {
+                "name": "BERR",
+                "lsb": 8,
+                "msb": 8,
+                "width": 1,
+                "mask_hex": "0x00000100",
+                "access": "read-only",
+                "description": "Bus error This flag is set by hardware when a misplaced Start or Stop condition is detected whereas the peripheral is involved in the transfer. The flag is not set during the address phase in slave mode. It is cleared by"
+              },
+              {
+                "name": "ARLO",
+                "lsb": 9,
+                "msb": 9,
+                "width": 1,
+                "mask_hex": "0x00000200",
+                "access": "read-only",
+                "description": "Arbitration lost This flag is set by hardware in case of arbitration loss. It is cleared by software by setting the ARLOCF bit. Note: This bit is cleared by hardware when PE=0."
+              },
+              {
+                "name": "OVR",
+                "lsb": 10,
+                "msb": 10,
+                "width": 1,
+                "mask_hex": "0x00000400",
+                "access": "read-only",
+                "description": "Overrun/Underrun (slave mode) This flag is set by hardware in slave mode with NOSTRETCH=1, when an overrun/underrun error occurs. It is cleared by software by setting the OVRCF bit. Note: This bit is cleared by hardware "
+              },
+              {
+                "name": "PECERR",
+                "lsb": 11,
+                "msb": 11,
+                "width": 1,
+                "mask_hex": "0x00000800",
+                "access": "read-only",
+                "description": "PEC Error in reception This flag is set by hardware when the received PEC does not match with the PEC register content. A NACK is automatically sent after the wrong PEC reception. It is cleared by software by setting the"
+              },
+              {
+                "name": "TIMEOUT",
+                "lsb": 12,
+                "msb": 12,
+                "width": 1,
+                "mask_hex": "0x00001000",
+                "access": "read-only",
+                "description": "Timeout or tLOW detection flag This flag is set by hardware when a timeout or extended clock timeout occurred. It is cleared by software by setting the TIMEOUTCF bit. Note: This bit is cleared by hardware when PE=0. If t"
+              },
+              {
+                "name": "ALERT",
+                "lsb": 13,
+                "msb": 13,
+                "width": 1,
+                "mask_hex": "0x00002000",
+                "access": "read-only",
+                "description": "SMBus alert This flag is set by hardware when SMBHEN=1 (SMBus host configuration), ALERTEN=1 and a SMBALERT event (falling edge) is detected on SMBA pin. It is cleared by software by setting the ALERTCF bit. Note: This b"
+              },
+              {
+                "name": "BUSY",
+                "lsb": 15,
+                "msb": 15,
+                "width": 1,
+                "mask_hex": "0x00008000",
+                "access": "read-only",
+                "description": "Bus busy This flag indicates that a communication is in progress on the bus. It is set by hardware when a START condition is detected. It is cleared by hardware when a Stop condition is detected, or when PE=0."
+              },
+              {
+                "name": "DIR",
+                "lsb": 16,
+                "msb": 16,
+                "width": 1,
+                "mask_hex": "0x00010000",
+                "access": "read-only",
+                "description": "Transfer direction (Slave mode) This flag is updated when an address match event occurs (ADDR=1)."
+              },
+              {
+                "name": "ADDCODE",
+                "lsb": 17,
+                "msb": 23,
+                "width": 7,
+                "mask_hex": "0x00FE0000",
+                "access": "read-only",
+                "description": "Address match code (Slave mode) These bits are updated with the received address when an address match event occurs (ADDR = 1). In the case of a 10-bit address, ADDCODE provides the 10-bit header followed by the 2 MSBs o"
+              }
+            ]
+          },
+          "bitfield_found": true,
+          "bitfield": {
+            "name": "NACKF",
+            "lsb": 4,
+            "msb": 4,
+            "width": 1,
+            "mask_hex": "0x00000010",
+            "access": "read-only",
+            "description": "Not Acknowledge received flag This flag is set by hardware when a NACK is received after a byte transmission. It is cleared by software by setting the NACKCF bit. Note: This bit is cleared by hardware when PE=0."
+          }
+        },
+        "snap_check": {
+          "noul": 0.9630168676376343,
+          "elapsed_s": 0.94
+        },
+        "fully_grounded": true,
+        "partially_grounded": true
+      },
+      "crop_path": "crops/stm32h7_ES0392_p40.png"
+    },
+    {
+      "finding": {
+        "id": "I2C-2.19.9-FIRST-BYTE",
+        "severity": "high",
+        "title": "First TX byte preload workaround limited to DMA mode",
+        "doc_code": "ES0392",
+        "doc_section": "2.19.9",
+        "doc_page": 43,
+        "doc_quote": "When the first byte to transmit is not prepared in the TXDATA register, two bytes are required successively",
+        "fw_file": "drivers/i2c/i2c_stm32_v2.c",
+        "fw_line": 923,
+        "fw_quote": "if (using_dma(data) && data->current.len > 0U) {",
+        "peripheral": "I2C1/I2C2/I2C3/I2C4",
+        "register": "I2C_TXDR",
+        "bitfield": "TXDATA / TXIS",
+        "cross_file_deps": [
+          "drivers/i2c/i2c_stm32_v2.c",
+          "drivers/i2c/i2c_stm32_common.c"
+        ],
+        "root_cause": "The driver preloads the first TX byte before START only for DMA. In interrupt mode the first byte is written later, after TXIS, and can hit the erratum window when APB/I2C kernel clock ratio is 1.5..3.",
+        "fix_patch": "if (data->current.len > 0U && (data->current.flags & I2C_MSG_RW_MASK) == I2C_MSG_WRITE) {\n\tLL_I2C_TransmitData8(regs, *data->current.buf);\n\tdata->current.len--;\n\tdata->current.buf++;\n}",
+        "confidence": "high"
+      },
+      "verification": {
+        "pdf_check": {
+          "status": "verified",
+          "cited_page": 43,
+          "matched_page": 43,
+          "exact_on_cited": true
+        },
+        "fw_check": {
+          "status": "verified",
+          "verified": true,
+          "matched_path": "drivers/i2c/i2c_stm32_v2.c",
+          "claimed_line": 923,
+          "matched_line": 924
+        },
+        "svd_check": {
+          "found": true,
+          "peripheral": "I2C1",
+          "base_address_hex": "0x40005400",
+          "register": "TXDR",
+          "absolute_address_hex": "0x40005428",
+          "offset_hex": "0x0028",
+          "reset_value_hex": "0x00000000",
+          "access": "read-write",
+          "register_schema": {
+            "name": "TXDR",
+            "offset_hex": "0x0028",
+            "size": 32,
+            "reset_value_hex": "0x00000000",
+            "access": "read-write",
+            "fields": [
+              {
+                "name": "TXDATA",
+                "lsb": 0,
+                "msb": 7,
+                "width": 8,
+                "mask_hex": "0x000000FF",
+                "access": "read-write",
+                "description": "8-bit transmit data Data byte to be transmitted to the I2C bus. Note: These bits can be written only when TXE=1."
+              }
+            ]
+          },
+          "bitfield_found": true,
+          "bitfield": {
+            "name": "TXDATA",
+            "lsb": 0,
+            "msb": 7,
+            "width": 8,
+            "mask_hex": "0x000000FF",
+            "access": "read-write",
+            "description": "8-bit transmit data Data byte to be transmitted to the I2C bus. Note: These bits can be written only when TXE=1."
+          }
+        },
+        "snap_check": {
+          "noul": 0.984174907207489,
+          "elapsed_s": 4.34
+        },
+        "fully_grounded": true,
+        "partially_grounded": true
+      },
+      "crop_path": "crops/stm32h7_ES0392_p43.png"
+    },
+    {
+      "finding": {
+        "id": "I2C-2.19.10-SMBUS-TIMEOUT",
+        "severity": "high",
+        "title": "Missing SMBus timeout recovery in target mode",
+        "doc_code": "ES0392",
+        "doc_section": "2.19.10",
+        "doc_page": 44,
+        "doc_quote": "When a timeout is reported in target mode (TIMEOUT bit of the I2C_ISR register is set), apply this sequence:",
+        "fw_file": "drivers/i2c/i2c_stm32_v2.c",
+        "fw_line": 811,
+        "fw_quote": "return 0;",
+        "peripheral": "I2C1/I2C2/I2C3/I2C4",
+        "register": "I2C_ISR",
+        "bitfield": "TIMEOUT",
+        "cross_file_deps": [
+          "drivers/i2c/i2c_stm32_v2.c",
+          "drivers/i2c/i2c_stm32_common.c"
+        ],
+        "root_cause": "The error handler checks ARLO, BERR and SMBALERT but has no TIMEOUT branch. The erratum leaves SDA driven low, stalling the bus, unless the frame end is checked and the I2C kernel is reset through PE.",
+        "fix_patch": "if (LL_I2C_IsActiveFlag_TIMEOUT(i2c)) {\n\tLL_I2C_ClearFlag_TIMEOUT(i2c);\n\tif (!LL_I2C_IsActiveFlag_STOP(i2c)) {\n\t\tLL_I2C_Disable(i2c);\n\t\tk_busy_wait(1); /* at least three APB cycles */\n\t\tLL_I2C_Enable(i2c);\n\t}\n}",
+        "confidence": "medium"
+      },
+      "verification": {
+        "pdf_check": {
+          "status": "verified",
+          "cited_page": 44,
+          "matched_page": 44,
+          "exact_on_cited": true
+        },
+        "fw_check": {
+          "status": "verified",
+          "verified": true,
+          "matched_path": "drivers/i2c/i2c_stm32_v2.c",
+          "claimed_line": 811,
+          "matched_line": 154
+        },
+        "svd_check": {
+          "found": true,
+          "peripheral": "I2C1",
+          "base_address_hex": "0x40005400",
+          "register": "ISR",
+          "absolute_address_hex": "0x40005418",
+          "offset_hex": "0x0018",
+          "reset_value_hex": "0x00000001",
+          "access": "read-write",
+          "register_schema": {
+            "name": "ISR",
+            "offset_hex": "0x0018",
+            "size": 32,
+            "reset_value_hex": "0x00000001",
+            "access": "read-write",
+            "fields": [
+              {
+                "name": "TXE",
+                "lsb": 0,
+                "msb": 0,
+                "width": 1,
+                "mask_hex": "0x00000001",
+                "access": "read-write",
+                "description": "Transmit data register empty (transmitters) This bit is set by hardware when the I2C_TXDR register is empty. It is cleared when the next data to be sent is written in the I2C_TXDR register. This bit can be written to 1 b"
+              },
+              {
+                "name": "TXIS",
+                "lsb": 1,
+                "msb": 1,
+                "width": 1,
+                "mask_hex": "0x00000002",
+                "access": "read-write",
+                "description": "Transmit interrupt status (transmitters) This bit is set by hardware when the I2C_TXDR register is empty and the data to be transmitted must be written in the I2C_TXDR register. It is cleared when the next data to be sen"
+              },
+              {
+                "name": "RXNE",
+                "lsb": 2,
+                "msb": 2,
+                "width": 1,
+                "mask_hex": "0x00000004",
+                "access": "read-only",
+                "description": "Receive data register not empty (receivers) This bit is set by hardware when the received data is copied into the I2C_RXDR register, and is ready to be read. It is cleared when I2C_RXDR is read. Note: This bit is cleared"
+              },
+              {
+                "name": "ADDR",
+                "lsb": 3,
+                "msb": 3,
+                "width": 1,
+                "mask_hex": "0x00000008",
+                "access": "read-only",
+                "description": "Address matched (slave mode) This bit is set by hardware as soon as the received slave address matched with one of the enabled slave addresses. It is cleared by software by setting ADDRCF bit. Note: This bit is cleared b"
+              },
+              {
+                "name": "NACKF",
+                "lsb": 4,
+                "msb": 4,
+                "width": 1,
+                "mask_hex": "0x00000010",
+                "access": "read-only",
+                "description": "Not Acknowledge received flag This flag is set by hardware when a NACK is received after a byte transmission. It is cleared by software by setting the NACKCF bit. Note: This bit is cleared by hardware when PE=0."
+              },
+              {
+                "name": "STOPF",
+                "lsb": 5,
+                "msb": 5,
+                "width": 1,
+                "mask_hex": "0x00000020",
+                "access": "read-only",
+                "description": "Stop detection flag This flag is set by hardware when a Stop condition is detected on the bus and the peripheral is involved in this transfer: either as a master, provided that the STOP condition is generated by the peri"
+              },
+              {
+                "name": "TC",
+                "lsb": 6,
+                "msb": 6,
+                "width": 1,
+                "mask_hex": "0x00000040",
+                "access": "read-only",
+                "description": "Transfer Complete (master mode) This flag is set by hardware when RELOAD=0, AUTOEND=0 and NBYTES data have been transferred. It is cleared by software when START bit or STOP bit is set. Note: This bit is cleared by hardw"
+              },
+              {
+                "name": "TCR",
+                "lsb": 7,
+                "msb": 7,
+                "width": 1,
+                "mask_hex": "0x00000080",
+                "access": "read-only",
+                "description": "Transfer Complete Reload This flag is set by hardware when RELOAD=1 and NBYTES data have been transferred. It is cleared by software when NBYTES is written to a non-zero value. Note: This bit is cleared by hardware when "
+              },
+              {
+                "name": "BERR",
+                "lsb": 8,
+                "msb": 8,
+                "width": 1,
+                "mask_hex": "0x00000100",
+                "access": "read-only",
+                "description": "Bus error This flag is set by hardware when a misplaced Start or Stop condition is detected whereas the peripheral is involved in the transfer. The flag is not set during the address phase in slave mode. It is cleared by"
+              },
+              {
+                "name": "ARLO",
+                "lsb": 9,
+                "msb": 9,
+                "width": 1,
+                "mask_hex": "0x00000200",
+                "access": "read-only",
+                "description": "Arbitration lost This flag is set by hardware in case of arbitration loss. It is cleared by software by setting the ARLOCF bit. Note: This bit is cleared by hardware when PE=0."
+              },
+              {
+                "name": "OVR",
+                "lsb": 10,
+                "msb": 10,
+                "width": 1,
+                "mask_hex": "0x00000400",
+                "access": "read-only",
+                "description": "Overrun/Underrun (slave mode) This flag is set by hardware in slave mode with NOSTRETCH=1, when an overrun/underrun error occurs. It is cleared by software by setting the OVRCF bit. Note: This bit is cleared by hardware "
+              },
+              {
+                "name": "PECERR",
+                "lsb": 11,
+                "msb": 11,
+                "width": 1,
+                "mask_hex": "0x00000800",
+                "access": "read-only",
+                "description": "PEC Error in reception This flag is set by hardware when the received PEC does not match with the PEC register content. A NACK is automatically sent after the wrong PEC reception. It is cleared by software by setting the"
+              },
+              {
+                "name": "TIMEOUT",
+                "lsb": 12,
+                "msb": 12,
+                "width": 1,
+                "mask_hex": "0x00001000",
+                "access": "read-only",
+                "description": "Timeout or tLOW detection flag This flag is set by hardware when a timeout or extended clock timeout occurred. It is cleared by software by setting the TIMEOUTCF bit. Note: This bit is cleared by hardware when PE=0. If t"
+              },
+              {
+                "name": "ALERT",
+                "lsb": 13,
+                "msb": 13,
+                "width": 1,
+                "mask_hex": "0x00002000",
+                "access": "read-only",
+                "description": "SMBus alert This flag is set by hardware when SMBHEN=1 (SMBus host configuration), ALERTEN=1 and a SMBALERT event (falling edge) is detected on SMBA pin. It is cleared by software by setting the ALERTCF bit. Note: This b"
+              },
+              {
+                "name": "BUSY",
+                "lsb": 15,
+                "msb": 15,
+                "width": 1,
+                "mask_hex": "0x00008000",
+                "access": "read-only",
+                "description": "Bus busy This flag indicates that a communication is in progress on the bus. It is set by hardware when a START condition is detected. It is cleared by hardware when a Stop condition is detected, or when PE=0."
+              },
+              {
+                "name": "DIR",
+                "lsb": 16,
+                "msb": 16,
+                "width": 1,
+                "mask_hex": "0x00010000",
+                "access": "read-only",
+                "description": "Transfer direction (Slave mode) This flag is updated when an address match event occurs (ADDR=1)."
+              },
+              {
+                "name": "ADDCODE",
+                "lsb": 17,
+                "msb": 23,
+                "width": 7,
+                "mask_hex": "0x00FE0000",
+                "access": "read-only",
+                "description": "Address match code (Slave mode) These bits are updated with the received address when an address match event occurs (ADDR = 1). In the case of a 10-bit address, ADDCODE provides the 10-bit header followed by the 2 MSBs o"
+              }
+            ]
+          },
+          "bitfield_found": true,
+          "bitfield": {
+            "name": "TIMEOUT",
+            "lsb": 12,
+            "msb": 12,
+            "width": 1,
+            "mask_hex": "0x00001000",
+            "access": "read-only",
+            "description": "Timeout or tLOW detection flag This flag is set by hardware when a timeout or extended clock timeout occurred. It is cleared by software by setting the TIMEOUTCF bit. Note: This bit is cleared by hardware when PE=0. If t"
+          }
+        },
+        "snap_check": {
+          "noul": 0.9483190178871155,
+          "elapsed_s": 0.86
+        },
+        "fully_grounded": true,
+        "partially_grounded": true
+      },
+      "crop_path": "crops/stm32h7_ES0392_p44.png"
+    },
+    {
+      "finding": {
+        "id": "SPI-2.22.2-CSTART-AFTER-EOT",
+        "severity": "medium",
+        "title": "RTIO chained transfer can set CSTART within one SCK of EOT",
+        "doc_code": "ES0392",
+        "doc_section": "2.22.2",
+        "doc_page": 46,
+        "doc_quote": "SPI master data transfer can stall upon setting the CSTART bit within one SCK cycle after the EOT event",
+        "fw_file": "drivers/spi/spi_stm32.c",
+        "fw_line": 1061,
+        "fw_quote": "LL_SPI_StartMasterTransfer(spi);",
+        "peripheral": "SPI1/SPI2/SPI3/SPI4/SPI5/SPI6",
+        "register": "SPI_CR1",
+        "bitfield": "CSTART (with SPI_SR.EOT)",
+        "cross_file_deps": [
+          "drivers/spi/spi_stm32.c",
+          "drivers/spi/spi_stm32.h"
+        ],
+        "root_cause": "In RTIO chained submissions, spi_stm32_iodev_complete() immediately calls spi_stm32_iodev_start() at line 1315, which reaches LL_SPI_StartMasterTransfer(). The 1 us busy wait at line 1073 is after CSTART and is not one SCK period at low SCK.",
+        "fix_patch": "/* before setting CSTART after an EOT in chained RTIO transfers */\nif (last_eot) {\n\tk_busy_wait(DIV_ROUND_UP(USEC_PER_SEC, config->frequency)); /* one SCK period */\n}\nLL_SPI_StartMasterTransfer(spi);",
+        "confidence": "medium"
+      },
+      "verification": {
+        "pdf_check": {
+          "status": "verified",
+          "cited_page": 46,
+          "matched_page": 46,
+          "exact_on_cited": true
+        },
+        "fw_check": {
+          "status": "verified",
+          "verified": true,
+          "matched_path": "drivers/spi/spi_stm32.c",
+          "claimed_line": 1061,
+          "matched_line": 1059
+        },
+        "svd_check": {
+          "found": true,
+          "peripheral": "SPI1",
+          "base_address_hex": "0x40013000",
+          "register": "CR1",
+          "absolute_address_hex": "0x40013000",
+          "offset_hex": "0x0000",
+          "reset_value_hex": "0x00000000",
+          "access": "read-write",
+          "register_schema": {
+            "name": "CR1",
+            "offset_hex": "0x0000",
+            "size": 32,
+            "reset_value_hex": "0x00000000",
+            "access": "read-write",
+            "fields": [
+              {
+                "name": "SPE",
+                "lsb": 0,
+                "msb": 0,
+                "width": 1,
+                "mask_hex": "0x00000001",
+                "access": "read-write",
+                "description": "Serial Peripheral Enable"
+              },
+              {
+                "name": "MASRX",
+                "lsb": 8,
+                "msb": 8,
+                "width": 1,
+                "mask_hex": "0x00000100",
+                "access": "read-write",
+                "description": "Master automatic SUSP in Receive mode"
+              },
+              {
+                "name": "CSTART",
+                "lsb": 9,
+                "msb": 9,
+                "width": 1,
+                "mask_hex": "0x00000200",
+                "access": "read-only",
+                "description": "Master transfer start"
+              },
+              {
+                "name": "CSUSP",
+                "lsb": 10,
+                "msb": 10,
+                "width": 1,
+                "mask_hex": "0x00000400",
+                "access": "write-only",
+                "description": "Master SUSPend request"
+              },
+              {
+                "name": "HDDIR",
+                "lsb": 11,
+                "msb": 11,
+                "width": 1,
+                "mask_hex": "0x00000800",
+                "access": "read-write",
+                "description": "Rx/Tx direction at Half-duplex mode"
+              },
+              {
+                "name": "SSI",
+                "lsb": 12,
+                "msb": 12,
+                "width": 1,
+                "mask_hex": "0x00001000",
+                "access": "read-write",
+                "description": "Internal SS signal input level"
+              },
+              {
+                "name": "CRC33_17",
+                "lsb": 13,
+                "msb": 13,
+                "width": 1,
+                "mask_hex": "0x00002000",
+                "access": "read-write",
+                "description": "32-bit CRC polynomial configuration"
+              },
+              {
+                "name": "RCRCI",
+                "lsb": 14,
+                "msb": 14,
+                "width": 1,
+                "mask_hex": "0x00004000",
+                "access": "read-write",
+                "description": "CRC calculation initialization pattern control for receiver"
+              },
+              {
+                "name": "TCRCI",
+                "lsb": 15,
+                "msb": 15,
+                "width": 1,
+                "mask_hex": "0x00008000",
+                "access": "read-write",
+                "description": "CRC calculation initialization pattern control for transmitter"
+              },
+              {
+                "name": "IOLOCK",
+                "lsb": 16,
+                "msb": 16,
+                "width": 1,
+                "mask_hex": "0x00010000",
+                "access": "read-only",
+                "description": "Locking the AF configuration of associated IOs"
+              }
+            ]
+          },
+          "bitfield_found": true,
+          "bitfield": {
+            "name": "CSTART",
+            "lsb": 9,
+            "msb": 9,
+            "width": 1,
+            "mask_hex": "0x00000200",
+            "access": "read-only",
+            "description": "Master transfer start"
+          }
+        },
+        "snap_check": {
+          "noul": 0.9700010418891907,
+          "elapsed_s": 1.02
+        },
+        "fully_grounded": true,
+        "partially_grounded": true
+      },
+      "crop_path": "crops/stm32h7_ES0392_p46.png"
+    },
+    {
+      "finding": {
+        "id": "USART-2.20.2-TC-SPI-SLAVE",
+        "severity": "medium",
+        "title": "irq_tx_complete reports TC without SPI-slave guard-time check",
+        "doc_code": "ES0392",
+        "doc_section": "2.20.2",
+        "doc_page": 44,
+        "doc_quote": "the transmission complete flag TC of the USARTx_ISR register may unduly be set before the last bit is shifted on the transmit line.",
+        "fw_file": "drivers/serial/uart_stm32.c",
+        "fw_line": 1232,
+        "fw_quote": "return LL_USART_IsActiveFlag_TC(config->usart);",
+        "peripheral": "USART1/USART2/USART3/USART6/UART4/UART5/UART7/UART8",
+        "register": "USART_ISR",
+        "bitfield": "TC",
+        "cross_file_deps": [
+          "drivers/serial/uart_stm32.c",
+          "dts/arm/st/h7/stm32h7.dtsi"
+        ],
+        "root_cause": "The driver treats TC as final completion. In SPI slave mode at low baud rate TC can rise early, so an application that disables the peripheral on irq_tx_complete() can corrupt the last bit.",
+        "fix_patch": "/* In SPI slave mode, only report completion after CK has been idle\n * for more than half a communication clock cycle.\n */\nif (!LL_USART_IsActiveFlag_TC(usart)) {\n\treturn 0;\n}\nif (IS_UART_SPI_SLAVE_INSTANCE(usart)) {\n\t/* wait for CK idle > half clock, then return 1 */\n}\nreturn 1;",
+        "confidence": "medium"
+      },
+      "verification": {
+        "pdf_check": {
+          "status": "verified",
+          "cited_page": 44,
+          "matched_page": 44,
+          "exact_on_cited": true
+        },
+        "fw_check": {
+          "status": "verified",
+          "verified": true,
+          "matched_path": "drivers/serial/uart_stm32.c",
+          "claimed_line": 1232,
+          "matched_line": 1233
+        },
+        "svd_check": {
+          "found": true,
+          "peripheral": "USART1",
+          "base_address_hex": "0x40011000",
+          "register": "ISR",
+          "absolute_address_hex": "0x4001101C",
+          "offset_hex": "0x001C",
+          "reset_value_hex": "0x000000C0",
+          "access": "read-only",
+          "register_schema": {
+            "name": "ISR",
+            "offset_hex": "0x001C",
+            "size": 32,
+            "reset_value_hex": "0x000000C0",
+            "access": "read-only",
+            "fields": [
+              {
+                "name": "PE",
+                "lsb": 0,
+                "msb": 0,
+                "width": 1,
+                "mask_hex": "0x00000001",
+                "access": "read-only",
+                "description": "PE"
+              },
+              {
+                "name": "FE",
+                "lsb": 1,
+                "msb": 1,
+                "width": 1,
+                "mask_hex": "0x00000002",
+                "access": "read-only",
+                "description": "FE"
+              },
+              {
+                "name": "NF",
+                "lsb": 2,
+                "msb": 2,
+                "width": 1,
+                "mask_hex": "0x00000004",
+                "access": "read-only",
+                "description": "NF"
+              },
+              {
+                "name": "ORE",
+                "lsb": 3,
+                "msb": 3,
+                "width": 1,
+                "mask_hex": "0x00000008",
+                "access": "read-only",
+                "description": "ORE"
+              },
+              {
+                "name": "IDLE",
+                "lsb": 4,
+                "msb": 4,
+                "width": 1,
+                "mask_hex": "0x00000010",
+                "access": "read-only",
+                "description": "IDLE"
+              },
+              {
+                "name": "RXNE",
+                "lsb": 5,
+                "msb": 5,
+                "width": 1,
+                "mask_hex": "0x00000020",
+                "access": "read-only",
+                "description": "RXNE"
+              },
+              {
+                "name": "TC",
+                "lsb": 6,
+                "msb": 6,
+                "width": 1,
+                "mask_hex": "0x00000040",
+                "access": "read-only",
+                "description": "TC"
+              },
+              {
+                "name": "TXE",
+                "lsb": 7,
+                "msb": 7,
+                "width": 1,
+                "mask_hex": "0x00000080",
+                "access": "read-only",
+                "description": "TXE"
+              },
+              {
+                "name": "LBDF",
+                "lsb": 8,
+                "msb": 8,
+                "width": 1,
+                "mask_hex": "0x00000100",
+                "access": "read-only",
+                "description": "LBDF"
+              },
+              {
+                "name": "CTSIF",
+                "lsb": 9,
+                "msb": 9,
+                "width": 1,
+                "mask_hex": "0x00000200",
+                "access": "read-only",
+                "description": "CTSIF"
+              },
+              {
+                "name": "CTS",
+                "lsb": 10,
+                "msb": 10,
+                "width": 1,
+                "mask_hex": "0x00000400",
+                "access": "read-only",
+                "description": "CTS"
+              },
+              {
+                "name": "RTOF",
+                "lsb": 11,
+                "msb": 11,
+                "width": 1,
+                "mask_hex": "0x00000800",
+                "access": "read-only",
+                "description": "RTOF"
+              },
+              {
+                "name": "EOBF",
+                "lsb": 12,
+                "msb": 12,
+                "width": 1,
+                "mask_hex": "0x00001000",
+                "access": "read-only",
+                "description": "EOBF"
+              },
+              {
+                "name": "UDR",
+                "lsb": 13,
+                "msb": 13,
+                "width": 1,
+                "mask_hex": "0x00002000",
+                "access": "read-only",
+                "description": "SPI slave underrun error flag"
+              },
+              {
+                "name": "ABRE",
+                "lsb": 14,
+                "msb": 14,
+                "width": 1,
+                "mask_hex": "0x00004000",
+                "access": "read-only",
+                "description": "ABRE"
+              },
+              {
+                "name": "ABRF",
+                "lsb": 15,
+                "msb": 15,
+                "width": 1,
+                "mask_hex": "0x00008000",
+                "access": "read-only",
+                "description": "ABRF"
+              },
+              {
+                "name": "BUSY",
+                "lsb": 16,
+                "msb": 16,
+                "width": 1,
+                "mask_hex": "0x00010000",
+                "access": "read-only",
+                "description": "BUSY"
+              },
+              {
+                "name": "CMF",
+                "lsb": 17,
+                "msb": 17,
+                "width": 1,
+                "mask_hex": "0x00020000",
+                "access": "read-only",
+                "description": "CMF"
+              },
+              {
+                "name": "SBKF",
+                "lsb": 18,
+                "msb": 18,
+                "width": 1,
+                "mask_hex": "0x00040000",
+                "access": "read-only",
+                "description": "SBKF"
+              },
+              {
+                "name": "RWU",
+                "lsb": 19,
+                "msb": 19,
+                "width": 1,
+                "mask_hex": "0x00080000",
+                "access": "read-only",
+                "description": "RWU"
+              },
+              {
+                "name": "WUF",
+                "lsb": 20,
+                "msb": 20,
+                "width": 1,
+                "mask_hex": "0x00100000",
+                "access": "read-only",
+                "description": "WUF"
+              },
+              {
+                "name": "TEACK",
+                "lsb": 21,
+                "msb": 21,
+                "width": 1,
+                "mask_hex": "0x00200000",
+                "access": "read-only",
+                "description": "TEACK"
+              },
+              {
+                "name": "REACK",
+                "lsb": 22,
+                "msb": 22,
+                "width": 1,
+                "mask_hex": "0x00400000",
+                "access": "read-only",
+                "description": "REACK"
+              },
+              {
+                "name": "TXFE",
+                "lsb": 23,
+                "msb": 23,
+                "width": 1,
+                "mask_hex": "0x00800000",
+                "access": "read-only",
+                "description": "TXFIFO Empty"
+              },
+              {
+                "name": "RXFF",
+                "lsb": 24,
+                "msb": 24,
+                "width": 1,
+                "mask_hex": "0x01000000",
+                "access": "read-only",
+                "description": "RXFIFO Full"
+              },
+              {
+                "name": "TCBGT",
+                "lsb": 25,
+                "msb": 25,
+                "width": 1,
+                "mask_hex": "0x02000000",
+                "access": "read-only",
+                "description": "Transmission complete before guard time flag"
+              },
+              {
+                "name": "RXFT",
+                "lsb": 26,
+                "msb": 26,
+                "width": 1,
+                "mask_hex": "0x04000000",
+                "access": "read-only",
+                "description": "RXFIFO threshold flag"
+              },
+              {
+                "name": "TXFT",
+                "lsb": 27,
+                "msb": 27,
+                "width": 1,
+                "mask_hex": "0x08000000",
+                "access": "read-only",
+                "description": "TXFIFO threshold flag"
+              }
+            ]
+          },
+          "bitfield_found": true,
+          "bitfield": {
+            "name": "TC",
+            "lsb": 6,
+            "msb": 6,
+            "width": 1,
+            "mask_hex": "0x00000040",
+            "access": "read-only",
+            "description": "TC"
+          }
+        },
+        "snap_check": {
+          "noul": 0.9924759268760681,
+          "elapsed_s": 1.78
+        },
+        "fully_grounded": true,
+        "partially_grounded": true
+      },
+      "crop_path": "crops/stm32h7_ES0392_p44.png"
+    },
+    {
+      "finding": {
+        "id": "DMA-2.2.28-HASH",
+        "severity": "high",
+        "title": "HASH DMA corruption workaround not applied",
+        "doc_code": "ES0392",
+        "doc_section": "2.2.28",
+        "doc_page": 18,
+        "doc_quote": "During a HASH data transfer using DMA1, ensure that no DMA channels are enabled on DMA2",
+        "fw_file": "drivers/dma/dma_stm32.c",
+        "fw_line": 929,
+        "fw_quote": "if (dma_stm32_needs_trbuff(config->dma_slot)) {",
+        "peripheral": "DMA1/DMA2",
+        "register": "DMA_SxCR",
+        "bitfield": "bit 20 (TRBUFF)",
+        "cross_file_deps": [
+          "drivers/dma/dma_stm32.c",
+          "drivers/crypto/hash_stm32.c",
+          "dts/arm/st/h7/stm32h7.dtsi"
+        ],
+        "root_cause": "The helper dma_stm32_needs_trbuff() matches only USART/UART requests. A HASH_IN request (DMAMUX1 request 78 on STM32H7) therefore gets neither the required bit 20 setting nor any system-level exclusion of concurrent transfers on the other DMA. HASH input can be corrupted.",
+        "fix_patch": "static bool dma_stm32_needs_trbuff(uint32_t request)\n{\n\tswitch (request) {\n\tcase LL_DMAMUX1_REQ_HASH_IN:\n\t\treturn true;\n\tdefault:\n\t\treturn dma_stm32_is_usart_request(request);\n\t}\n}",
+        "confidence": "medium"
+      },
+      "verification": {
+        "pdf_check": {
+          "status": "verified",
+          "cited_page": 18,
+          "matched_page": 18,
+          "exact_on_cited": true
+        },
+        "fw_check": {
+          "status": "verified",
+          "verified": true,
+          "matched_path": "drivers/dma/dma_stm32.c",
+          "claimed_line": 929,
+          "matched_line": 930
+        },
+        "svd_check": {
+          "found": true,
+          "peripheral": "DMA1",
+          "base_address_hex": "0x40020000",
+          "register": "S0CR",
+          "absolute_address_hex": "0x40020010",
+          "offset_hex": "0x0010",
+          "reset_value_hex": "0x00000000",
+          "access": "read-write",
+          "register_schema": {
+            "name": "S0CR",
+            "offset_hex": "0x0010",
+            "size": 32,
+            "reset_value_hex": "0x00000000",
+            "access": "read-write",
+            "fields": [
+              {
+                "name": "EN",
+                "lsb": 0,
+                "msb": 0,
+                "width": 1,
+                "mask_hex": "0x00000001",
+                "access": "read-write",
+                "description": "Stream enable / flag stream ready when read low"
+              },
+              {
+                "name": "DMEIE",
+                "lsb": 1,
+                "msb": 1,
+                "width": 1,
+                "mask_hex": "0x00000002",
+                "access": "read-write",
+                "description": "Direct mode error interrupt enable"
+              },
+              {
+                "name": "TEIE",
+                "lsb": 2,
+                "msb": 2,
+                "width": 1,
+                "mask_hex": "0x00000004",
+                "access": "read-write",
+                "description": "Transfer error interrupt enable"
+              },
+              {
+                "name": "HTIE",
+                "lsb": 3,
+                "msb": 3,
+                "width": 1,
+                "mask_hex": "0x00000008",
+                "access": "read-write",
+                "description": "Half transfer interrupt enable"
+              },
+              {
+                "name": "TCIE",
+                "lsb": 4,
+                "msb": 4,
+                "width": 1,
+                "mask_hex": "0x00000010",
+                "access": "read-write",
+                "description": "Transfer complete interrupt enable"
+              },
+              {
+                "name": "PFCTRL",
+                "lsb": 5,
+                "msb": 5,
+                "width": 1,
+                "mask_hex": "0x00000020",
+                "access": "read-write",
+                "description": "Peripheral flow controller"
+              },
+              {
+                "name": "DIR",
+                "lsb": 6,
+                "msb": 7,
+                "width": 2,
+                "mask_hex": "0x000000C0",
+                "access": "read-write",
+                "description": "Data transfer direction"
+              },
+              {
+                "name": "CIRC",
+                "lsb": 8,
+                "msb": 8,
+                "width": 1,
+                "mask_hex": "0x00000100",
+                "access": "read-write",
+                "description": "Circular mode"
+              },
+              {
+                "name": "PINC",
+                "lsb": 9,
+                "msb": 9,
+                "width": 1,
+                "mask_hex": "0x00000200",
+                "access": "read-write",
+                "description": "Peripheral increment mode"
+              },
+              {
+                "name": "MINC",
+                "lsb": 10,
+                "msb": 10,
+                "width": 1,
+                "mask_hex": "0x00000400",
+                "access": "read-write",
+                "description": "Memory increment mode"
+              },
+              {
+                "name": "PSIZE",
+                "lsb": 11,
+                "msb": 12,
+                "width": 2,
+                "mask_hex": "0x00001800",
+                "access": "read-write",
+                "description": "Peripheral data size"
+              },
+              {
+                "name": "MSIZE",
+                "lsb": 13,
+                "msb": 14,
+                "width": 2,
+                "mask_hex": "0x00006000",
+                "access": "read-write",
+                "description": "Memory data size"
+              },
+              {
+                "name": "PINCOS",
+                "lsb": 15,
+                "msb": 15,
+                "width": 1,
+                "mask_hex": "0x00008000",
+                "access": "read-write",
+                "description": "Peripheral increment offset size"
+              },
+              {
+                "name": "PL",
+                "lsb": 16,
+                "msb": 17,
+                "width": 2,
+                "mask_hex": "0x00030000",
+                "access": "read-write",
+                "description": "Priority level"
+              },
+              {
+                "name": "DBM",
+                "lsb": 18,
+                "msb": 18,
+                "width": 1,
+                "mask_hex": "0x00040000",
+                "access": "read-write",
+                "description": "Double buffer mode"
+              },
+              {
+                "name": "CT",
+                "lsb": 19,
+                "msb": 19,
+                "width": 1,
+                "mask_hex": "0x00080000",
+                "access": "read-write",
+                "description": "Current target (only in double buffer mode)"
+              },
+              {
+                "name": "PBURST",
+                "lsb": 21,
+                "msb": 22,
+                "width": 2,
+                "mask_hex": "0x00600000",
+                "access": "read-write",
+                "description": "Peripheral burst transfer configuration"
+              },
+              {
+                "name": "MBURST",
+                "lsb": 23,
+                "msb": 24,
+                "width": 2,
+                "mask_hex": "0x01800000",
+                "access": "read-write",
+                "description": "Memory burst transfer configuration"
+              }
+            ]
+          },
+          "bitfield_found": false,
+          "reason": "Bitfield 'bit 20 (TRBUFF)' not in DMA1->S0CR"
+        },
+        "snap_check": {
+          "noul": 0.9798043966293335,
+          "elapsed_s": 1.05
+        },
+        "fully_grounded": true,
+        "partially_grounded": true
+      },
+      "crop_path": "crops/stm32h7_ES0392_p18.png"
+    }
+  ]
+}

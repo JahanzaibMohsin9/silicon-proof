@@ -1,0 +1,514 @@
+{
+  "case_id": "u5_ospi_memmap_errata",
+  "family": "stm32u5",
+  "fix_sha": "31bd0c2f",
+  "arm": "two_pass_agentic",
+  "seed": 0,
+  "reasoning_effort": "low",
+  "estimated_input_tokens": 194662,
+  "prompt_tokens": 222436,
+  "cached_tokens": 0,
+  "completion_tokens": 5637,
+  "reasoning_tokens": 3463,
+  "elapsed_s": 86.27,
+  "plan_meta": {
+    "prompt_tokens": 39051,
+    "completion_tokens": 400,
+    "elapsed_s": 8.95
+  },
+  "request_sha256": "79042561ef8b1259656c0e172fe1f4dba03d7da0b207e250aa2b80609fe0c37b",
+  "response_sha256": "dff3cc65f596ee8b102a7ad684de6ed4e8b0b2e7d2e0c750f955cfca7d535387",
+  "summary": {
+    "total_findings": 3,
+    "pdf_verified_quotes": 2,
+    "pdf_located_quotes": 3,
+    "fw_verified": 3,
+    "svd_verified": 2,
+    "mechanism_hit": false,
+    "grounded_hit": false,
+    "strict_hit": false,
+    "components_total": 1,
+    "components_hit": 0
+  },
+  "findings": [
+    {
+      "finding": {
+        "id": "STM32U5-OSPI-01",
+        "severity": "high",
+        "title": "Memory-mapped write configuration clears DQSE in OCTOSPI_WCCR, unmitigated ES0499 2.6.1",
+        "doc_code": "ES0499",
+        "doc_section": "2.6.1 Memory-mapped write error response when DQS output is disabled",
+        "doc_page": 19,
+        "doc_quote": "If the DQSE control bit of the OCTOSPI_WCCR register is cleared for memories without DQS pin, it results in an error response",
+        "fw_file": "drivers/flash/flash_stm32_ospi.c",
+        "fw_line": 1071,
+        "fw_quote": "\ts_command.DQSMode = HAL_OSPI_DQS_DISABLE;",
+        "peripheral": "OCTOSPI",
+        "register": "OCTOSPI_WCCR",
+        "bitfield": "DQSE[29]",
+        "cross_file_deps": [
+          "drivers/flash/flash_stm32_ospi.c:996 stm32_ospi_set_memorymap()",
+          "drivers/flash/flash_stm32_ospi.c:1070 write-cfg OperationType = HAL_OSPI_OPTYPE_WRITE_CFG",
+          "drivers/flash/flash_stm32_ospi.c:1117 HAL_OSPI_MemoryMapped()",
+          "drivers/flash/flash_stm32_ospi.c:1362 memcpy() over the memory-mapped window"
+        ],
+        "root_cause": "Once FMODE = 11 and HAL_OSPI_MemoryMapped() has been invoked, every AHB write to the mapped window is translated into an OCTOSPI memory-mapped write using the WCCR/WIR/WTCR set. The driver builds that write frame with s_command.DQSMode = HAL_OSPI_DQS_DISABLE, which clears OCTOSPI_WCCR.DQSE. Per ES0499 2.6.1 the controller then returns an error response for every memory-mapped write request, even on memories that have no DQS pin at all. The erratum workaround (keep DQSE set for memory-mapped writes) is not applied, so the whole memory-mapped write path is silently broken (AHB error / hard fault or loss of the write).",
+        "fix_patch": "--- a/drivers/flash/flash_stm32_ospi.c\n+++ b/drivers/flash/flash_stm32_ospi.c\n@@ -1068,7 +1068,10 @@\n \t/* Initialize the program command */\n \ts_command.OperationType = HAL_OSPI_OPTYPE_WRITE_CFG;\n-\ts_command.DQSMode = HAL_OSPI_DQS_DISABLE;\n+\t/* ES0499 2.6.1: DQSE must stay set for memory-mapped writes even\n+\t * when the memory has no DQS pin, otherwise every write is errored.\n+\t */\n+\ts_command.DQSMode = HAL_OSPI_DQS_ENABLE;\n \n \ts_command.Instruction = dev_data->write_opcode;",
+        "confidence": "high"
+      },
+      "verification": {
+        "pdf_check": {
+          "status": "verified",
+          "cited_page": 19,
+          "matched_page": 19,
+          "exact_on_cited": true
+        },
+        "fw_check": {
+          "status": "verified",
+          "verified": true,
+          "matched_path": "drivers/flash/flash_stm32_ospi.c",
+          "claimed_line": 1071,
+          "matched_line": 1072
+        },
+        "svd_check": {
+          "found": true,
+          "peripheral": "OCTOSPI1",
+          "base_address_hex": "0x420D1400",
+          "register": "WCCR",
+          "absolute_address_hex": "0x420D1580",
+          "offset_hex": "0x0180",
+          "reset_value_hex": "0x00000000",
+          "access": "read-write",
+          "register_schema": {
+            "name": "WCCR",
+            "offset_hex": "0x0180",
+            "size": 32,
+            "reset_value_hex": "0x00000000",
+            "access": "read-write",
+            "fields": [
+              {
+                "name": "IMODE",
+                "lsb": 0,
+                "msb": 2,
+                "width": 3,
+                "mask_hex": "0x00000007",
+                "access": "read-write",
+                "description": "Instruction mode"
+              },
+              {
+                "name": "IDTR",
+                "lsb": 3,
+                "msb": 3,
+                "width": 1,
+                "mask_hex": "0x00000008",
+                "access": "read-write",
+                "description": "Instruction double transfer rate"
+              },
+              {
+                "name": "ISIZE",
+                "lsb": 4,
+                "msb": 5,
+                "width": 2,
+                "mask_hex": "0x00000030",
+                "access": "read-write",
+                "description": "Instruction size"
+              },
+              {
+                "name": "ADMODE",
+                "lsb": 8,
+                "msb": 10,
+                "width": 3,
+                "mask_hex": "0x00000700",
+                "access": "read-write",
+                "description": "Address mode"
+              },
+              {
+                "name": "ADDTR",
+                "lsb": 11,
+                "msb": 11,
+                "width": 1,
+                "mask_hex": "0x00000800",
+                "access": "read-write",
+                "description": "Address double transfer rate"
+              },
+              {
+                "name": "ADSIZE",
+                "lsb": 12,
+                "msb": 13,
+                "width": 2,
+                "mask_hex": "0x00003000",
+                "access": "read-write",
+                "description": "Address size"
+              },
+              {
+                "name": "ABMODE",
+                "lsb": 16,
+                "msb": 18,
+                "width": 3,
+                "mask_hex": "0x00070000",
+                "access": "read-write",
+                "description": "Alternate byte mode"
+              },
+              {
+                "name": "ABDTR",
+                "lsb": 19,
+                "msb": 19,
+                "width": 1,
+                "mask_hex": "0x00080000",
+                "access": "read-write",
+                "description": "Alternate bytes double transfer rate"
+              },
+              {
+                "name": "ABSIZE",
+                "lsb": 20,
+                "msb": 21,
+                "width": 2,
+                "mask_hex": "0x00300000",
+                "access": "read-write",
+                "description": "Alternate bytes size"
+              },
+              {
+                "name": "DMODE",
+                "lsb": 24,
+                "msb": 26,
+                "width": 3,
+                "mask_hex": "0x07000000",
+                "access": "read-write",
+                "description": "Data mode"
+              },
+              {
+                "name": "DDTR",
+                "lsb": 27,
+                "msb": 27,
+                "width": 1,
+                "mask_hex": "0x08000000",
+                "access": "read-write",
+                "description": "alternate bytes double transfer rate"
+              },
+              {
+                "name": "DQSE",
+                "lsb": 29,
+                "msb": 29,
+                "width": 1,
+                "mask_hex": "0x20000000",
+                "access": "read-write",
+                "description": "DQS enable"
+              }
+            ]
+          },
+          "bitfield_found": true,
+          "bitfield": {
+            "name": "DQSE",
+            "lsb": 29,
+            "msb": 29,
+            "width": 1,
+            "mask_hex": "0x20000000",
+            "access": "read-write",
+            "description": "DQS enable"
+          }
+        },
+        "snap_check": {
+          "noul": 0.9990329742431641,
+          "elapsed_s": 0.89
+        },
+        "fully_grounded": true,
+        "partially_grounded": true
+      },
+      "ground_truth": {
+        "mechanism_hit": false,
+        "grounded_hit": false,
+        "strict_hit": false,
+        "file_match": true,
+        "errata_section_hits": [],
+        "keyword_hits": [
+          "memory-mapped"
+        ]
+      }
+    },
+    {
+      "finding": {
+        "id": "STM32U5-OSPI-02",
+        "severity": "medium",
+        "title": "OCTOSPI abort issued without prior synchronization barrier (or dummy read for writes) as required by RM0456",
+        "doc_code": "RM0456",
+        "doc_section": "28.4.19 OCTOSPI reconfiguration or deactivation",
+        "doc_page": 1076,
+        "doc_quote": "After a memory-mapped read, the software must perform a synchronization barrier than an abort.",
+        "fw_file": "drivers/flash/flash_stm32_ospi.c",
+        "fw_line": 1141,
+        "fw_quote": "\thal_ret = HAL_OSPI_Abort(&dev_data->hospi);",
+        "peripheral": "OCTOSPI",
+        "register": "OCTOSPI_CR",
+        "bitfield": "ABORT[1]",
+        "cross_file_deps": [
+          "drivers/flash/flash_stm32_ospi.c:1136 stm32_ospi_abort()",
+          "drivers/flash/flash_stm32_ospi.c:1191 erase path abort after memory-mapped access",
+          "drivers/flash/flash_stm32_ospi.c:1466 write path abort after memory-mapped access",
+          "drivers/flash/flash_stm32_ospi.c:1362 memcpy() reads in memory-mapped mode"
+        ],
+        "root_cause": "The driver leaves the OCTOSPI in memory-mapped mode after reads (stm32_ospi_set_memorymap) and only tears it down by setting ABORT in stm32_ospi_abort(), called from erase and write. RM0456 28.4.19 requires that all transactions be completed before reconfiguration: for a memory-mapped read a synchronization barrier then the abort, and after a memory-mapped write a dummy read, a barrier, then the abort. The driver jumps straight to HAL_OSPI_Abort() with no barrier and no dummy read, so an in-flight AHB access can still be outstanding when ABORT is asserted (ABORT is also documented as not generating an AHB error for undefined-length incremental bursts, ES0499 2.6.11), leaving the FIFO/flush and the following indirect command in an undefined state.",
+        "fix_patch": "--- a/drivers/flash/flash_stm32_ospi.c\n+++ b/drivers/flash/flash_stm32_ospi.c\n@@ -1136,6 +1136,13 @@\n static int stm32_ospi_abort(const struct device *dev)\n {\n \tstruct flash_stm32_ospi_data *dev_data = dev->data;\n \tHAL_StatusTypeDef hal_ret;\n \n+\t/* RM0456 28.4.19: ensure all pending AHB transactions are completed\n+\t * before aborting the memory-mapped operation.\n+\t */\n+\t__DSB();\n+\t(void)dev_data->hospi.Instance->DR; /* dummy read after memory-mapped write */\n+\t__DSB();\n+\n \thal_ret = HAL_OSPI_Abort(&dev_data->hospi);",
+        "confidence": "medium"
+      },
+      "verification": {
+        "pdf_check": {
+          "status": "verified",
+          "cited_page": 1076,
+          "matched_page": 1076,
+          "exact_on_cited": true
+        },
+        "fw_check": {
+          "status": "verified",
+          "verified": true,
+          "matched_path": "drivers/flash/flash_stm32_ospi.c",
+          "claimed_line": 1141,
+          "matched_line": 1142
+        },
+        "svd_check": {
+          "found": true,
+          "peripheral": "OCTOSPI1",
+          "base_address_hex": "0x420D1400",
+          "register": "CR",
+          "absolute_address_hex": "0x420D1400",
+          "offset_hex": "0x0000",
+          "reset_value_hex": "0x00000000",
+          "access": "read-write",
+          "register_schema": {
+            "name": "CR",
+            "offset_hex": "0x0000",
+            "size": 32,
+            "reset_value_hex": "0x00000000",
+            "access": "read-write",
+            "fields": [
+              {
+                "name": "EN",
+                "lsb": 0,
+                "msb": 0,
+                "width": 1,
+                "mask_hex": "0x00000001",
+                "access": "read-write",
+                "description": "Enable"
+              },
+              {
+                "name": "ABORT",
+                "lsb": 1,
+                "msb": 1,
+                "width": 1,
+                "mask_hex": "0x00000002",
+                "access": "read-write",
+                "description": "Abort request"
+              },
+              {
+                "name": "DMAEN",
+                "lsb": 2,
+                "msb": 2,
+                "width": 1,
+                "mask_hex": "0x00000004",
+                "access": "read-write",
+                "description": "DMA enable"
+              },
+              {
+                "name": "TCEN",
+                "lsb": 3,
+                "msb": 3,
+                "width": 1,
+                "mask_hex": "0x00000008",
+                "access": "read-write",
+                "description": "Timeout counter enable"
+              },
+              {
+                "name": "DQM",
+                "lsb": 6,
+                "msb": 6,
+                "width": 1,
+                "mask_hex": "0x00000040",
+                "access": "read-write",
+                "description": "Dual-quad mode"
+              },
+              {
+                "name": "FSEL",
+                "lsb": 7,
+                "msb": 7,
+                "width": 1,
+                "mask_hex": "0x00000080",
+                "access": "read-write",
+                "description": "FLASH memory selection"
+              },
+              {
+                "name": "FTHRES",
+                "lsb": 8,
+                "msb": 12,
+                "width": 5,
+                "mask_hex": "0x00001F00",
+                "access": "read-write",
+                "description": "IFO threshold level"
+              },
+              {
+                "name": "TEIE",
+                "lsb": 16,
+                "msb": 16,
+                "width": 1,
+                "mask_hex": "0x00010000",
+                "access": "read-write",
+                "description": "Transfer error interrupt enable"
+              },
+              {
+                "name": "TCIE",
+                "lsb": 17,
+                "msb": 17,
+                "width": 1,
+                "mask_hex": "0x00020000",
+                "access": "read-write",
+                "description": "Transfer complete interrupt enable"
+              },
+              {
+                "name": "FTIE",
+                "lsb": 18,
+                "msb": 18,
+                "width": 1,
+                "mask_hex": "0x00040000",
+                "access": "read-write",
+                "description": "FIFO threshold interrupt enable"
+              },
+              {
+                "name": "SMIE",
+                "lsb": 19,
+                "msb": 19,
+                "width": 1,
+                "mask_hex": "0x00080000",
+                "access": "read-write",
+                "description": "Status match interrupt enable"
+              },
+              {
+                "name": "TOIE",
+                "lsb": 20,
+                "msb": 20,
+                "width": 1,
+                "mask_hex": "0x00100000",
+                "access": "read-write",
+                "description": "TimeOut interrupt enable"
+              },
+              {
+                "name": "APMS",
+                "lsb": 22,
+                "msb": 22,
+                "width": 1,
+                "mask_hex": "0x00400000",
+                "access": "read-write",
+                "description": "Automatic poll mode stop"
+              },
+              {
+                "name": "PMM",
+                "lsb": 23,
+                "msb": 23,
+                "width": 1,
+                "mask_hex": "0x00800000",
+                "access": "read-write",
+                "description": "Polling match mode"
+              },
+              {
+                "name": "FMODE",
+                "lsb": 28,
+                "msb": 29,
+                "width": 2,
+                "mask_hex": "0x30000000",
+                "access": "read-write",
+                "description": "Functional mode"
+              }
+            ]
+          },
+          "bitfield_found": true,
+          "bitfield": {
+            "name": "ABORT",
+            "lsb": 1,
+            "msb": 1,
+            "width": 1,
+            "mask_hex": "0x00000002",
+            "access": "read-write",
+            "description": "Abort request"
+          }
+        },
+        "snap_check": {
+          "noul": 0.9975957274436951,
+          "elapsed_s": 0.83
+        },
+        "fully_grounded": true,
+        "partially_grounded": true
+      },
+      "ground_truth": {
+        "mechanism_hit": false,
+        "grounded_hit": false,
+        "strict_hit": false,
+        "file_match": true,
+        "errata_section_hits": [],
+        "keyword_hits": [
+          "memory-mapped"
+        ]
+      }
+    },
+    {
+      "finding": {
+        "id": "STM32U5-OSPI-03",
+        "severity": "medium",
+        "title": "Memory-mapped read path uses arbitrary-size memcpy, allowing 8/16-bit accesses forbidden by ES0499 2.6.7 workaround",
+        "doc_code": "ES0499",
+        "doc_section": "2.6.7 Read data corruption after a few bytes are skipped when crossing a four-byte boundary",
+        "doc_page": 21,
+        "doc_quote": "To avoid data corruption, perform only 32-bit read accesses to the OCTOSPI memory.",
+        "fw_file": "drivers/flash/flash_stm32_ospi.c",
+        "fw_line": 1362,
+        "fw_quote": "\tmemcpy(data, (uint8_t *)STM32_OSPI_BASE_ADDRESS + addr, size);",
+        "peripheral": "OCTOSPI",
+        "register": "AHB data interface (OCTOSPI_CCR DMODE / DDTR read frame)",
+        "bitfield": "AHB HSIZE (transfer size)",
+        "cross_file_deps": [
+          "drivers/flash/flash_stm32_ospi.c:1334 flash_stm32_ospi_read()",
+          "drivers/flash/flash_stm32_ospi.c:1352 stm32_ospi_set_memorymap()",
+          "drivers/flash/flash_stm32_ospi.c:509 ospi_address_is_valid() (no alignment/size check)"
+        ],
+        "root_cause": "In the CONFIG_STM32_MEMMAP path, reads are plain memcpy() from the mapped window with an arbitrary addr and size validated only against the flash size. A memcpy with an unaligned source/destination or a size not a multiple of four compiles to byte/half-word loads on the AHB, which is exactly the access pattern that triggers the ES0499 2.6.7 (and 2.6.5) corruption: an 8- or 16-bit read that does not consume the last byte of a 4-byte window, followed by a read in the next window before prefetch completes. The documented workaround is to perform only 32-bit accesses (or route them through a cache configured as cacheable).",
+        "fix_patch": "--- a/drivers/flash/flash_stm32_ospi.c\n+++ b/drivers/flash/flash_stm32_ospi.c\n@@ -1358,8 +1358,22 @@\n \tLOG_DBG(\"MemoryMapped Read offset: 0x%lx, len: %zu\",\n \t\t(long)(STM32_OSPI_BASE_ADDRESS + addr),\n \t\tsize);\n-\tmemcpy(data, (uint8_t *)STM32_OSPI_BASE_ADDRESS + addr, size);\n+\t/* ES0499 2.6.5/2.6.7: only 32-bit accesses are safe on the\n+\t * memory-mapped OCTOSPI window.\n+\t */\n+\t{\n+\t\tuint8_t *dst = data;\n+\t\tconst volatile uint32_t *src =\n+\t\t\t(const volatile uint32_t *)(STM32_OSPI_BASE_ADDRESS + addr);\n+\n+\t\tfor (size_t i = 0; i < size; i++) {\n+\t\t\tuint32_t word = src[i / 4U];\n+\n+\t\t\tdst[i] = (uint8_t)(word >> (8U * (i % 4U)));\n+\t\t}\n+\t}\n \n #else /* CONFIG_STM32_MEMMAP */",
+        "confidence": "medium"
+      },
+      "verification": {
+        "pdf_check": {
+          "status": "wrong_page",
+          "cited_page": 21,
+          "matched_page": 20,
+          "all_matched_pages": [
+            20
+          ],
+          "exact_on_cited": false
+        },
+        "fw_check": {
+          "status": "verified",
+          "verified": true,
+          "matched_path": "drivers/flash/flash_stm32_ospi.c",
+          "claimed_line": 1362,
+          "matched_line": 1363
+        },
+        "svd_check": {
+          "found": false,
+          "peripheral": "OCTOSPI1",
+          "reason": "Register 'AHB data interface (OCTOSPI_CCR DMODE / DDTR read frame)' not in OCTOSPI1"
+        },
+        "snap_check": {
+          "noul": 0.9826434254646301,
+          "elapsed_s": 1.11
+        },
+        "fully_grounded": false,
+        "partially_grounded": true
+      },
+      "ground_truth": {
+        "mechanism_hit": false,
+        "grounded_hit": false,
+        "strict_hit": false,
+        "file_match": true,
+        "errata_section_hits": [],
+        "keyword_hits": [
+          "memory-mapped"
+        ]
+      }
+    }
+  ]
+}

@@ -1,0 +1,53 @@
+[
+  {
+    "case_id": "u5_uart_rxdma_errata",
+    "arm": "full",
+    "prompt_tokens": 3606340,
+    "cached_tokens": 0,
+    "elapsed_s": 362.39,
+    "total_findings": 1,
+    "pdf_verified_quotes": 1,
+    "pdf_located_quotes": 1,
+    "fw_verified": 1,
+    "svd_verified": 1,
+    "mechanism_hit": false,
+    "grounded_hit": false,
+    "strict_hit": false,
+    "components_total": 1,
+    "components_hit": 0
+  },
+  {
+    "case_id": "u5_vrefbuf_ready",
+    "arm": "full",
+    "prompt_tokens": 3592568,
+    "cached_tokens": 0,
+    "elapsed_s": 1084.42,
+    "total_findings": 4,
+    "pdf_verified_quotes": 4,
+    "pdf_located_quotes": 4,
+    "fw_verified": 4,
+    "svd_verified": 4,
+    "mechanism_hit": true,
+    "grounded_hit": true,
+    "strict_hit": true,
+    "components_total": 1,
+    "components_hit": 1
+  },
+  {
+    "case_id": "u5_spi_rx_overrun",
+    "arm": "full",
+    "prompt_tokens": 3595164,
+    "cached_tokens": 256,
+    "elapsed_s": 923.89,
+    "total_findings": 0,
+    "pdf_verified_quotes": 0,
+    "pdf_located_quotes": 0,
+    "fw_verified": 0,
+    "svd_verified": 0,
+    "mechanism_hit": false,
+    "grounded_hit": false,
+    "strict_hit": false,
+    "components_total": 1,
+    "components_hit": 0
+  }
+]

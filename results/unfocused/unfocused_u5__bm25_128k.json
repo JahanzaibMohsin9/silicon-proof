@@ -1,0 +1,443 @@
+{
+  "arm": "bm25_128k",
+  "prompt_tokens": 132272,
+  "cached_tokens": 0,
+  "completion_tokens": 5149,
+  "elapsed_s": 92.12,
+  "total_findings": 3,
+  "cases_total": 6,
+  "cases_recovered": [],
+  "cases_strict": [],
+  "recall_count": 0,
+  "strict_count": 0,
+  "pdf_verified": 2,
+  "fw_verified": 3,
+  "findings": [
+    {
+      "finding": {
+        "bitfield": "VRS[2:0]",
+        "confidence": "high",
+        "cross_file_deps": [
+          "dts/arm/st/u5/stm32u5.dtsi:924 (ref-voltages)",
+          "RM0456 36.5.1 VREFBUF_CSR VRS[2:0] (p.1489)",
+          "ES0499 2.10.1 VREFBUF_OUT voltage overshoots in Range 4, Stop 1 or Stop 2 mode (p.4, p.26)"
+        ],
+        "doc_code": "RM0456",
+        "doc_page": 407,
+        "doc_quote": "The internal voltage reference can output a configurable voltage: 1.5 V, 1.8 V, 2.048 V or 2.4 V.",
+        "doc_section": "10.4.4 Independent analog peripherals supply",
+        "fix_patch": "- ref-voltages = <1500000>, <1800000>, <2048000>, <2500000>;\n+ ref-voltages = <1500000>, <1800000>, <2048000>, <2400000>;",
+        "fw_file": "dts/arm/st/u5/stm32u5.dtsi",
+        "fw_line": 924,
+        "fw_quote": "ref-voltages = <1500000>, <1800000>, <2048000>, <2500000>;",
+        "id": "U5-AUD-01",
+        "peripheral": "VREFBUF",
+        "register": "VREFBUF_CSR",
+        "root_cause": "The fourth VRS entry encodes VRS = 011. Per RM0456 the four supported VREFBUF outputs are 1.5/1.8/2.048/2.4 V, so index 3 must be 2400000. Declaring 2500000 makes the driver's requested setpoint disagree with the silicon, so the voltage-requested/achieved bookkeeping (and any consumer that derives its full scale from this table, e.g. ADC/VREF channel scaling) is off by ~4% on that setting. It also interacts with ES0499 2.10.1, whose workaround requires selecting Range 1/2/3 before enabling the buffer, since a wrong setpoint silently masks which range was actually programmed.",
+        "severity": "medium",
+        "title": "VREFBUF max reference declared as 2.5 V in DTS, but silicon max is 2.4 V"
+      },
+      "verification": {
+        "pdf_check": {
+          "status": "verified",
+          "cited_page": 407,
+          "matched_page": 407,
+          "exact_on_cited": true
+        },
+        "fw_check": {
+          "status": "verified",
+          "verified": true,
+          "matched_path": "dts/arm/st/u5/stm32u5.dtsi",
+          "claimed_line": 924,
+          "matched_line": 925
+        },
+        "svd_check": {
+          "found": true,
+          "peripheral": "VREFBUF",
+          "base_address_hex": "0x46007400",
+          "register": "VREFBUF_CSR",
+          "absolute_address_hex": "0x46007400",
+          "offset_hex": "0x0000",
+          "reset_value_hex": "0x00000002",
+          "access": "read-write",
+          "register_schema": {
+            "name": "VREFBUF_CSR",
+            "offset_hex": "0x0000",
+            "size": 32,
+            "reset_value_hex": "0x00000002",
+            "access": "read-write",
+            "fields": [
+              {
+                "name": "ENVR",
+                "lsb": 0,
+                "msb": 0,
+                "width": 1,
+                "mask_hex": "0x00000001",
+                "access": "read-write",
+                "description": "ENVR"
+              },
+              {
+                "name": "HIZ",
+                "lsb": 1,
+                "msb": 1,
+                "width": 1,
+                "mask_hex": "0x00000002",
+                "access": "read-write",
+                "description": "HIZ"
+              },
+              {
+                "name": "VRR",
+                "lsb": 3,
+                "msb": 3,
+                "width": 1,
+                "mask_hex": "0x00000008",
+                "access": "read-only",
+                "description": "VRR"
+              },
+              {
+                "name": "VRS",
+                "lsb": 4,
+                "msb": 6,
+                "width": 3,
+                "mask_hex": "0x00000070",
+                "access": "read-write",
+                "description": "VRS"
+              }
+            ]
+          },
+          "bitfield_found": true,
+          "bitfield": {
+            "name": "VRS",
+            "lsb": 4,
+            "msb": 6,
+            "width": 3,
+            "mask_hex": "0x00000070",
+            "access": "read-write",
+            "description": "VRS"
+          }
+        },
+        "snap_check": {
+          "noul": 0.7311699390411377,
+          "elapsed_s": 4.28
+        },
+        "fully_grounded": true,
+        "partially_grounded": true
+      },
+      "matched_cases": {}
+    },
+    {
+      "finding": {
+        "bitfield": "n/a (semaphore, not a register)",
+        "confidence": "high",
+        "cross_file_deps": [
+          "drivers/i2c/i2c_stm32_common.c:315-317 (k_sem_take)",
+          "drivers/i2c/i2c_stm32_common.c:356-359 (early return)",
+          "drivers/i2c/i2c_stm32_common.c:374-376 (k_sem_give)"
+        ],
+        "doc_code": "n/a",
+        "doc_page": 0,
+        "doc_quote": "",
+        "doc_section": "",
+        "fix_patch": " restore:\n \tret2 = pinctrl_apply_state(config->pcfg, PINCTRL_STATE_DEFAULT);\n \tif (ret2 != 0) {\n-\t\treturn (error != 0) ? error : ret2;\n+\t\terror = (error != 0) ? error : ret2;\n+\t\tgoto out;\n \t}\n ...\n+\nout:\n #ifndef CONFIG_I2C_RTIO\n \tk_sem_give(&data->bus_mutex);\n #endif\n \treturn error;",
+        "fw_file": "drivers/i2c/i2c_stm32_common.c",
+        "fw_line": 358,
+        "fw_quote": "\t\treturn (error != 0) ? error : ret2;",
+        "id": "U5-AUD-02",
+        "peripheral": "I2Cx",
+        "register": "n/a",
+        "root_cause": "i2c_stm32_recover_bus() takes data->bus_mutex at line 316 and only releases it on the fall-through path at line 375. If pinctrl_apply_state() fails in the restore block, the function returns while still holding the mutex, so every later I2C transfer on that instance blocks forever in k_sem_take(K_FOREVER). This is a plain locking bug, not a silicon erratum, but it is the kind of latent hang that only shows up on a bus fault plus a pinmux error.",
+        "severity": "medium",
+        "title": "i2c_stm32_recover_bus() leaks bus_mutex on pinctrl restore failure"
+      },
+      "verification": {
+        "pdf_check": {
+          "status": "unknown_doc_code",
+          "exact_on_cited": false,
+          "matched_page": null
+        },
+        "fw_check": {
+          "status": "verified",
+          "verified": true,
+          "matched_path": "drivers/i2c/i2c_stm32_common.c",
+          "claimed_line": 358,
+          "matched_line": 359
+        },
+        "svd_check": {
+          "found": false,
+          "reason": "Peripheral 'I2Cx' not in SVD"
+        },
+        "snap_check": null,
+        "fully_grounded": false,
+        "partially_grounded": false
+      },
+      "matched_cases": {}
+    },
+    {
+      "finding": {
+        "bitfield": "TC (transfer complete)",
+        "confidence": "medium",
+        "cross_file_deps": [
+          "drivers/serial/uart_stm32.c:2495 (LL_USART_IsEnabled check happens after)",
+          "drivers/serial/uart_stm32.c:2521 (clock disabled after)"
+        ],
+        "doc_code": "ES0499",
+        "doc_page": 4,
+        "doc_quote": "IWDG interrupt does not wake up from Stop mode N N N",
+        "doc_section": "n/a - no matching erratum; cited page only for context",
+        "fix_patch": "-\twhile (LL_USART_IsActiveFlag_TC(usart) == 0) {\n-\t}\n+\tif (LL_USART_IsEnabled(usart)) {\n+\t\twhile (LL_USART_IsActiveFlag_TC(usart) == 0) {\n+\t\t}\n+\t}",
+        "fw_file": "drivers/serial/uart_stm32.c",
+        "fw_line": 2464,
+        "fw_quote": "\twhile (LL_USART_IsActiveFlag_TC(usart) == 0) {\n\t}",
+        "id": "U5-AUD-03",
+        "peripheral": "USARTx / LPUART1",
+        "register": "USART_ISR",
+        "root_cause": "uart_stm32_suspend_setup() busy-waits on TC unconditionally. TC is only set once a transmission completes while the peripheral is enabled (UE = 1). If the UART was already disabled - for example after an earlier suspend that clock-gated it, or when the instance is enabled lazily - the loop never terminates and the PM suspend path hangs. I could not tie this to a specific ES0499 entry from the pages supplied, so I am not claiming an erratum match; it is a precondition bug on the register access.",
+        "severity": "medium",
+        "title": "uart_stm32_suspend_setup() spins forever on TC if USART is disabled"
+      },
+      "verification": {
+        "pdf_check": {
+          "status": "verified",
+          "cited_page": 4,
+          "matched_page": 4,
+          "exact_on_cited": true
+        },
+        "fw_check": {
+          "status": "verified",
+          "verified": true,
+          "matched_path": "drivers/serial/uart_stm32.c",
+          "claimed_line": 2464,
+          "matched_line": 679
+        },
+        "svd_check": {
+          "found": true,
+          "peripheral": "LPUART1",
+          "base_address_hex": "0x46002400",
+          "register": "ISR",
+          "absolute_address_hex": "0x4600241C",
+          "offset_hex": "0x001C",
+          "reset_value_hex": "0x008000C0",
+          "access": "read-only",
+          "register_schema": {
+            "name": "ISR",
+            "offset_hex": "0x001C",
+            "size": 32,
+            "reset_value_hex": "0x008000C0",
+            "access": "read-only",
+            "fields": [
+              {
+                "name": "PE",
+                "lsb": 0,
+                "msb": 0,
+                "width": 1,
+                "mask_hex": "0x00000001",
+                "access": "read-only",
+                "description": "PE"
+              },
+              {
+                "name": "FE",
+                "lsb": 1,
+                "msb": 1,
+                "width": 1,
+                "mask_hex": "0x00000002",
+                "access": "read-only",
+                "description": "FE"
+              },
+              {
+                "name": "NE",
+                "lsb": 2,
+                "msb": 2,
+                "width": 1,
+                "mask_hex": "0x00000004",
+                "access": "read-only",
+                "description": "NE"
+              },
+              {
+                "name": "ORE",
+                "lsb": 3,
+                "msb": 3,
+                "width": 1,
+                "mask_hex": "0x00000008",
+                "access": "read-only",
+                "description": "ORE"
+              },
+              {
+                "name": "IDLE",
+                "lsb": 4,
+                "msb": 4,
+                "width": 1,
+                "mask_hex": "0x00000010",
+                "access": "read-only",
+                "description": "IDLE"
+              },
+              {
+                "name": "RXFNE",
+                "lsb": 5,
+                "msb": 5,
+                "width": 1,
+                "mask_hex": "0x00000020",
+                "access": "read-only",
+                "description": "RXFNE"
+              },
+              {
+                "name": "TC",
+                "lsb": 6,
+                "msb": 6,
+                "width": 1,
+                "mask_hex": "0x00000040",
+                "access": "read-only",
+                "description": "TC"
+              },
+              {
+                "name": "TXFNF",
+                "lsb": 7,
+                "msb": 7,
+                "width": 1,
+                "mask_hex": "0x00000080",
+                "access": "read-only",
+                "description": "TXFNF"
+              },
+              {
+                "name": "CTSIF",
+                "lsb": 9,
+                "msb": 9,
+                "width": 1,
+                "mask_hex": "0x00000200",
+                "access": "read-only",
+                "description": "CTSIF"
+              },
+              {
+                "name": "CTS",
+                "lsb": 10,
+                "msb": 10,
+                "width": 1,
+                "mask_hex": "0x00000400",
+                "access": "read-only",
+                "description": "CTS"
+              },
+              {
+                "name": "BUSY",
+                "lsb": 16,
+                "msb": 16,
+                "width": 1,
+                "mask_hex": "0x00010000",
+                "access": "read-only",
+                "description": "BUSY"
+              },
+              {
+                "name": "CMF",
+                "lsb": 17,
+                "msb": 17,
+                "width": 1,
+                "mask_hex": "0x00020000",
+                "access": "read-only",
+                "description": "CMF"
+              },
+              {
+                "name": "SBKF",
+                "lsb": 18,
+                "msb": 18,
+                "width": 1,
+                "mask_hex": "0x00040000",
+                "access": "read-only",
+                "description": "SBKF"
+              },
+              {
+                "name": "RWU",
+                "lsb": 19,
+                "msb": 19,
+                "width": 1,
+                "mask_hex": "0x00080000",
+                "access": "read-only",
+                "description": "RWU"
+              },
+              {
+                "name": "TEACK",
+                "lsb": 21,
+                "msb": 21,
+                "width": 1,
+                "mask_hex": "0x00200000",
+                "access": "read-only",
+                "description": "TEACK"
+              },
+              {
+                "name": "REACK",
+                "lsb": 22,
+                "msb": 22,
+                "width": 1,
+                "mask_hex": "0x00400000",
+                "access": "read-only",
+                "description": "REACK"
+              },
+              {
+                "name": "TXFE",
+                "lsb": 23,
+                "msb": 23,
+                "width": 1,
+                "mask_hex": "0x00800000",
+                "access": "read-only",
+                "description": "TXFE"
+              },
+              {
+                "name": "RXFF",
+                "lsb": 24,
+                "msb": 24,
+                "width": 1,
+                "mask_hex": "0x01000000",
+                "access": "read-only",
+                "description": "RXFF"
+              },
+              {
+                "name": "RXFT",
+                "lsb": 26,
+                "msb": 26,
+                "width": 1,
+                "mask_hex": "0x04000000",
+                "access": "read-only",
+                "description": "RXFT"
+              },
+              {
+                "name": "TXFT",
+                "lsb": 27,
+                "msb": 27,
+                "width": 1,
+                "mask_hex": "0x08000000",
+                "access": "read-only",
+                "description": "TXFT"
+              }
+            ]
+          },
+          "bitfield_found": true,
+          "bitfield": {
+            "name": "TC",
+            "lsb": 6,
+            "msb": 6,
+            "width": 1,
+            "mask_hex": "0x00000040",
+            "access": "read-only",
+            "description": "TC"
+          }
+        },
+        "snap_check": {
+          "noul": 0.38845422863960266,
+          "elapsed_s": 0.97
+        },
+        "fully_grounded": true,
+        "partially_grounded": true
+      },
+      "matched_cases": {
+        "u5_uart_rxdma_errata": {
+          "mechanism_hit": false,
+          "grounded_hit": false,
+          "strict_hit": false,
+          "file_match": true,
+          "errata_section_hits": [],
+          "keyword_hits": [
+            "ue",
+            "usart"
+          ]
+        }
+      }
+    }
+  ]
+}

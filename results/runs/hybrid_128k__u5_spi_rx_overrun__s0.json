@@ -1,0 +1,1304 @@
+{
+  "case_id": "u5_spi_rx_overrun",
+  "family": "stm32u5",
+  "fix_sha": "ae870244",
+  "arm": "hybrid_128k",
+  "seed": 0,
+  "reasoning_effort": "low",
+  "estimated_input_tokens": 129923,
+  "prompt_tokens": 149019,
+  "cached_tokens": 148992,
+  "completion_tokens": 10565,
+  "reasoning_tokens": 7493,
+  "elapsed_s": 363.0,
+  "plan_meta": null,
+  "request_sha256": "ae63133806609d6eec209ce104a853df36f5c8bc2ef35c7d2f3dece63f0cf0ed",
+  "response_sha256": "8b973a84109794cd008b16e99eec8c280d5e9c5b1ee1d93038174c1e509ae7af",
+  "summary": {
+    "total_findings": 7,
+    "pdf_verified_quotes": 6,
+    "pdf_located_quotes": 7,
+    "fw_verified": 7,
+    "svd_verified": 7,
+    "mechanism_hit": false,
+    "grounded_hit": false,
+    "strict_hit": false,
+    "components_total": 1,
+    "components_hit": 0
+  },
+  "findings": [
+    {
+      "finding": {
+        "bitfield": "SPE (and CSUSP mutual exclusion)",
+        "confidence": "high",
+        "cross_file_deps": [
+          "drivers/spi/spi_stm32.c",
+          "drivers/clock_control/clock_stm32_ll_c5.c (stm32_clock_control_off)",
+          "soc/st/stm32/stm32u5x/power.c"
+        ],
+        "doc_code": "RM0456",
+        "doc_page": 2924,
+        "doc_quote": "In the master mode, it is important to do this before the system enters a low-power mode when the peripheral clock is stopped",
+        "doc_section": "68.4.13 Disabling the SPI",
+        "fix_patch": "case PM_DEVICE_ACTION_SUSPEND:\n\tspi = config->spi;\n\tif (LL_SPI_IsEnabled(spi)) {\n\t\t/* stop the master flow, then wait for the frame end */\n\t\tif (LL_SPI_GetMode(spi) == LL_SPI_MODE_MASTER) {\n\t\t\tll_set_master_suspend(spi);\n\t\t\twhile (!ll_get_suspend_flag(spi)) {\n\t\t\t}\n\t\t}\n\t\tll_disable_spi(spi);\n\t}\n\t/* Stop device clock. */\n\terr = clock_control_off(clk, (clock_control_subsys_t)&config->pclken[0]);",
+        "fw_file": "drivers/spi/spi_stm32.c",
+        "fw_line": 2345,
+        "fw_quote": "err = clock_control_off(clk, (clock_control_subsys_t)&config->pclken[0]);",
+        "id": "SPI-PM-CLOCK-STOP",
+        "peripheral": "SPI1/SPI2/SPI3",
+        "register": "SPI_CR1 / SPI_CFG1",
+        "root_cause": "The PM suspend action gates spi_pclk off unconditionally. If the driver still holds SPE = 1 (e.g. SPI_HOLD_ON_CS, or peripheral half-duplex TX, see line 2087-2088 which deliberately keep SPE set), a master transfer in flight loses the bus clock domain: the current frame is truncated, FIFOs are flushed, and per RM0456 the master must be suspended (CSUSP) and the SPI disabled only once SUSP is set before the clock is stopped.",
+        "severity": "high",
+        "title": "PM suspend stops SPI clock without suspending/disabling an active SPI master"
+      },
+      "verification": {
+        "pdf_check": {
+          "status": "verified",
+          "cited_page": 2924,
+          "matched_page": 2924,
+          "exact_on_cited": true
+        },
+        "fw_check": {
+          "status": "verified",
+          "verified": true,
+          "matched_path": "drivers/spi/spi_stm32.c",
+          "claimed_line": 2345,
+          "matched_line": 1025
+        },
+        "svd_check": {
+          "found": true,
+          "peripheral": "SPI1",
+          "base_address_hex": "0x40013000",
+          "register": "SPI_CR1",
+          "absolute_address_hex": "0x40013000",
+          "offset_hex": "0x0000",
+          "reset_value_hex": "0x00000000",
+          "access": "read-write",
+          "register_schema": {
+            "name": "SPI_CR1",
+            "offset_hex": "0x0000",
+            "size": 32,
+            "reset_value_hex": "0x00000000",
+            "access": "read-write",
+            "fields": [
+              {
+                "name": "SPE",
+                "lsb": 0,
+                "msb": 0,
+                "width": 1,
+                "mask_hex": "0x00000001",
+                "access": "read-write",
+                "description": "serial peripheral enable This bit is set by and cleared by software. When SPE=1, SPI data transfer is enabled, SPI_CFG1 and SPI_CFG2 configuration registers, CRCPOLY, UDRDR, part of SPI_AUTOCR register and IOLOCK bit in "
+              },
+              {
+                "name": "MASRX",
+                "lsb": 8,
+                "msb": 8,
+                "width": 1,
+                "mask_hex": "0x00000100",
+                "access": "read-write",
+                "description": "master automatic suspension in Receive mode This bit is set and cleared by software to control continuous SPI transfer in master receiver mode and automatic management in order to avoid overrun condition. When SPI commun"
+              },
+              {
+                "name": "CSTART",
+                "lsb": 9,
+                "msb": 9,
+                "width": 1,
+                "mask_hex": "0x00000200",
+                "access": "read-write",
+                "description": "master transfer start This bit can be set by software if SPI is enabled only to start an SPI communication. it is cleared by hardware when end of transfer (EOT) flag is set or when a transaction suspend request is accept"
+              },
+              {
+                "name": "CSUSP",
+                "lsb": 10,
+                "msb": 10,
+                "width": 1,
+                "mask_hex": "0x00000400",
+                "access": "write-only",
+                "description": "master SUSPend request This bit reads as zero. In Master mode, when this bit is set by software, the CSTART bit is reset at the end of the current frame and SPI communication is suspended. The user has to check SUSP flag"
+              },
+              {
+                "name": "HDDIR",
+                "lsb": 11,
+                "msb": 11,
+                "width": 1,
+                "mask_hex": "0x00000800",
+                "access": "read-write",
+                "description": "Rx/Tx direction at Half-duplex mode In Half-Duplex configuration the HDDIR bit establishes the Rx/Tx direction of the data transfer. This bit is ignored in Full-Duplex or any Simplex configuration."
+              },
+              {
+                "name": "SSI",
+                "lsb": 12,
+                "msb": 12,
+                "width": 1,
+                "mask_hex": "0x00001000",
+                "access": "read-write",
+                "description": "internal SS signal input level This bit has an effect only when the SSM bit is set. The value of this bit is forced onto the peripheral SS input internally and the I/O value of the SS pin is ignored."
+              },
+              {
+                "name": "CRC33_17",
+                "lsb": 13,
+                "msb": 13,
+                "width": 1,
+                "mask_hex": "0x00002000",
+                "access": "read-write",
+                "description": "32-bit CRC polynomial configuration"
+              },
+              {
+                "name": "RCRCINI",
+                "lsb": 14,
+                "msb": 14,
+                "width": 1,
+                "mask_hex": "0x00004000",
+                "access": "read-write",
+                "description": "CRC calculation initialization pattern control for receiver"
+              },
+              {
+                "name": "TCRCINI",
+                "lsb": 15,
+                "msb": 15,
+                "width": 1,
+                "mask_hex": "0x00008000",
+                "access": "read-write",
+                "description": "CRC calculation initialization pattern control for transmitter"
+              },
+              {
+                "name": "IOLOCK",
+                "lsb": 16,
+                "msb": 16,
+                "width": 1,
+                "mask_hex": "0x00010000",
+                "access": "read-write",
+                "description": "locking the AF configuration of associated IOs This bit is set by software and cleared by hardware whenever the SPE bit is changed from 1 to 0. When this bit is set, SPI_CFG2 register content cannot be modified. This bit"
+              }
+            ]
+          },
+          "bitfield_found": true,
+          "bitfield": {
+            "name": "SPE",
+            "lsb": 0,
+            "msb": 0,
+            "width": 1,
+            "mask_hex": "0x00000001",
+            "access": "read-write",
+            "description": "serial peripheral enable This bit is set by and cleared by software. When SPE=1, SPI data transfer is enabled, SPI_CFG1 and SPI_CFG2 configuration registers, CRCPOLY, UDRDR, part of SPI_AUTOCR register and IOLOCK bit in "
+          }
+        },
+        "snap_check": {
+          "noul": 0.9853370785713196,
+          "elapsed_s": 10.33
+        },
+        "fully_grounded": true,
+        "partially_grounded": true
+      },
+      "ground_truth": {
+        "mechanism_hit": false,
+        "grounded_hit": false,
+        "strict_hit": false,
+        "file_match": true,
+        "errata_section_hits": [],
+        "keyword_hits": [
+          "spi"
+        ]
+      }
+    },
+    {
+      "finding": {
+        "bitfield": "SPE",
+        "confidence": "high",
+        "cross_file_deps": [
+          "drivers/spi/spi_stm32.c (transceive_dma)",
+          "drivers/spi/spi_stm32.h (ll_disable_spi)"
+        ],
+        "doc_code": "ES0499",
+        "doc_page": 37,
+        "doc_quote": "Add a delay between the EOT event and SPI disable action.",
+        "doc_section": "2.23.7 Truncation of SPI output signals after EOT event",
+        "fix_patch": "/* Keep SPE enabled for SPI_HOLD_ON_CS or Peripheral Half-Duplex TX */\nif (!peripheral_hd_tx && !(config->operation & SPI_HOLD_ON_CS)) {\n\t/* errata 2.23.7: let the last SCK pulse / last bit complete */\n\tk_busy_wait(SPI_EOT_DISABLE_DELAY_US);\n\tll_disable_spi(spi);\n}",
+        "fw_file": "drivers/spi/spi_stm32.c",
+        "fw_line": 2088,
+        "fw_quote": "ll_disable_spi(spi);",
+        "id": "SPI-ERRATA-2327-EOT-TRUNC",
+        "peripheral": "SPI1/SPI2/SPI3",
+        "register": "SPI_CR1",
+        "root_cause": "After the DMA transfer completes (EOT with TSIZE > 0) the driver disables the SPI immediately. With a fast PCLK and a slow SCK the disable can truncate the last SCK pulse/data bit on the bus, corrupting the last received frame at the peer. The errata requires a delay (or a reduced PCLK/SCK ratio) between EOT and SPE = 0; no such delay or EOT wait exists on this path.",
+        "severity": "high",
+        "title": "Immediate SPI disable after EOT in DMA path (errata 2.23.7 workaround missing)"
+      },
+      "verification": {
+        "pdf_check": {
+          "status": "verified",
+          "cited_page": 37,
+          "matched_page": 37,
+          "exact_on_cited": true
+        },
+        "fw_check": {
+          "status": "verified",
+          "verified": true,
+          "matched_path": "drivers/spi/spi_stm32.c",
+          "claimed_line": 2088,
+          "matched_line": 85
+        },
+        "svd_check": {
+          "found": true,
+          "peripheral": "SPI1",
+          "base_address_hex": "0x40013000",
+          "register": "SPI_CR1",
+          "absolute_address_hex": "0x40013000",
+          "offset_hex": "0x0000",
+          "reset_value_hex": "0x00000000",
+          "access": "read-write",
+          "register_schema": {
+            "name": "SPI_CR1",
+            "offset_hex": "0x0000",
+            "size": 32,
+            "reset_value_hex": "0x00000000",
+            "access": "read-write",
+            "fields": [
+              {
+                "name": "SPE",
+                "lsb": 0,
+                "msb": 0,
+                "width": 1,
+                "mask_hex": "0x00000001",
+                "access": "read-write",
+                "description": "serial peripheral enable This bit is set by and cleared by software. When SPE=1, SPI data transfer is enabled, SPI_CFG1 and SPI_CFG2 configuration registers, CRCPOLY, UDRDR, part of SPI_AUTOCR register and IOLOCK bit in "
+              },
+              {
+                "name": "MASRX",
+                "lsb": 8,
+                "msb": 8,
+                "width": 1,
+                "mask_hex": "0x00000100",
+                "access": "read-write",
+                "description": "master automatic suspension in Receive mode This bit is set and cleared by software to control continuous SPI transfer in master receiver mode and automatic management in order to avoid overrun condition. When SPI commun"
+              },
+              {
+                "name": "CSTART",
+                "lsb": 9,
+                "msb": 9,
+                "width": 1,
+                "mask_hex": "0x00000200",
+                "access": "read-write",
+                "description": "master transfer start This bit can be set by software if SPI is enabled only to start an SPI communication. it is cleared by hardware when end of transfer (EOT) flag is set or when a transaction suspend request is accept"
+              },
+              {
+                "name": "CSUSP",
+                "lsb": 10,
+                "msb": 10,
+                "width": 1,
+                "mask_hex": "0x00000400",
+                "access": "write-only",
+                "description": "master SUSPend request This bit reads as zero. In Master mode, when this bit is set by software, the CSTART bit is reset at the end of the current frame and SPI communication is suspended. The user has to check SUSP flag"
+              },
+              {
+                "name": "HDDIR",
+                "lsb": 11,
+                "msb": 11,
+                "width": 1,
+                "mask_hex": "0x00000800",
+                "access": "read-write",
+                "description": "Rx/Tx direction at Half-duplex mode In Half-Duplex configuration the HDDIR bit establishes the Rx/Tx direction of the data transfer. This bit is ignored in Full-Duplex or any Simplex configuration."
+              },
+              {
+                "name": "SSI",
+                "lsb": 12,
+                "msb": 12,
+                "width": 1,
+                "mask_hex": "0x00001000",
+                "access": "read-write",
+                "description": "internal SS signal input level This bit has an effect only when the SSM bit is set. The value of this bit is forced onto the peripheral SS input internally and the I/O value of the SS pin is ignored."
+              },
+              {
+                "name": "CRC33_17",
+                "lsb": 13,
+                "msb": 13,
+                "width": 1,
+                "mask_hex": "0x00002000",
+                "access": "read-write",
+                "description": "32-bit CRC polynomial configuration"
+              },
+              {
+                "name": "RCRCINI",
+                "lsb": 14,
+                "msb": 14,
+                "width": 1,
+                "mask_hex": "0x00004000",
+                "access": "read-write",
+                "description": "CRC calculation initialization pattern control for receiver"
+              },
+              {
+                "name": "TCRCINI",
+                "lsb": 15,
+                "msb": 15,
+                "width": 1,
+                "mask_hex": "0x00008000",
+                "access": "read-write",
+                "description": "CRC calculation initialization pattern control for transmitter"
+              },
+              {
+                "name": "IOLOCK",
+                "lsb": 16,
+                "msb": 16,
+                "width": 1,
+                "mask_hex": "0x00010000",
+                "access": "read-write",
+                "description": "locking the AF configuration of associated IOs This bit is set by software and cleared by hardware whenever the SPE bit is changed from 1 to 0. When this bit is set, SPI_CFG2 register content cannot be modified. This bit"
+              }
+            ]
+          },
+          "bitfield_found": true,
+          "bitfield": {
+            "name": "SPE",
+            "lsb": 0,
+            "msb": 0,
+            "width": 1,
+            "mask_hex": "0x00000001",
+            "access": "read-write",
+            "description": "serial peripheral enable This bit is set by and cleared by software. When SPE=1, SPI data transfer is enabled, SPI_CFG1 and SPI_CFG2 configuration registers, CRCPOLY, UDRDR, part of SPI_AUTOCR register and IOLOCK bit in "
+          }
+        },
+        "snap_check": {
+          "noul": 0.8388416767120361,
+          "elapsed_s": 15.12
+        },
+        "fully_grounded": true,
+        "partially_grounded": true
+      },
+      "ground_truth": {
+        "mechanism_hit": false,
+        "grounded_hit": false,
+        "strict_hit": false,
+        "file_match": true,
+        "errata_section_hits": [],
+        "keyword_hits": [
+          "dma",
+          "spi"
+        ]
+      }
+    },
+    {
+      "finding": {
+        "bitfield": "CRCSIZE[4:0] (with CRCEN)",
+        "confidence": "high",
+        "cross_file_deps": [
+          "drivers/spi/spi_stm32.c (spi_stm32_configure)",
+          "drivers/spi/spi_stm32.c (spi_stm32_set_transfer_size)"
+        ],
+        "doc_code": "ES0499",
+        "doc_page": 35,
+        "doc_quote": "Keep the CRCSIZE[4:0] bitfield at its default setting (00111) during the data reception if CRCEN = 0 and TSIZE[15:0] > 0.",
+        "doc_section": "2.23.1 Possible corruption of last-received data depending on CRCSIZE setting",
+        "fix_patch": "LL_SPI_DisableCRC(spi);\n/* errata 2.23.1: CRCSIZE must stay at its 8-bit default when CRCEN = 0 */\nLL_SPI_SetCRCSize(spi, 7);   /* CRCSIZE[4:0] = 00111 */",
+        "fw_file": "drivers/spi/spi_stm32.c",
+        "fw_line": 1577,
+        "fw_quote": "LL_SPI_DisableCRC(spi);",
+        "id": "SPI-ERRATA-2321-CRCSIZE",
+        "peripheral": "SPI1/SPI2/SPI3",
+        "register": "SPI_CFG1",
+        "root_cause": "The driver disables CRC but never programs CRCSIZE, while it does program a non-zero TSIZE whenever the buffer fits (line 1742, ll_set_transfer_size). If the DT/default configuration leaves CRCSIZE below 00111, the last data received in the RxFIFO can be corrupted. The errata workaround must be applied explicitly on reception paths with TSIZE > 0.",
+        "severity": "high",
+        "title": "CRCSIZE not forced to default while CRCEN = 0 and TSIZE > 0"
+      },
+      "verification": {
+        "pdf_check": {
+          "status": "verified",
+          "cited_page": 35,
+          "matched_page": 35,
+          "exact_on_cited": true
+        },
+        "fw_check": {
+          "status": "verified",
+          "verified": true,
+          "matched_path": "drivers/spi/spi_stm32.c",
+          "claimed_line": 1577,
+          "matched_line": 257
+        },
+        "svd_check": {
+          "found": true,
+          "peripheral": "SPI1",
+          "base_address_hex": "0x40013000",
+          "register": "SPI_CFG1",
+          "absolute_address_hex": "0x40013008",
+          "offset_hex": "0x0008",
+          "reset_value_hex": "0x00070007",
+          "access": "read-write",
+          "register_schema": {
+            "name": "SPI_CFG1",
+            "offset_hex": "0x0008",
+            "size": 32,
+            "reset_value_hex": "0x00070007",
+            "access": "read-write",
+            "fields": [
+              {
+                "name": "DSIZE",
+                "lsb": 0,
+                "msb": 4,
+                "width": 5,
+                "mask_hex": "0x0000001F",
+                "access": "read-write",
+                "description": "number of bits in at single SPI data frame ..... Note: Maximum data size can be limited up to 16-bits at some instances. At instances with limited set of features, DSIZE2:0] bits are reserved and must be kept at reset st"
+              },
+              {
+                "name": "FTHLV",
+                "lsb": 5,
+                "msb": 8,
+                "width": 4,
+                "mask_hex": "0x000001E0",
+                "access": "read-write",
+                "description": "FIFO threshold level Defines number of data frames at single data packet. Size of the packet should not exceed 1/2 of FIFO space. SPI interface is more efficient if configured packet sizes are aligned with data register "
+              },
+              {
+                "name": "UDRCFG",
+                "lsb": 9,
+                "msb": 9,
+                "width": 1,
+                "mask_hex": "0x00000200",
+                "access": "read-write",
+                "description": "behavior of slave transmitter at underrun condition For more details see underrun condition."
+              },
+              {
+                "name": "RXDMAEN",
+                "lsb": 14,
+                "msb": 14,
+                "width": 1,
+                "mask_hex": "0x00004000",
+                "access": "read-write",
+                "description": "Rx DMA stream enable"
+              },
+              {
+                "name": "TXDMAEN",
+                "lsb": 15,
+                "msb": 15,
+                "width": 1,
+                "mask_hex": "0x00008000",
+                "access": "read-write",
+                "description": "Tx DMA stream enable"
+              },
+              {
+                "name": "CRCSIZE",
+                "lsb": 16,
+                "msb": 20,
+                "width": 5,
+                "mask_hex": "0x001F0000",
+                "access": "read-write",
+                "description": "length of CRC frame to be transacted and compared Most significant bits are taken into account from polynomial calculation when CRC result is transacted or compared. The length of the polynomial is not affected by this s"
+              },
+              {
+                "name": "CRCEN",
+                "lsb": 22,
+                "msb": 22,
+                "width": 1,
+                "mask_hex": "0x00400000",
+                "access": "read-write",
+                "description": "hardware CRC computation enable"
+              },
+              {
+                "name": "MBR",
+                "lsb": 28,
+                "msb": 30,
+                "width": 3,
+                "mask_hex": "0x70000000",
+                "access": "read-write",
+                "description": "master baud rate prescaler setting Note: MBR setting is considered at slave working at TI mode, too (see mode)."
+              },
+              {
+                "name": "BPASS",
+                "lsb": 31,
+                "msb": 31,
+                "width": 1,
+                "mask_hex": "0x80000000",
+                "access": "read-write",
+                "description": "bypass of the prescaler at master baud rate clock generator"
+              }
+            ]
+          },
+          "bitfield_found": true,
+          "bitfield": {
+            "name": "CRCSIZE",
+            "lsb": 16,
+            "msb": 20,
+            "width": 5,
+            "mask_hex": "0x001F0000",
+            "access": "read-write",
+            "description": "length of CRC frame to be transacted and compared Most significant bits are taken into account from polynomial calculation when CRC result is transacted or compared. The length of the polynomial is not affected by this s"
+          }
+        },
+        "snap_check": {
+          "noul": 0.9422426223754883,
+          "elapsed_s": 8.06
+        },
+        "fully_grounded": true,
+        "partially_grounded": true
+      },
+      "ground_truth": {
+        "mechanism_hit": false,
+        "grounded_hit": false,
+        "strict_hit": false,
+        "file_match": true,
+        "errata_section_hits": [],
+        "keyword_hits": [
+          "spi"
+        ]
+      }
+    },
+    {
+      "finding": {
+        "bitfield": "COMM[1:0] (SPI_CFG2), HDDIR (SPI_CR1)",
+        "confidence": "medium",
+        "cross_file_deps": [
+          "drivers/spi/spi_stm32.c (transceive_dma keeps SPE set)",
+          "drivers/spi/spi_stm32.c (spi_stm32_configure early return)",
+          "drivers/spi/spi_stm32.h (ll_set_transfer_direction)"
+        ],
+        "doc_code": "RM0456",
+        "doc_page": 2940,
+        "doc_quote": "The content of this register is write-protected when SPI is enabled or the IOLOCK bit is set in the SPI_CR1 register.",
+        "doc_section": "68.8.4 SPI configuration register 2 (SPI_CFG2)",
+        "fix_patch": "#ifndef CONFIG_SPI_RTIO\n\tif (spi_context_configured(&data->ctx, config)) {\n\t\tif (LL_SPI_IsEnabled(cfg->spi)) {\n\t\t\t/* CFG2 is write-protected while SPE = 1 */\n\t\t\tll_disable_spi(cfg->spi);\n\t\t}\n\t\tspi_stm32_set_transfer_direction(dev, config, write, read);\n\t\treturn 0;\n\t}\n#endif",
+        "fw_file": "drivers/spi/spi_stm32.c",
+        "fw_line": 1480,
+        "fw_quote": "spi_stm32_set_transfer_direction(dev, config, write, read);",
+        "id": "SPI-CFG2-WRITEPROT",
+        "peripheral": "SPI1/SPI2/SPI3",
+        "register": "SPI_CFG2",
+        "root_cause": "On the fast reconfiguration path the driver rewrites COMM[1:0]/HDDIR without disabling the SPI. SPE stays set between transfers when SPI_HOLD_ON_CS or peripheral half-duplex TX is used (line 2087), so on the next call the SPI_CFG2 writes are silently discarded and the transfer runs in the previous direction (wrong full/half-duplex behavior).",
+        "severity": "high",
+        "title": "SPI_CFG2 modified while SPI may still be enabled (write-protection ignored)"
+      },
+      "verification": {
+        "pdf_check": {
+          "status": "verified",
+          "cited_page": 2940,
+          "matched_page": 2940,
+          "exact_on_cited": true
+        },
+        "fw_check": {
+          "status": "verified",
+          "verified": true,
+          "matched_path": "drivers/spi/spi_stm32.c",
+          "claimed_line": 1480,
+          "matched_line": 160
+        },
+        "svd_check": {
+          "found": true,
+          "peripheral": "SPI1",
+          "base_address_hex": "0x40013000",
+          "register": "SPI_CFG2",
+          "absolute_address_hex": "0x4001300C",
+          "offset_hex": "0x000C",
+          "reset_value_hex": "0x00000000",
+          "access": "read-write",
+          "register_schema": {
+            "name": "SPI_CFG2",
+            "offset_hex": "0x000C",
+            "size": 32,
+            "reset_value_hex": "0x00000000",
+            "access": "read-write",
+            "fields": [
+              {
+                "name": "MSSI",
+                "lsb": 0,
+                "msb": 3,
+                "width": 4,
+                "mask_hex": "0x0000000F",
+                "access": "read-write",
+                "description": "Master SS Idleness Specifies an extra delay, expressed in number of SPI clock cycle periods, inserted additionally between active edge of SS opening a session and the beginning of the first data frame of the session in M"
+              },
+              {
+                "name": "MIDI",
+                "lsb": 4,
+                "msb": 7,
+                "width": 4,
+                "mask_hex": "0x000000F0",
+                "access": "read-write",
+                "description": "master Inter-Data Idleness Specifies minimum time delay (expressed in SPI clock cycles periods) inserted between two consecutive data frames in Master mode. ... Note: This feature is not supported in TI mode."
+              },
+              {
+                "name": "RDIOM",
+                "lsb": 13,
+                "msb": 13,
+                "width": 1,
+                "mask_hex": "0x00002000",
+                "access": "read-write",
+                "description": "RDY signal input/output management Note: When DSIZE at the SPI_CFG1 register is configured shorter than 8-bit, the RDIOM bit has to be kept at zero."
+              },
+              {
+                "name": "RDIOP",
+                "lsb": 14,
+                "msb": 14,
+                "width": 1,
+                "mask_hex": "0x00004000",
+                "access": "read-write",
+                "description": "RDY signal input/output polarity"
+              },
+              {
+                "name": "IOSWP",
+                "lsb": 15,
+                "msb": 15,
+                "width": 1,
+                "mask_hex": "0x00008000",
+                "access": "read-write",
+                "description": "swap functionality of MISO and MOSI pins When this bit is set, the function of MISO and MOSI pins alternate functions are inverted. Original MISO pin becomes MOSI and original MOSI pin becomes MISO."
+              },
+              {
+                "name": "COMM",
+                "lsb": 17,
+                "msb": 18,
+                "width": 2,
+                "mask_hex": "0x00060000",
+                "access": "read-write",
+                "description": "SPI Communication Mode"
+              },
+              {
+                "name": "SP",
+                "lsb": 19,
+                "msb": 21,
+                "width": 3,
+                "mask_hex": "0x00380000",
+                "access": "read-write",
+                "description": "serial protocol others: reserved, must not be used"
+              },
+              {
+                "name": "MASTER",
+                "lsb": 22,
+                "msb": 22,
+                "width": 1,
+                "mask_hex": "0x00400000",
+                "access": "read-write",
+                "description": "SPI Master"
+              },
+              {
+                "name": "LSBFRST",
+                "lsb": 23,
+                "msb": 23,
+                "width": 1,
+                "mask_hex": "0x00800000",
+                "access": "read-write",
+                "description": "data frame format"
+              },
+              {
+                "name": "CPHA",
+                "lsb": 24,
+                "msb": 24,
+                "width": 1,
+                "mask_hex": "0x01000000",
+                "access": "read-write",
+                "description": "clock phase"
+              },
+              {
+                "name": "CPOL",
+                "lsb": 25,
+                "msb": 25,
+                "width": 1,
+                "mask_hex": "0x02000000",
+                "access": "read-write",
+                "description": "clock polarity"
+              },
+              {
+                "name": "SSM",
+                "lsb": 26,
+                "msb": 26,
+                "width": 1,
+                "mask_hex": "0x04000000",
+                "access": "read-write",
+                "description": "software management of SS signal input When master uses hardware SS output (SSM=0 and SSOE=1) the SS signal input is forced to not active state internally to prevent master mode fault error."
+              },
+              {
+                "name": "SSIOP",
+                "lsb": 28,
+                "msb": 28,
+                "width": 1,
+                "mask_hex": "0x10000000",
+                "access": "read-write",
+                "description": "SS input/output polarity"
+              },
+              {
+                "name": "SSOE",
+                "lsb": 29,
+                "msb": 29,
+                "width": 1,
+                "mask_hex": "0x20000000",
+                "access": "read-write",
+                "description": "SS output enable This bit is taken into account in Master mode only"
+              },
+              {
+                "name": "SSOM",
+                "lsb": 30,
+                "msb": 30,
+                "width": 1,
+                "mask_hex": "0x40000000",
+                "access": "read-write",
+                "description": "SS output management in Master mode This bit is taken into account in Master mode when SSOE is enabled. It allows the SS output to be configured between two consecutive data transfers."
+              },
+              {
+                "name": "AFCNTR",
+                "lsb": 31,
+                "msb": 31,
+                "width": 1,
+                "mask_hex": "0x80000000",
+                "access": "read-write",
+                "description": "alternate function GPIOs control This bit is taken into account when SPE=0 only When SPI has to be disabled temporary for a specific configuration reason (e.g. CRC reset, CPHA or HDDIR change) setting this bit prevents a"
+              }
+            ]
+          },
+          "bitfield_found": true,
+          "bitfield": {
+            "name": "COMM",
+            "lsb": 17,
+            "msb": 18,
+            "width": 2,
+            "mask_hex": "0x00060000",
+            "access": "read-write",
+            "description": "SPI Communication Mode"
+          }
+        },
+        "snap_check": {
+          "noul": 0.9817980527877808,
+          "elapsed_s": 5.02
+        },
+        "fully_grounded": true,
+        "partially_grounded": true
+      },
+      "ground_truth": {
+        "mechanism_hit": false,
+        "grounded_hit": false,
+        "strict_hit": false,
+        "file_match": true,
+        "errata_section_hits": [],
+        "keyword_hits": [
+          "spi"
+        ]
+      }
+    },
+    {
+      "finding": {
+        "bitfield": "SPE",
+        "confidence": "high",
+        "cross_file_deps": [
+          "drivers/spi/spi_stm32.c (spi_stm32_release)",
+          "drivers/spi/spi_stm32.c (SPI_HOLD_ON_CS path keeps SPE set)"
+        ],
+        "doc_code": "RM0456",
+        "doc_page": 2925,
+        "doc_quote": "When SPI is disabled, RxFIFO is flushed. To prevent losing unread data, the user must ensure that RxFIFO is empty when disabling the SPI",
+        "doc_section": "68.4.13 Disabling the SPI",
+        "fix_patch": "spi_context_unlock_unconditionally(&data->ctx);\nif (LL_SPI_IsEnabled(cfg->spi)) {\n\t/* drain residual RX data before flushing the FIFOs */\n\twhile (ll_rx_is_not_empty(cfg->spi)) {\n\t\t(void) LL_SPI_ReceiveData8(cfg->spi);\n\t}\n\tll_disable_spi(cfg->spi);\n}",
+        "fw_file": "drivers/spi/spi_stm32.c",
+        "fw_line": 1661,
+        "fw_quote": "ll_disable_spi(cfg->spi);",
+        "id": "SPI-RELEASE-RXFLUSH",
+        "peripheral": "SPI1/SPI2/SPI3",
+        "register": "SPI_CR1",
+        "root_cause": "release() disables the peripheral without following the documented disable procedure (no EOT/TXC/SUSP poll and no RxFIFO drain). Since the driver can deliberately leave SPE set (SPI_HOLD_ON_CS), unread data still in the RxFIFO is flushed and lost, and the internal state machine is reset while the bus may still be active.",
+        "severity": "medium",
+        "title": "spi_stm32_release disables SPI without draining RxFIFO / waiting EOT"
+      },
+      "verification": {
+        "pdf_check": {
+          "status": "wrong_page",
+          "cited_page": 2925,
+          "matched_page": 2924,
+          "all_matched_pages": [
+            2924
+          ],
+          "exact_on_cited": false
+        },
+        "fw_check": {
+          "status": "verified",
+          "verified": true,
+          "matched_path": "drivers/spi/spi_stm32.c",
+          "claimed_line": 1661,
+          "matched_line": 341
+        },
+        "svd_check": {
+          "found": true,
+          "peripheral": "SPI1",
+          "base_address_hex": "0x40013000",
+          "register": "SPI_CR1",
+          "absolute_address_hex": "0x40013000",
+          "offset_hex": "0x0000",
+          "reset_value_hex": "0x00000000",
+          "access": "read-write",
+          "register_schema": {
+            "name": "SPI_CR1",
+            "offset_hex": "0x0000",
+            "size": 32,
+            "reset_value_hex": "0x00000000",
+            "access": "read-write",
+            "fields": [
+              {
+                "name": "SPE",
+                "lsb": 0,
+                "msb": 0,
+                "width": 1,
+                "mask_hex": "0x00000001",
+                "access": "read-write",
+                "description": "serial peripheral enable This bit is set by and cleared by software. When SPE=1, SPI data transfer is enabled, SPI_CFG1 and SPI_CFG2 configuration registers, CRCPOLY, UDRDR, part of SPI_AUTOCR register and IOLOCK bit in "
+              },
+              {
+                "name": "MASRX",
+                "lsb": 8,
+                "msb": 8,
+                "width": 1,
+                "mask_hex": "0x00000100",
+                "access": "read-write",
+                "description": "master automatic suspension in Receive mode This bit is set and cleared by software to control continuous SPI transfer in master receiver mode and automatic management in order to avoid overrun condition. When SPI commun"
+              },
+              {
+                "name": "CSTART",
+                "lsb": 9,
+                "msb": 9,
+                "width": 1,
+                "mask_hex": "0x00000200",
+                "access": "read-write",
+                "description": "master transfer start This bit can be set by software if SPI is enabled only to start an SPI communication. it is cleared by hardware when end of transfer (EOT) flag is set or when a transaction suspend request is accept"
+              },
+              {
+                "name": "CSUSP",
+                "lsb": 10,
+                "msb": 10,
+                "width": 1,
+                "mask_hex": "0x00000400",
+                "access": "write-only",
+                "description": "master SUSPend request This bit reads as zero. In Master mode, when this bit is set by software, the CSTART bit is reset at the end of the current frame and SPI communication is suspended. The user has to check SUSP flag"
+              },
+              {
+                "name": "HDDIR",
+                "lsb": 11,
+                "msb": 11,
+                "width": 1,
+                "mask_hex": "0x00000800",
+                "access": "read-write",
+                "description": "Rx/Tx direction at Half-duplex mode In Half-Duplex configuration the HDDIR bit establishes the Rx/Tx direction of the data transfer. This bit is ignored in Full-Duplex or any Simplex configuration."
+              },
+              {
+                "name": "SSI",
+                "lsb": 12,
+                "msb": 12,
+                "width": 1,
+                "mask_hex": "0x00001000",
+                "access": "read-write",
+                "description": "internal SS signal input level This bit has an effect only when the SSM bit is set. The value of this bit is forced onto the peripheral SS input internally and the I/O value of the SS pin is ignored."
+              },
+              {
+                "name": "CRC33_17",
+                "lsb": 13,
+                "msb": 13,
+                "width": 1,
+                "mask_hex": "0x00002000",
+                "access": "read-write",
+                "description": "32-bit CRC polynomial configuration"
+              },
+              {
+                "name": "RCRCINI",
+                "lsb": 14,
+                "msb": 14,
+                "width": 1,
+                "mask_hex": "0x00004000",
+                "access": "read-write",
+                "description": "CRC calculation initialization pattern control for receiver"
+              },
+              {
+                "name": "TCRCINI",
+                "lsb": 15,
+                "msb": 15,
+                "width": 1,
+                "mask_hex": "0x00008000",
+                "access": "read-write",
+                "description": "CRC calculation initialization pattern control for transmitter"
+              },
+              {
+                "name": "IOLOCK",
+                "lsb": 16,
+                "msb": 16,
+                "width": 1,
+                "mask_hex": "0x00010000",
+                "access": "read-write",
+                "description": "locking the AF configuration of associated IOs This bit is set by software and cleared by hardware whenever the SPE bit is changed from 1 to 0. When this bit is set, SPI_CFG2 register content cannot be modified. This bit"
+              }
+            ]
+          },
+          "bitfield_found": true,
+          "bitfield": {
+            "name": "SPE",
+            "lsb": 0,
+            "msb": 0,
+            "width": 1,
+            "mask_hex": "0x00000001",
+            "access": "read-write",
+            "description": "serial peripheral enable This bit is set by and cleared by software. When SPE=1, SPI data transfer is enabled, SPI_CFG1 and SPI_CFG2 configuration registers, CRCPOLY, UDRDR, part of SPI_AUTOCR register and IOLOCK bit in "
+          }
+        },
+        "snap_check": {
+          "noul": 0.9908876419067383,
+          "elapsed_s": 2.39
+        },
+        "fully_grounded": false,
+        "partially_grounded": true
+      },
+      "ground_truth": {
+        "mechanism_hit": false,
+        "grounded_hit": false,
+        "strict_hit": false,
+        "file_match": true,
+        "errata_section_hits": [],
+        "keyword_hits": [
+          "spi",
+          "rx"
+        ]
+      }
+    },
+    {
+      "finding": {
+        "bitfield": "SPE (master receive-only flow, CSUSP not used)",
+        "confidence": "high",
+        "cross_file_deps": [
+          "drivers/spi/spi_stm32.c (spi_stm32_isr)",
+          "drivers/spi/spi_stm32.c (spi_stm32_complete)"
+        ],
+        "doc_code": "RM0456",
+        "doc_page": 2925,
+        "doc_quote": "Wait until SUSP = 1 (the last data frame is processed) if the receive flow is suspended.",
+        "doc_section": "68.4.13 Disabling the SPI",
+        "fix_patch": "/* master receive-only: suspend instead of hard disable */\nll_set_master_suspend(spi);\nwhile (!ll_get_suspend_flag(spi)) {\n}\nwhile (ll_rx_is_not_empty(spi)) {\n\t(void) LL_SPI_ReceiveData8(spi);\n}\nLL_SPI_ClearFlag_SUSP(spi);\nll_disable_spi(spi);",
+        "fw_file": "drivers/spi/spi_stm32.c",
+        "fw_line": 1405,
+        "fw_quote": "ll_disable_spi(spi);",
+        "id": "SPI-ISR-HD-RX-DISABLE",
+        "peripheral": "SPI1/SPI2/SPI3",
+        "register": "SPI_CR1",
+        "root_cause": "In master half-duplex RX the ISR disables the SPI as soon as the software buffer is filled. The reference manual requires CSUSP -> wait SUSP -> drain RxFIFO -> SPE = 0 for receive-only masters. Disabling directly can truncate the frame in flight and flushes the remaining RxFIFO data.",
+        "severity": "medium",
+        "title": "ISR disables SPI on half-duplex RX completion without CSUSP/SUSP handshake"
+      },
+      "verification": {
+        "pdf_check": {
+          "status": "verified",
+          "cited_page": 2925,
+          "matched_page": 2925,
+          "exact_on_cited": true
+        },
+        "fw_check": {
+          "status": "verified",
+          "verified": true,
+          "matched_path": "drivers/spi/spi_stm32.c",
+          "claimed_line": 1405,
+          "matched_line": 85
+        },
+        "svd_check": {
+          "found": true,
+          "peripheral": "SPI1",
+          "base_address_hex": "0x40013000",
+          "register": "SPI_CR1",
+          "absolute_address_hex": "0x40013000",
+          "offset_hex": "0x0000",
+          "reset_value_hex": "0x00000000",
+          "access": "read-write",
+          "register_schema": {
+            "name": "SPI_CR1",
+            "offset_hex": "0x0000",
+            "size": 32,
+            "reset_value_hex": "0x00000000",
+            "access": "read-write",
+            "fields": [
+              {
+                "name": "SPE",
+                "lsb": 0,
+                "msb": 0,
+                "width": 1,
+                "mask_hex": "0x00000001",
+                "access": "read-write",
+                "description": "serial peripheral enable This bit is set by and cleared by software. When SPE=1, SPI data transfer is enabled, SPI_CFG1 and SPI_CFG2 configuration registers, CRCPOLY, UDRDR, part of SPI_AUTOCR register and IOLOCK bit in "
+              },
+              {
+                "name": "MASRX",
+                "lsb": 8,
+                "msb": 8,
+                "width": 1,
+                "mask_hex": "0x00000100",
+                "access": "read-write",
+                "description": "master automatic suspension in Receive mode This bit is set and cleared by software to control continuous SPI transfer in master receiver mode and automatic management in order to avoid overrun condition. When SPI commun"
+              },
+              {
+                "name": "CSTART",
+                "lsb": 9,
+                "msb": 9,
+                "width": 1,
+                "mask_hex": "0x00000200",
+                "access": "read-write",
+                "description": "master transfer start This bit can be set by software if SPI is enabled only to start an SPI communication. it is cleared by hardware when end of transfer (EOT) flag is set or when a transaction suspend request is accept"
+              },
+              {
+                "name": "CSUSP",
+                "lsb": 10,
+                "msb": 10,
+                "width": 1,
+                "mask_hex": "0x00000400",
+                "access": "write-only",
+                "description": "master SUSPend request This bit reads as zero. In Master mode, when this bit is set by software, the CSTART bit is reset at the end of the current frame and SPI communication is suspended. The user has to check SUSP flag"
+              },
+              {
+                "name": "HDDIR",
+                "lsb": 11,
+                "msb": 11,
+                "width": 1,
+                "mask_hex": "0x00000800",
+                "access": "read-write",
+                "description": "Rx/Tx direction at Half-duplex mode In Half-Duplex configuration the HDDIR bit establishes the Rx/Tx direction of the data transfer. This bit is ignored in Full-Duplex or any Simplex configuration."
+              },
+              {
+                "name": "SSI",
+                "lsb": 12,
+                "msb": 12,
+                "width": 1,
+                "mask_hex": "0x00001000",
+                "access": "read-write",
+                "description": "internal SS signal input level This bit has an effect only when the SSM bit is set. The value of this bit is forced onto the peripheral SS input internally and the I/O value of the SS pin is ignored."
+              },
+              {
+                "name": "CRC33_17",
+                "lsb": 13,
+                "msb": 13,
+                "width": 1,
+                "mask_hex": "0x00002000",
+                "access": "read-write",
+                "description": "32-bit CRC polynomial configuration"
+              },
+              {
+                "name": "RCRCINI",
+                "lsb": 14,
+                "msb": 14,
+                "width": 1,
+                "mask_hex": "0x00004000",
+                "access": "read-write",
+                "description": "CRC calculation initialization pattern control for receiver"
+              },
+              {
+                "name": "TCRCINI",
+                "lsb": 15,
+                "msb": 15,
+                "width": 1,
+                "mask_hex": "0x00008000",
+                "access": "read-write",
+                "description": "CRC calculation initialization pattern control for transmitter"
+              },
+              {
+                "name": "IOLOCK",
+                "lsb": 16,
+                "msb": 16,
+                "width": 1,
+                "mask_hex": "0x00010000",
+                "access": "read-write",
+                "description": "locking the AF configuration of associated IOs This bit is set by software and cleared by hardware whenever the SPE bit is changed from 1 to 0. When this bit is set, SPI_CFG2 register content cannot be modified. This bit"
+              }
+            ]
+          },
+          "bitfield_found": true,
+          "bitfield": {
+            "name": "SPE",
+            "lsb": 0,
+            "msb": 0,
+            "width": 1,
+            "mask_hex": "0x00000001",
+            "access": "read-write",
+            "description": "serial peripheral enable This bit is set by and cleared by software. When SPE=1, SPI data transfer is enabled, SPI_CFG1 and SPI_CFG2 configuration registers, CRCPOLY, UDRDR, part of SPI_AUTOCR register and IOLOCK bit in "
+          }
+        },
+        "snap_check": {
+          "noul": 0.9770199060440063,
+          "elapsed_s": 2.88
+        },
+        "fully_grounded": true,
+        "partially_grounded": true
+      },
+      "ground_truth": {
+        "mechanism_hit": false,
+        "grounded_hit": false,
+        "strict_hit": false,
+        "file_match": true,
+        "errata_section_hits": [],
+        "keyword_hits": [
+          "spi",
+          "rx"
+        ]
+      }
+    },
+    {
+      "finding": {
+        "bitfield": "SPE",
+        "confidence": "high",
+        "cross_file_deps": [
+          "drivers/spi/spi_stm32.c (transceive_dma direction switch)",
+          "drivers/spi/spi_stm32.h (ll_disable_spi)"
+        ],
+        "doc_code": "RM0456",
+        "doc_page": 2926,
+        "doc_quote": "This is required to avoid corrupting the last transmission before disabling the SPI or before disabling the spi_pclk in master mode.",
+        "doc_section": "68.4.14 Communication using DMA (direct memory addressing)",
+        "fix_patch": "if (transfer_dir == STM32_SPI_HALF_DUPLEX_TX &&\n    !spi_context_tx_on(&data->ctx) &&\n    spi_context_rx_on(&data->ctx)) {\n\t/* wait for the last frame to leave the shift register */\n\twhile (!ll_tx_complete(spi)) {\n\t}\n\tll_disable_spi(spi);",
+        "fw_file": "drivers/spi/spi_stm32.c",
+        "fw_line": 2063,
+        "fw_quote": "ll_disable_spi(spi);",
+        "id": "SPI-HD-SWITCH-DISABLE",
+        "peripheral": "SPI1/SPI2/SPI3",
+        "register": "SPI_CR1",
+        "root_cause": "When switching from half-duplex TX to RX the driver disables the SPI right after the DMA TX completion. DMA completion only means the data left the FIFO; the last frame may still be shifting out on SCK. Disabling SPE at that point stops the clock mid-frame and can corrupt the last transmitted data. EOT/TXC (or a BUSY check) must be polled first.",
+        "severity": "medium",
+        "title": "SPI disabled on half-duplex TX->RX switch before the last frame is fully shifted out"
+      },
+      "verification": {
+        "pdf_check": {
+          "status": "verified",
+          "cited_page": 2926,
+          "matched_page": 2926,
+          "exact_on_cited": true
+        },
+        "fw_check": {
+          "status": "verified",
+          "verified": true,
+          "matched_path": "drivers/spi/spi_stm32.c",
+          "claimed_line": 2063,
+          "matched_line": 85
+        },
+        "svd_check": {
+          "found": true,
+          "peripheral": "SPI1",
+          "base_address_hex": "0x40013000",
+          "register": "SPI_CR1",
+          "absolute_address_hex": "0x40013000",
+          "offset_hex": "0x0000",
+          "reset_value_hex": "0x00000000",
+          "access": "read-write",
+          "register_schema": {
+            "name": "SPI_CR1",
+            "offset_hex": "0x0000",
+            "size": 32,
+            "reset_value_hex": "0x00000000",
+            "access": "read-write",
+            "fields": [
+              {
+                "name": "SPE",
+                "lsb": 0,
+                "msb": 0,
+                "width": 1,
+                "mask_hex": "0x00000001",
+                "access": "read-write",
+                "description": "serial peripheral enable This bit is set by and cleared by software. When SPE=1, SPI data transfer is enabled, SPI_CFG1 and SPI_CFG2 configuration registers, CRCPOLY, UDRDR, part of SPI_AUTOCR register and IOLOCK bit in "
+              },
+              {
+                "name": "MASRX",
+                "lsb": 8,
+                "msb": 8,
+                "width": 1,
+                "mask_hex": "0x00000100",
+                "access": "read-write",
+                "description": "master automatic suspension in Receive mode This bit is set and cleared by software to control continuous SPI transfer in master receiver mode and automatic management in order to avoid overrun condition. When SPI commun"
+              },
+              {
+                "name": "CSTART",
+                "lsb": 9,
+                "msb": 9,
+                "width": 1,
+                "mask_hex": "0x00000200",
+                "access": "read-write",
+                "description": "master transfer start This bit can be set by software if SPI is enabled only to start an SPI communication. it is cleared by hardware when end of transfer (EOT) flag is set or when a transaction suspend request is accept"
+              },
+              {
+                "name": "CSUSP",
+                "lsb": 10,
+                "msb": 10,
+                "width": 1,
+                "mask_hex": "0x00000400",
+                "access": "write-only",
+                "description": "master SUSPend request This bit reads as zero. In Master mode, when this bit is set by software, the CSTART bit is reset at the end of the current frame and SPI communication is suspended. The user has to check SUSP flag"
+              },
+              {
+                "name": "HDDIR",
+                "lsb": 11,
+                "msb": 11,
+                "width": 1,
+                "mask_hex": "0x00000800",
+                "access": "read-write",
+                "description": "Rx/Tx direction at Half-duplex mode In Half-Duplex configuration the HDDIR bit establishes the Rx/Tx direction of the data transfer. This bit is ignored in Full-Duplex or any Simplex configuration."
+              },
+              {
+                "name": "SSI",
+                "lsb": 12,
+                "msb": 12,
+                "width": 1,
+                "mask_hex": "0x00001000",
+                "access": "read-write",
+                "description": "internal SS signal input level This bit has an effect only when the SSM bit is set. The value of this bit is forced onto the peripheral SS input internally and the I/O value of the SS pin is ignored."
+              },
+              {
+                "name": "CRC33_17",
+                "lsb": 13,
+                "msb": 13,
+                "width": 1,
+                "mask_hex": "0x00002000",
+                "access": "read-write",
+                "description": "32-bit CRC polynomial configuration"
+              },
+              {
+                "name": "RCRCINI",
+                "lsb": 14,
+                "msb": 14,
+                "width": 1,
+                "mask_hex": "0x00004000",
+                "access": "read-write",
+                "description": "CRC calculation initialization pattern control for receiver"
+              },
+              {
+                "name": "TCRCINI",
+                "lsb": 15,
+                "msb": 15,
+                "width": 1,
+                "mask_hex": "0x00008000",
+                "access": "read-write",
+                "description": "CRC calculation initialization pattern control for transmitter"
+              },
+              {
+                "name": "IOLOCK",
+                "lsb": 16,
+                "msb": 16,
+                "width": 1,
+                "mask_hex": "0x00010000",
+                "access": "read-write",
+                "description": "locking the AF configuration of associated IOs This bit is set by software and cleared by hardware whenever the SPE bit is changed from 1 to 0. When this bit is set, SPI_CFG2 register content cannot be modified. This bit"
+              }
+            ]
+          },
+          "bitfield_found": true,
+          "bitfield": {
+            "name": "SPE",
+            "lsb": 0,
+            "msb": 0,
+            "width": 1,
+            "mask_hex": "0x00000001",
+            "access": "read-write",
+            "description": "serial peripheral enable This bit is set by and cleared by software. When SPE=1, SPI data transfer is enabled, SPI_CFG1 and SPI_CFG2 configuration registers, CRCPOLY, UDRDR, part of SPI_AUTOCR register and IOLOCK bit in "
+          }
+        },
+        "snap_check": {
+          "noul": 0.6159504055976868,
+          "elapsed_s": 2.88
+        },
+        "fully_grounded": true,
+        "partially_grounded": true
+      },
+      "ground_truth": {
+        "mechanism_hit": false,
+        "grounded_hit": false,
+        "strict_hit": false,
+        "file_match": true,
+        "errata_section_hits": [],
+        "keyword_hits": [
+          "dma",
+          "spi",
+          "rx"
+        ]
+      }
+    }
+  ]
+}

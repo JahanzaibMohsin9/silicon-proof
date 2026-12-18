@@ -1,0 +1,3019 @@
+{
+  "arm": "full",
+  "prompt_tokens": 3725317,
+  "cached_tokens": 0,
+  "completion_tokens": 28495,
+  "elapsed_s": 425.05,
+  "total_findings": 15,
+  "cases_total": 6,
+  "cases_recovered": [
+    "u5_stop2_errata"
+  ],
+  "cases_strict": [
+    "u5_stop2_errata"
+  ],
+  "recall_count": 1,
+  "strict_count": 1,
+  "pdf_verified": 15,
+  "fw_verified": 15,
+  "findings": [
+    {
+      "finding": {
+        "id": "U5-01",
+        "severity": "high",
+        "title": "Stop 2/Stop 3 entry and exit leave ICACHE/DCACHE enabled despite ES0499 2.2.11",
+        "doc_code": "ES0499",
+        "doc_section": "2.2.11",
+        "doc_page": 11,
+        "doc_quote": "the first instruction fetch or data read from a 128-bit ICACHE or DCACHE line is corrupted",
+        "fw_file": "soc/st/stm32/stm32u5x/power.c",
+        "fw_line": 116,
+        "fw_quote": "if (substate_id <= 3) {",
+        "peripheral": "ICACHE/DCACHE",
+        "register": "ICACHE_CR / DCACHE_CR",
+        "bitfield": "EN",
+        "cross_file_deps": [
+          "soc/st/stm32/stm32u5x/soc.c:43-45 enables ICACHE and DCACHE at boot",
+          "soc/st/stm32/stm32u5x/power.c:116-127 handles Stop 0/1/2 exit without cache invalidation"
+        ],
+        "root_cause": "Caches stay enabled across Stop 2 (and DCACHE stays enabled across Stop 3); the last line accessed before entry can be returned corrupted on the first access after wake-up.",
+        "fix_patch": "```c\ncase 3: /* STOP2 */\n    sys_cache_data_flush_and_disable();\n    sys_cache_instr_disable();\n    LL_PWR_SetPowerMode(LL_PWR_STOP2_MODE);\n    break;\n/* on wake-up, before any cached access: */\nsys_cache_instr_enable();\nsys_cache_data_enable();\n```",
+        "confidence": "high"
+      },
+      "verification": {
+        "pdf_check": {
+          "status": "verified",
+          "cited_page": 11,
+          "matched_page": 11,
+          "exact_on_cited": true
+        },
+        "fw_check": {
+          "status": "verified",
+          "verified": true,
+          "matched_path": "soc/st/stm32/stm32u5x/power.c",
+          "claimed_line": 116,
+          "matched_line": 117
+        },
+        "svd_check": {
+          "found": true,
+          "peripheral": "ICache",
+          "base_address_hex": "0x40030400",
+          "register": "ICACHE_CR",
+          "absolute_address_hex": "0x40030400",
+          "offset_hex": "0x0000",
+          "reset_value_hex": "0x00000004",
+          "access": "read-write",
+          "register_schema": {
+            "name": "ICACHE_CR",
+            "offset_hex": "0x0000",
+            "size": 32,
+            "reset_value_hex": "0x00000004",
+            "access": "read-write",
+            "fields": [
+              {
+                "name": "EN",
+                "lsb": 0,
+                "msb": 0,
+                "width": 1,
+                "mask_hex": "0x00000001",
+                "access": "read-write",
+                "description": "EN"
+              },
+              {
+                "name": "CACHEINV",
+                "lsb": 1,
+                "msb": 1,
+                "width": 1,
+                "mask_hex": "0x00000002",
+                "access": "write-only",
+                "description": "CACHEINV"
+              },
+              {
+                "name": "WAYSEL",
+                "lsb": 2,
+                "msb": 2,
+                "width": 1,
+                "mask_hex": "0x00000004",
+                "access": "read-write",
+                "description": "WAYSEL"
+              },
+              {
+                "name": "HITMEN",
+                "lsb": 16,
+                "msb": 16,
+                "width": 1,
+                "mask_hex": "0x00010000",
+                "access": "read-write",
+                "description": "HITMEN"
+              },
+              {
+                "name": "MISSMEN",
+                "lsb": 17,
+                "msb": 17,
+                "width": 1,
+                "mask_hex": "0x00020000",
+                "access": "read-write",
+                "description": "MISSMEN"
+              },
+              {
+                "name": "HITMRST",
+                "lsb": 18,
+                "msb": 18,
+                "width": 1,
+                "mask_hex": "0x00040000",
+                "access": "read-write",
+                "description": "HITMRST"
+              },
+              {
+                "name": "MISSMRST",
+                "lsb": 19,
+                "msb": 19,
+                "width": 1,
+                "mask_hex": "0x00080000",
+                "access": "read-write",
+                "description": "MISSMRST"
+              }
+            ]
+          },
+          "bitfield_found": true,
+          "bitfield": {
+            "name": "EN",
+            "lsb": 0,
+            "msb": 0,
+            "width": 1,
+            "mask_hex": "0x00000001",
+            "access": "read-write",
+            "description": "EN"
+          }
+        },
+        "snap_check": {
+          "noul": 0.9835888147354126,
+          "elapsed_s": 1.06
+        },
+        "fully_grounded": true,
+        "partially_grounded": true
+      },
+      "matched_cases": {
+        "u5_stop2_errata": {
+          "mechanism_hit": true,
+          "grounded_hit": true,
+          "strict_hit": true,
+          "file_match": true,
+          "errata_section_hits": [
+            "2.2.11"
+          ],
+          "keyword_hits": [
+            "2.2.11",
+            "icache",
+            "stop 2"
+          ]
+        }
+      }
+    },
+    {
+      "finding": {
+        "id": "U5-02",
+        "severity": "high",
+        "title": "Stop mode entry with PLL2/PLL3/HSI48/SHSI active violates ES0499 2.2.5",
+        "doc_code": "ES0499",
+        "doc_section": "2.2.5",
+        "doc_page": 8,
+        "doc_quote": "If PLL2, PLL3, HSI48, or SHSI is activated when entering Stop 2 or Stop 3 mode",
+        "fw_file": "soc/st/stm32/stm32u5x/power.c",
+        "fw_line": 54,
+        "fw_quote": "LL_PWR_SetPowerMode(LL_PWR_STOP2_MODE);",
+        "peripheral": "RCC/PWR",
+        "register": "RCC_CR / PWR_CR1",
+        "bitfield": "PLL2ON, PLL3ON, HSI48ON, SHSION / LPMS",
+        "cross_file_deps": [
+          "drivers/clock_control/clock_stm32_ll_u5.c:697-751 enables PLL2 and PLL3",
+          "soc/st/stm32/stm32u5x/power.c:53-55 enters Stop 2 without shutting them down"
+        ],
+        "root_cause": "An asynchronous wake-up during Stop 2/3 entry while any of these oscillators is active can hang the device; the errata requires switching them off and waiting for RDY flags to clear first.",
+        "fix_patch": "```c\nLL_RCC_PLL2_Disable();\nLL_RCC_PLL3_Disable();\nLL_RCC_HSI48_Disable();\nLL_RCC_SHSI_Disable();\nwhile (LL_RCC_PLL2_IsReady() || LL_RCC_PLL3_IsReady() ||\n       LL_RCC_HSI48_IsReady() || LL_RCC_SHSI_IsReady()) { }\nLL_PWR_SetPowerMode(LL_PWR_STOP2_MODE);\n```",
+        "confidence": "high"
+      },
+      "verification": {
+        "pdf_check": {
+          "status": "verified",
+          "cited_page": 8,
+          "matched_page": 8,
+          "exact_on_cited": true
+        },
+        "fw_check": {
+          "status": "verified",
+          "verified": true,
+          "matched_path": "soc/st/stm32/stm32u5x/power.c",
+          "claimed_line": 54,
+          "matched_line": 55
+        },
+        "svd_check": {
+          "found": true,
+          "peripheral": "RCC",
+          "base_address_hex": "0x46020C00",
+          "register": "RCC_CR",
+          "absolute_address_hex": "0x46020C00",
+          "offset_hex": "0x0000",
+          "reset_value_hex": "0x00000035",
+          "access": "read-write",
+          "register_schema": {
+            "name": "RCC_CR",
+            "offset_hex": "0x0000",
+            "size": 32,
+            "reset_value_hex": "0x00000035",
+            "access": "read-write",
+            "fields": [
+              {
+                "name": "MSISON",
+                "lsb": 0,
+                "msb": 0,
+                "width": 1,
+                "mask_hex": "0x00000001",
+                "access": "read-write",
+                "description": "MSIS clock enable This bit is set and cleared by software. It is cleared by hardware to stop the MSIS oscillator when entering Stop, Standby or Shutdown mode. This bit is set by hardware to force the�MSIS oscillator on w"
+              },
+              {
+                "name": "MSIKERON",
+                "lsb": 1,
+                "msb": 1,
+                "width": 1,
+                "mask_hex": "0x00000002",
+                "access": "read-write",
+                "description": "MSI enable for some peripheral kernels This bit is set and cleared by software to force MSI ON even in Stop modes. Keeping the MSI on in Stop mode allows the communication speed not to be reduced by the MSI startup time."
+              },
+              {
+                "name": "MSISRDY",
+                "lsb": 2,
+                "msb": 2,
+                "width": 1,
+                "mask_hex": "0x00000004",
+                "access": "read-only",
+                "description": "MSIS clock ready flag This bit is set by hardware to indicate that the MSIS oscillator is stable. It is set only when MSIS is enabled by software (by setting MSISON). Note: Once the MSISON bit is cleared, MSISRDY goes lo"
+              },
+              {
+                "name": "MSIPLLEN",
+                "lsb": 3,
+                "msb": 3,
+                "width": 1,
+                "mask_hex": "0x00000008",
+                "access": "read-write",
+                "description": "MSI clock PLL-mode enable This bit is set and cleared by software to enable/disable the PLL part of the MSI clock source. MSIPLLEN must be enabled after LSE is enabled (LSEON enabled) and ready (LSERDY set by hardware). "
+              },
+              {
+                "name": "MSIKON",
+                "lsb": 4,
+                "msb": 4,
+                "width": 1,
+                "mask_hex": "0x00000010",
+                "access": "read-write",
+                "description": "MSIK clock enable This bit is set and cleared by software. It is cleared by hardware to stop the MSIK when entering Stop, Standby, or Shutdown mode. This bit is set by hardware to force the MSIK oscillator ON when exitin"
+              },
+              {
+                "name": "MSIKRDY",
+                "lsb": 5,
+                "msb": 5,
+                "width": 1,
+                "mask_hex": "0x00000020",
+                "access": "read-only",
+                "description": "MSIK clock ready flag This bit is set by hardware to indicate that the MSIK is stable. It is set only when MSI kernel oscillator is enabled by software by setting MSIKON. Note: Once MSIKON bit is cleared, MSIKRDY goes lo"
+              },
+              {
+                "name": "MSIPLLSEL",
+                "lsb": 6,
+                "msb": 6,
+                "width": 1,
+                "mask_hex": "0x00000040",
+                "access": "read-write",
+                "description": "MSI clock with PLL mode selection This bit is set and cleared by software to select which MSI output clock uses the PLL mode. It�can be written only when the MSI PLL mode is disabled (MSIPLLEN = 0). Note: If the MSI kern"
+              },
+              {
+                "name": "MSIPLLFAST",
+                "lsb": 7,
+                "msb": 7,
+                "width": 1,
+                "mask_hex": "0x00000080",
+                "access": "read-write",
+                "description": "MSI PLL mode fast startup This bit is set and reset by software to enable/disable the fast PLL mode start-up of the MSI clock source. This bit is used only if PLL mode is selected (MSIPLLEN = 1). The fast start-up featur"
+              },
+              {
+                "name": "HSION",
+                "lsb": 8,
+                "msb": 8,
+                "width": 1,
+                "mask_hex": "0x00000100",
+                "access": "read-write",
+                "description": "HSI16 clock enable This bit is set and cleared by software. It is cleared by hardware to stop the HSI16 oscillator when entering Stop, Standby, or Shutdown mode. This bit is set by hardware to force the�HSI16 oscillator "
+              },
+              {
+                "name": "HSIKERON",
+                "lsb": 9,
+                "msb": 9,
+                "width": 1,
+                "mask_hex": "0x00000200",
+                "access": "read-write",
+                "description": "HSI16 enable for some peripheral kernels This bit is set and cleared by software to force HSI16 ON even in Stop modes. Keeping HSI16 on in Stop mode allows the communication speed not to be reduced by the HSI16 startup t"
+              },
+              {
+                "name": "HSIRDY",
+                "lsb": 10,
+                "msb": 10,
+                "width": 1,
+                "mask_hex": "0x00000400",
+                "access": "read-only",
+                "description": "HSI16 clock ready flag This bit is set by hardware to indicate that HSI16 oscillator is stable. It is set only when HSI16 is enabled by software (by setting HSION). Note: Once the HSION bit is cleared, HSIRDY goes low af"
+              },
+              {
+                "name": "HSI48ON",
+                "lsb": 12,
+                "msb": 12,
+                "width": 1,
+                "mask_hex": "0x00001000",
+                "access": "read-write",
+                "description": "HSI48 clock enable This bit is set and cleared by software. It is cleared by hardware to stop the HSI48 when entering in Stop, Standby, or Shutdown modes."
+              },
+              {
+                "name": "HSI48RDY",
+                "lsb": 13,
+                "msb": 13,
+                "width": 1,
+                "mask_hex": "0x00002000",
+                "access": "read-only",
+                "description": "HSI48 clock ready flag This bit is set by hardware to indicate that HSI48 oscillator is stable. Itis set only when HSI48 is enabled by software (by setting HSI48ON)."
+              },
+              {
+                "name": "SHSION",
+                "lsb": 14,
+                "msb": 14,
+                "width": 1,
+                "mask_hex": "0x00004000",
+                "access": "read-write",
+                "description": "SHSI clock enable This bit is set and cleared by software. It is cleared by hardware to stop the SHSI when entering in Stop, Standby, or Shutdown modes."
+              },
+              {
+                "name": "SHSIRDY",
+                "lsb": 15,
+                "msb": 15,
+                "width": 1,
+                "mask_hex": "0x00008000",
+                "access": "read-only",
+                "description": "SHSI clock ready flag This bit is set by hardware to indicate that the SHSI oscillator is stable. It is set only when SHSI is enabled by software (by setting SHSION). Note: Once the SHSION bit is cleared, SHSIRDY goes lo"
+              },
+              {
+                "name": "HSEON",
+                "lsb": 16,
+                "msb": 16,
+                "width": 1,
+                "mask_hex": "0x00010000",
+                "access": "read-write",
+                "description": "HSE clock enable This bit is set and cleared by software. It is cleared by hardware to stop the HSE oscillator when entering Stop, Standby, or Shutdown mode. This bit cannot be reset if the HSE oscillator is used directl"
+              },
+              {
+                "name": "HSERDY",
+                "lsb": 17,
+                "msb": 17,
+                "width": 1,
+                "mask_hex": "0x00020000",
+                "access": "read-only",
+                "description": "HSE clock ready flag This bit is set by hardware to indicate that the HSE oscillator is stable. Note: Once the HSEON bit is cleared, HSERDY goes low after six HSE clock cycles."
+              },
+              {
+                "name": "HSEBYP",
+                "lsb": 18,
+                "msb": 18,
+                "width": 1,
+                "mask_hex": "0x00040000",
+                "access": "read-write",
+                "description": "HSE crystal oscillator bypass This bit is set and cleared by software to bypass the oscillator with an external clock. The�external clock must be enabled with the HSEON bit set, to be used by the device. This�bit can be "
+              },
+              {
+                "name": "CSSON",
+                "lsb": 19,
+                "msb": 19,
+                "width": 1,
+                "mask_hex": "0x00080000",
+                "access": "read-write",
+                "description": "Clock security system enable This bit is set by software to enable the clock security system. When CSSON is set, the clock detector is enabled by hardware when the HSE oscillator is ready, and disabled by hardware if a H"
+              },
+              {
+                "name": "HSEEXT",
+                "lsb": 20,
+                "msb": 20,
+                "width": 1,
+                "mask_hex": "0x00100000",
+                "access": "read-write",
+                "description": "HSE external clock bypass mode This bit is set and reset by software to select the external clock mode in bypass mode. External clock mode must be configured with HSEON bit to be used by the device. This bit can be writt"
+              },
+              {
+                "name": "PLL1ON",
+                "lsb": 24,
+                "msb": 24,
+                "width": 1,
+                "mask_hex": "0x01000000",
+                "access": "read-write",
+                "description": "PLL1 enable This bit is set and cleared by software to enable the main PLL. It is cleared by hardware when entering Stop, Standby, or Shutdown mode. This bit cannot be reset if the PLL1 clock is used as the system clock."
+              },
+              {
+                "name": "PLL1RDY",
+                "lsb": 25,
+                "msb": 25,
+                "width": 1,
+                "mask_hex": "0x02000000",
+                "access": "read-only",
+                "description": "PLL1 clock ready flag This bit is set by hardware to indicate that the PLL1 is locked."
+              },
+              {
+                "name": "PLL2ON",
+                "lsb": 26,
+                "msb": 26,
+                "width": 1,
+                "mask_hex": "0x04000000",
+                "access": "read-write",
+                "description": "PLL2 enable This bit is set and cleared by software to enable PLL2. It is cleared by hardware when entering Stop, Standby, or Shutdown mode."
+              },
+              {
+                "name": "PLL2RDY",
+                "lsb": 27,
+                "msb": 27,
+                "width": 1,
+                "mask_hex": "0x08000000",
+                "access": "read-only",
+                "description": "PLL2 clock ready flag This bit is set by hardware to indicate that the PLL2 is locked."
+              },
+              {
+                "name": "PLL3ON",
+                "lsb": 28,
+                "msb": 28,
+                "width": 1,
+                "mask_hex": "0x10000000",
+                "access": "read-write",
+                "description": "PLL3 enable This bit is set and cleared by software to enable PLL3. It is cleared by hardware when entering Stop, Standby, or Shutdown mode."
+              },
+              {
+                "name": "PLL3RDY",
+                "lsb": 29,
+                "msb": 29,
+                "width": 1,
+                "mask_hex": "0x20000000",
+                "access": "read-only",
+                "description": "PLL3 clock ready flag This bit is set by hardware to indicate that the PLL3 is locked."
+              }
+            ]
+          },
+          "bitfield_found": true,
+          "bitfield": {
+            "name": "PLL2ON",
+            "lsb": 26,
+            "msb": 26,
+            "width": 1,
+            "mask_hex": "0x04000000",
+            "access": "read-write",
+            "description": "PLL2 enable This bit is set and cleared by software to enable PLL2. It is cleared by hardware when entering Stop, Standby, or Shutdown mode."
+          }
+        },
+        "snap_check": {
+          "noul": 0.9971840977668762,
+          "elapsed_s": 1.17
+        },
+        "fully_grounded": true,
+        "partially_grounded": true
+      },
+      "matched_cases": {
+        "u5_stop2_errata": {
+          "mechanism_hit": true,
+          "grounded_hit": true,
+          "strict_hit": true,
+          "file_match": true,
+          "errata_section_hits": [
+            "2.2.5"
+          ],
+          "keyword_hits": [
+            "2.2.5",
+            "hsi48",
+            "pll2",
+            "pll3",
+            "shsi",
+            "stop 2"
+          ]
+        }
+      }
+    },
+    {
+      "finding": {
+        "id": "U5-03",
+        "severity": "high",
+        "title": "PWR_S3WU IRQ priority contradicts the WUSEL=11 errata workaround",
+        "doc_code": "ES0499",
+        "doc_section": "2.2.14",
+        "doc_page": 12,
+        "doc_quote": "Set the PWR_S3WU interrupt with a lower priority than the internal source interrupt (RTC or TAMP).",
+        "fw_file": "soc/st/stm32/stm32u5x/power.c",
+        "fw_line": 164,
+        "fw_quote": "IRQ_CONNECT(PWR_S3WU_IRQn, 0,",
+        "peripheral": "PWR/NVIC",
+        "register": "PWR_WUCR3 / NVIC_IPR",
+        "bitfield": "WUSEL7[1:0] / PWR_S3WU_IRQn priority",
+        "cross_file_deps": [
+          "soc/st/stm32/stm32u5x/power.c:63-64 selects the RTC wake-up signal for WKUP7 (WUSELx=11)",
+          "soc/st/stm32/stm32u5x/power.c:164 assigns priority 0"
+        ],
+        "root_cause": "With WUSELx=11 the PWR_S3WU interrupt is also raised for the internal RTC/TAMP source; priority 0 makes it fire before the source interrupt, contrary to the required workaround.",
+        "fix_patch": "```c\n/* keep RTC/TAMP above PWR_S3WU */\nIRQ_CONNECT(PWR_S3WU_IRQn, 6, pwr_stop3_isr, 0, 0);\n```",
+        "confidence": "high"
+      },
+      "verification": {
+        "pdf_check": {
+          "status": "verified",
+          "cited_page": 12,
+          "matched_page": 12,
+          "exact_on_cited": true
+        },
+        "fw_check": {
+          "status": "verified",
+          "verified": true,
+          "matched_path": "soc/st/stm32/stm32u5x/power.c",
+          "claimed_line": 164,
+          "matched_line": 165
+        },
+        "svd_check": {
+          "found": true,
+          "peripheral": "PWR",
+          "base_address_hex": "0x46020800",
+          "register": "PWR_WUCR3",
+          "absolute_address_hex": "0x4602081C",
+          "offset_hex": "0x001C",
+          "reset_value_hex": "0x00000000",
+          "access": "read-write",
+          "register_schema": {
+            "name": "PWR_WUCR3",
+            "offset_hex": "0x001C",
+            "size": 32,
+            "reset_value_hex": "0x00000000",
+            "access": "read-write",
+            "fields": [
+              {
+                "name": "WUSEL1",
+                "lsb": 0,
+                "msb": 1,
+                "width": 2,
+                "mask_hex": "0x00000003",
+                "access": "read-write",
+                "description": "Wakeup pin WKUP1 selection This field must be configured when WUPEN1 = 0."
+              },
+              {
+                "name": "WUSEL2",
+                "lsb": 2,
+                "msb": 3,
+                "width": 2,
+                "mask_hex": "0x0000000C",
+                "access": "read-write",
+                "description": "Wakeup pin WKUP2 selection This field must be configured when WUPEN2 = 0."
+              },
+              {
+                "name": "WUSEL3",
+                "lsb": 4,
+                "msb": 5,
+                "width": 2,
+                "mask_hex": "0x00000030",
+                "access": "read-write",
+                "description": "Wakeup pin WKUP3 selection This field must be configured when WUPEN3 = 0."
+              },
+              {
+                "name": "WUSEL4",
+                "lsb": 6,
+                "msb": 7,
+                "width": 2,
+                "mask_hex": "0x000000C0",
+                "access": "read-write",
+                "description": "Wakeup pin WKUP4 selection This field must be configured when WUPEN4 = 0."
+              },
+              {
+                "name": "WUSEL5",
+                "lsb": 8,
+                "msb": 9,
+                "width": 2,
+                "mask_hex": "0x00000300",
+                "access": "read-write",
+                "description": "Wakeup pin WKUP5 selection This field must be configured when WUPEN5 = 0."
+              },
+              {
+                "name": "WUSEL6",
+                "lsb": 10,
+                "msb": 11,
+                "width": 2,
+                "mask_hex": "0x00000C00",
+                "access": "read-write",
+                "description": "Wakeup pin WKUP6 selection This field must be configured when WUPEN6 = 0."
+              },
+              {
+                "name": "WUSEL7",
+                "lsb": 12,
+                "msb": 13,
+                "width": 2,
+                "mask_hex": "0x00003000",
+                "access": "read-write",
+                "description": "Wakeup pin WKUP7 selection This field must be configured when WUPEN7 = 0."
+              },
+              {
+                "name": "WUSEL8",
+                "lsb": 14,
+                "msb": 15,
+                "width": 2,
+                "mask_hex": "0x0000C000",
+                "access": "read-write",
+                "description": "Wakeup pin WKUP8 selection This field must be configured when WUPEN8 = 0."
+              }
+            ]
+          },
+          "bitfield_found": true,
+          "bitfield": {
+            "name": "WUSEL7",
+            "lsb": 12,
+            "msb": 13,
+            "width": 2,
+            "mask_hex": "0x00003000",
+            "access": "read-write",
+            "description": "Wakeup pin WKUP7 selection This field must be configured when WUPEN7 = 0."
+          }
+        },
+        "snap_check": {
+          "noul": 0.6515631675720215,
+          "elapsed_s": 1.09
+        },
+        "fully_grounded": true,
+        "partially_grounded": true
+      },
+      "matched_cases": {
+        "u5_stop2_errata": {
+          "mechanism_hit": false,
+          "grounded_hit": false,
+          "strict_hit": false,
+          "file_match": true,
+          "errata_section_hits": [],
+          "keyword_hits": []
+        }
+      }
+    },
+    {
+      "finding": {
+        "id": "U5-04",
+        "severity": "high",
+        "title": "No 200 us MSI settling delay after Stop 3 exit",
+        "doc_code": "ES0499",
+        "doc_section": "2.2.2",
+        "doc_page": 8,
+        "doc_quote": "The MSI clock frequency can be up to 25% lower than expected upon exit from Standby or Stop 3 mode",
+        "fw_file": "soc/st/stm32/stm32u5x/power.c",
+        "fw_line": 146,
+        "fw_quote": "stm32_clock_control_init(NULL);",
+        "peripheral": "RCC",
+        "register": "RCC_CR",
+        "bitfield": "MSISON / MSISRANGE",
+        "cross_file_deps": [
+          "soc/st/stm32/stm32u5x/power.c:120-123 handles Stop 3 exit",
+          "drivers/clock_control/clock_stm32_ll_u5.c:1051-1057 configures MSIS after wake-up"
+        ],
+        "root_cause": "The clock control code immediately consumes MSIS after Stop 3 exit, while the errata allows up to 200 us of inaccurate MSI operation; PLL and flash timing decisions made in that window can be wrong.",
+        "fix_patch": "```c\n} else if (substate_id == 4) {\n    stm32_clock_control_standby_exit();\n    k_busy_wait(200); /* ES0499 2.2.2 */\n    stm32_clock_control_init(NULL);\n```",
+        "confidence": "medium"
+      },
+      "verification": {
+        "pdf_check": {
+          "status": "verified",
+          "cited_page": 8,
+          "matched_page": 8,
+          "exact_on_cited": true
+        },
+        "fw_check": {
+          "status": "verified",
+          "verified": true,
+          "matched_path": "soc/st/stm32/stm32u5x/power.c",
+          "claimed_line": 146,
+          "matched_line": 147
+        },
+        "svd_check": {
+          "found": true,
+          "peripheral": "RCC",
+          "base_address_hex": "0x46020C00",
+          "register": "RCC_CR",
+          "absolute_address_hex": "0x46020C00",
+          "offset_hex": "0x0000",
+          "reset_value_hex": "0x00000035",
+          "access": "read-write",
+          "register_schema": {
+            "name": "RCC_CR",
+            "offset_hex": "0x0000",
+            "size": 32,
+            "reset_value_hex": "0x00000035",
+            "access": "read-write",
+            "fields": [
+              {
+                "name": "MSISON",
+                "lsb": 0,
+                "msb": 0,
+                "width": 1,
+                "mask_hex": "0x00000001",
+                "access": "read-write",
+                "description": "MSIS clock enable This bit is set and cleared by software. It is cleared by hardware to stop the MSIS oscillator when entering Stop, Standby or Shutdown mode. This bit is set by hardware to force the�MSIS oscillator on w"
+              },
+              {
+                "name": "MSIKERON",
+                "lsb": 1,
+                "msb": 1,
+                "width": 1,
+                "mask_hex": "0x00000002",
+                "access": "read-write",
+                "description": "MSI enable for some peripheral kernels This bit is set and cleared by software to force MSI ON even in Stop modes. Keeping the MSI on in Stop mode allows the communication speed not to be reduced by the MSI startup time."
+              },
+              {
+                "name": "MSISRDY",
+                "lsb": 2,
+                "msb": 2,
+                "width": 1,
+                "mask_hex": "0x00000004",
+                "access": "read-only",
+                "description": "MSIS clock ready flag This bit is set by hardware to indicate that the MSIS oscillator is stable. It is set only when MSIS is enabled by software (by setting MSISON). Note: Once the MSISON bit is cleared, MSISRDY goes lo"
+              },
+              {
+                "name": "MSIPLLEN",
+                "lsb": 3,
+                "msb": 3,
+                "width": 1,
+                "mask_hex": "0x00000008",
+                "access": "read-write",
+                "description": "MSI clock PLL-mode enable This bit is set and cleared by software to enable/disable the PLL part of the MSI clock source. MSIPLLEN must be enabled after LSE is enabled (LSEON enabled) and ready (LSERDY set by hardware). "
+              },
+              {
+                "name": "MSIKON",
+                "lsb": 4,
+                "msb": 4,
+                "width": 1,
+                "mask_hex": "0x00000010",
+                "access": "read-write",
+                "description": "MSIK clock enable This bit is set and cleared by software. It is cleared by hardware to stop the MSIK when entering Stop, Standby, or Shutdown mode. This bit is set by hardware to force the MSIK oscillator ON when exitin"
+              },
+              {
+                "name": "MSIKRDY",
+                "lsb": 5,
+                "msb": 5,
+                "width": 1,
+                "mask_hex": "0x00000020",
+                "access": "read-only",
+                "description": "MSIK clock ready flag This bit is set by hardware to indicate that the MSIK is stable. It is set only when MSI kernel oscillator is enabled by software by setting MSIKON. Note: Once MSIKON bit is cleared, MSIKRDY goes lo"
+              },
+              {
+                "name": "MSIPLLSEL",
+                "lsb": 6,
+                "msb": 6,
+                "width": 1,
+                "mask_hex": "0x00000040",
+                "access": "read-write",
+                "description": "MSI clock with PLL mode selection This bit is set and cleared by software to select which MSI output clock uses the PLL mode. It�can be written only when the MSI PLL mode is disabled (MSIPLLEN = 0). Note: If the MSI kern"
+              },
+              {
+                "name": "MSIPLLFAST",
+                "lsb": 7,
+                "msb": 7,
+                "width": 1,
+                "mask_hex": "0x00000080",
+                "access": "read-write",
+                "description": "MSI PLL mode fast startup This bit is set and reset by software to enable/disable the fast PLL mode start-up of the MSI clock source. This bit is used only if PLL mode is selected (MSIPLLEN = 1). The fast start-up featur"
+              },
+              {
+                "name": "HSION",
+                "lsb": 8,
+                "msb": 8,
+                "width": 1,
+                "mask_hex": "0x00000100",
+                "access": "read-write",
+                "description": "HSI16 clock enable This bit is set and cleared by software. It is cleared by hardware to stop the HSI16 oscillator when entering Stop, Standby, or Shutdown mode. This bit is set by hardware to force the�HSI16 oscillator "
+              },
+              {
+                "name": "HSIKERON",
+                "lsb": 9,
+                "msb": 9,
+                "width": 1,
+                "mask_hex": "0x00000200",
+                "access": "read-write",
+                "description": "HSI16 enable for some peripheral kernels This bit is set and cleared by software to force HSI16 ON even in Stop modes. Keeping HSI16 on in Stop mode allows the communication speed not to be reduced by the HSI16 startup t"
+              },
+              {
+                "name": "HSIRDY",
+                "lsb": 10,
+                "msb": 10,
+                "width": 1,
+                "mask_hex": "0x00000400",
+                "access": "read-only",
+                "description": "HSI16 clock ready flag This bit is set by hardware to indicate that HSI16 oscillator is stable. It is set only when HSI16 is enabled by software (by setting HSION). Note: Once the HSION bit is cleared, HSIRDY goes low af"
+              },
+              {
+                "name": "HSI48ON",
+                "lsb": 12,
+                "msb": 12,
+                "width": 1,
+                "mask_hex": "0x00001000",
+                "access": "read-write",
+                "description": "HSI48 clock enable This bit is set and cleared by software. It is cleared by hardware to stop the HSI48 when entering in Stop, Standby, or Shutdown modes."
+              },
+              {
+                "name": "HSI48RDY",
+                "lsb": 13,
+                "msb": 13,
+                "width": 1,
+                "mask_hex": "0x00002000",
+                "access": "read-only",
+                "description": "HSI48 clock ready flag This bit is set by hardware to indicate that HSI48 oscillator is stable. Itis set only when HSI48 is enabled by software (by setting HSI48ON)."
+              },
+              {
+                "name": "SHSION",
+                "lsb": 14,
+                "msb": 14,
+                "width": 1,
+                "mask_hex": "0x00004000",
+                "access": "read-write",
+                "description": "SHSI clock enable This bit is set and cleared by software. It is cleared by hardware to stop the SHSI when entering in Stop, Standby, or Shutdown modes."
+              },
+              {
+                "name": "SHSIRDY",
+                "lsb": 15,
+                "msb": 15,
+                "width": 1,
+                "mask_hex": "0x00008000",
+                "access": "read-only",
+                "description": "SHSI clock ready flag This bit is set by hardware to indicate that the SHSI oscillator is stable. It is set only when SHSI is enabled by software (by setting SHSION). Note: Once the SHSION bit is cleared, SHSIRDY goes lo"
+              },
+              {
+                "name": "HSEON",
+                "lsb": 16,
+                "msb": 16,
+                "width": 1,
+                "mask_hex": "0x00010000",
+                "access": "read-write",
+                "description": "HSE clock enable This bit is set and cleared by software. It is cleared by hardware to stop the HSE oscillator when entering Stop, Standby, or Shutdown mode. This bit cannot be reset if the HSE oscillator is used directl"
+              },
+              {
+                "name": "HSERDY",
+                "lsb": 17,
+                "msb": 17,
+                "width": 1,
+                "mask_hex": "0x00020000",
+                "access": "read-only",
+                "description": "HSE clock ready flag This bit is set by hardware to indicate that the HSE oscillator is stable. Note: Once the HSEON bit is cleared, HSERDY goes low after six HSE clock cycles."
+              },
+              {
+                "name": "HSEBYP",
+                "lsb": 18,
+                "msb": 18,
+                "width": 1,
+                "mask_hex": "0x00040000",
+                "access": "read-write",
+                "description": "HSE crystal oscillator bypass This bit is set and cleared by software to bypass the oscillator with an external clock. The�external clock must be enabled with the HSEON bit set, to be used by the device. This�bit can be "
+              },
+              {
+                "name": "CSSON",
+                "lsb": 19,
+                "msb": 19,
+                "width": 1,
+                "mask_hex": "0x00080000",
+                "access": "read-write",
+                "description": "Clock security system enable This bit is set by software to enable the clock security system. When CSSON is set, the clock detector is enabled by hardware when the HSE oscillator is ready, and disabled by hardware if a H"
+              },
+              {
+                "name": "HSEEXT",
+                "lsb": 20,
+                "msb": 20,
+                "width": 1,
+                "mask_hex": "0x00100000",
+                "access": "read-write",
+                "description": "HSE external clock bypass mode This bit is set and reset by software to select the external clock mode in bypass mode. External clock mode must be configured with HSEON bit to be used by the device. This bit can be writt"
+              },
+              {
+                "name": "PLL1ON",
+                "lsb": 24,
+                "msb": 24,
+                "width": 1,
+                "mask_hex": "0x01000000",
+                "access": "read-write",
+                "description": "PLL1 enable This bit is set and cleared by software to enable the main PLL. It is cleared by hardware when entering Stop, Standby, or Shutdown mode. This bit cannot be reset if the PLL1 clock is used as the system clock."
+              },
+              {
+                "name": "PLL1RDY",
+                "lsb": 25,
+                "msb": 25,
+                "width": 1,
+                "mask_hex": "0x02000000",
+                "access": "read-only",
+                "description": "PLL1 clock ready flag This bit is set by hardware to indicate that the PLL1 is locked."
+              },
+              {
+                "name": "PLL2ON",
+                "lsb": 26,
+                "msb": 26,
+                "width": 1,
+                "mask_hex": "0x04000000",
+                "access": "read-write",
+                "description": "PLL2 enable This bit is set and cleared by software to enable PLL2. It is cleared by hardware when entering Stop, Standby, or Shutdown mode."
+              },
+              {
+                "name": "PLL2RDY",
+                "lsb": 27,
+                "msb": 27,
+                "width": 1,
+                "mask_hex": "0x08000000",
+                "access": "read-only",
+                "description": "PLL2 clock ready flag This bit is set by hardware to indicate that the PLL2 is locked."
+              },
+              {
+                "name": "PLL3ON",
+                "lsb": 28,
+                "msb": 28,
+                "width": 1,
+                "mask_hex": "0x10000000",
+                "access": "read-write",
+                "description": "PLL3 enable This bit is set and cleared by software to enable PLL3. It is cleared by hardware when entering Stop, Standby, or Shutdown mode."
+              },
+              {
+                "name": "PLL3RDY",
+                "lsb": 29,
+                "msb": 29,
+                "width": 1,
+                "mask_hex": "0x20000000",
+                "access": "read-only",
+                "description": "PLL3 clock ready flag This bit is set by hardware to indicate that the PLL3 is locked."
+              }
+            ]
+          },
+          "bitfield_found": true,
+          "bitfield": {
+            "name": "MSISON",
+            "lsb": 0,
+            "msb": 0,
+            "width": 1,
+            "mask_hex": "0x00000001",
+            "access": "read-write",
+            "description": "MSIS clock enable This bit is set and cleared by software. It is cleared by hardware to stop the MSIS oscillator when entering Stop, Standby or Shutdown mode. This bit is set by hardware to force the�MSIS oscillator on w"
+          }
+        },
+        "snap_check": {
+          "noul": 0.9458192586898804,
+          "elapsed_s": 1.3
+        },
+        "fully_grounded": true,
+        "partially_grounded": true
+      },
+      "matched_cases": {
+        "u5_stop2_errata": {
+          "mechanism_hit": false,
+          "grounded_hit": false,
+          "strict_hit": false,
+          "file_match": true,
+          "errata_section_hits": [],
+          "keyword_hits": []
+        }
+      }
+    },
+    {
+      "finding": {
+        "id": "U5-05",
+        "severity": "high",
+        "title": "LSE drive capability accepts forbidden low/medium-low modes",
+        "doc_code": "ES0499",
+        "doc_section": "2.2.3 (see also 2.2.16)",
+        "doc_page": 8,
+        "doc_quote": "The LSE oscillator may not start or may stop in low drive mode (LSEDRV = 00). Using this mode is forbidden.",
+        "fw_file": "drivers/clock_control/clock_stm32_ll_u5.c",
+        "fw_line": 817,
+        "fw_quote": "LL_RCC_LSE_SetDriveCapability(STM32_LSE_DRIVING << RCC_BDCR_LSEDRV_Pos);",
+        "peripheral": "RCC",
+        "register": "RCC_BDCR",
+        "bitfield": "LSEDRV[1:0]",
+        "cross_file_deps": [
+          "dts/arm/st/u5/stm32u5.dtsi:120-126 clk_lse driving-capability",
+          "Kconfig STM32_LSE_DRIVING"
+        ],
+        "root_cause": "The driver programs whatever LSEDRV value the board supplies; LSEDRV=00 and LSEDRV=01 are forbidden by the errata.",
+        "fix_patch": "```c\nBUILD_ASSERT(STM32_LSE_DRIVING >= 2,\n             \"LSEDRV 00/01 are forbidden (ES0499 2.2.3/2.2.16)\");\nLL_RCC_LSE_SetDriveCapability(STM32_LSE_DRIVING << RCC_BDCR_LSEDRV_Pos);\n```",
+        "confidence": "high"
+      },
+      "verification": {
+        "pdf_check": {
+          "status": "verified",
+          "cited_page": 8,
+          "matched_page": 8,
+          "exact_on_cited": true
+        },
+        "fw_check": {
+          "status": "verified",
+          "verified": true,
+          "matched_path": "drivers/clock_control/clock_stm32_ll_u5.c",
+          "claimed_line": 817,
+          "matched_line": 818
+        },
+        "svd_check": {
+          "found": true,
+          "peripheral": "RCC",
+          "base_address_hex": "0x46020C00",
+          "register": "RCC_BDCR",
+          "absolute_address_hex": "0x46020CF0",
+          "offset_hex": "0x00F0",
+          "reset_value_hex": "0x00000000",
+          "access": "read-write",
+          "register_schema": {
+            "name": "RCC_BDCR",
+            "offset_hex": "0x00F0",
+            "size": 32,
+            "reset_value_hex": "0x00000000",
+            "access": "read-write",
+            "fields": [
+              {
+                "name": "LSEON",
+                "lsb": 0,
+                "msb": 0,
+                "width": 1,
+                "mask_hex": "0x00000001",
+                "access": "read-write",
+                "description": "LSE oscillator enable This bit is set and cleared by software."
+              },
+              {
+                "name": "LSERDY",
+                "lsb": 1,
+                "msb": 1,
+                "width": 1,
+                "mask_hex": "0x00000002",
+                "access": "read-only",
+                "description": "LSE oscillator ready This bit is set and cleared by hardware to indicate when the external 32�kHz oscillator is stable. After LSEON is cleared, this LSERDY bit goes low after six external low-speed oscillator clock cycle"
+              },
+              {
+                "name": "LSEBYP",
+                "lsb": 2,
+                "msb": 2,
+                "width": 1,
+                "mask_hex": "0x00000004",
+                "access": "read-write",
+                "description": "LSE oscillator bypass This bit is set and cleared by software to bypass oscillator in debug mode. It can be written only when the external 32�kHz oscillator is disabled (LSEON = 0 and LSERDY = 0)."
+              },
+              {
+                "name": "LSEDRV",
+                "lsb": 3,
+                "msb": 4,
+                "width": 2,
+                "mask_hex": "0x00000018",
+                "access": "read-write",
+                "description": "LSE oscillator drive capability This bitfield is set by software to modulate the drive capability of the LSE oscillator. It can be written only when the external 32 kHz oscillator is disabled (LSEON = 0 and LSERDY = 0). "
+              },
+              {
+                "name": "LSECSSON",
+                "lsb": 5,
+                "msb": 5,
+                "width": 1,
+                "mask_hex": "0x00000020",
+                "access": "read-write",
+                "description": "CSS on LSE enable This bit is set by software to enable the CSS on LSE. It must be enabled after the LSE oscillator is enabled (LSEON bit enabled) and ready (LSERDY flag set by hardware), and after the RTCSEL bit is sele"
+              },
+              {
+                "name": "LSECSSD",
+                "lsb": 6,
+                "msb": 6,
+                "width": 1,
+                "mask_hex": "0x00000040",
+                "access": "read-only",
+                "description": "CSS on LSE failure detection This bit is set by hardware to indicate when a failure is detected by the CCS on the external 32�kHz oscillator (LSE)."
+              },
+              {
+                "name": "LSESYSEN",
+                "lsb": 7,
+                "msb": 7,
+                "width": 1,
+                "mask_hex": "0x00000080",
+                "access": "read-write",
+                "description": "LSE system clock (LSESYS) enable This bit is set by software to enable always the LSE system clock generated by RCC, which can be used by any peripheral when its source clock is the LSE, or at system level if one of LSCO"
+              },
+              {
+                "name": "RTCSEL",
+                "lsb": 8,
+                "msb": 9,
+                "width": 2,
+                "mask_hex": "0x00000300",
+                "access": "read-write",
+                "description": "RTC and TAMP clock source selection This bit is set by software to select the clock source for the RTC and TAMP. Once the RTC and TAMP clock source has been selected, it cannot be changed anymore unless the�backup domain"
+              },
+              {
+                "name": "LSESYSRDY",
+                "lsb": 11,
+                "msb": 11,
+                "width": 1,
+                "mask_hex": "0x00000800",
+                "access": "read-only",
+                "description": "LSE system clock (LSESYS) ready This bit is set and cleared by hardware to indicate when the LSE system clock is stable.When LSESYSEN is set, this LSESYSRDY flag is set after two LSE clock cycles. The LSE clock must be a"
+              },
+              {
+                "name": "LSEGFON",
+                "lsb": 12,
+                "msb": 12,
+                "width": 1,
+                "mask_hex": "0x00001000",
+                "access": "read-write",
+                "description": "LSE clock glitch filter enable This bit is set and cleared by hardware to enable the LSE glitch filter. It can be written only when the LSE is disabled (LSEON = 0 and LSERDY = 0)."
+              },
+              {
+                "name": "RTCEN",
+                "lsb": 15,
+                "msb": 15,
+                "width": 1,
+                "mask_hex": "0x00008000",
+                "access": "read-write",
+                "description": "RTC and TAMP clock enable This bit is set and cleared by software."
+              },
+              {
+                "name": "BDRST",
+                "lsb": 16,
+                "msb": 16,
+                "width": 1,
+                "mask_hex": "0x00010000",
+                "access": "read-write",
+                "description": "Backup domain software reset This bit is set and cleared by software."
+              },
+              {
+                "name": "LSCOEN",
+                "lsb": 24,
+                "msb": 24,
+                "width": 1,
+                "mask_hex": "0x01000000",
+                "access": "read-write",
+                "description": "Low-speed clock output (LSCO) enable This bit is set and cleared by software."
+              },
+              {
+                "name": "LSCOSEL",
+                "lsb": 25,
+                "msb": 25,
+                "width": 1,
+                "mask_hex": "0x02000000",
+                "access": "read-write",
+                "description": "Low-speed clock output selection This bit is set and cleared by software."
+              },
+              {
+                "name": "LSION",
+                "lsb": 26,
+                "msb": 26,
+                "width": 1,
+                "mask_hex": "0x04000000",
+                "access": "read-write",
+                "description": "LSI oscillator enable This bit is set and cleared by software. The LSI oscillator is disabled 60��s maximum after the LSION bit is cleared."
+              },
+              {
+                "name": "LSIRDY",
+                "lsb": 27,
+                "msb": 27,
+                "width": 1,
+                "mask_hex": "0x08000000",
+                "access": "read-write",
+                "description": "LSI oscillator ready This bit is set and cleared by hardware to indicate when the LSI oscillator is stable. After�LSION is cleared, LSIRDY goes low after three internal low-speed oscillator clock cycles. This bit is set "
+              },
+              {
+                "name": "LSIPREDIV",
+                "lsb": 28,
+                "msb": 28,
+                "width": 1,
+                "mask_hex": "0x10000000",
+                "access": "read-write",
+                "description": "Low-speed clock divider configuration This bit is set and cleared by software to enable the LSI division. It can be written only when the LSI is disabled (LSION = 0 and LSIRDY = 0). If the LSI was previously enabled, it "
+              }
+            ]
+          },
+          "bitfield_found": true,
+          "bitfield": {
+            "name": "LSEDRV",
+            "lsb": 3,
+            "msb": 4,
+            "width": 2,
+            "mask_hex": "0x00000018",
+            "access": "read-write",
+            "description": "LSE oscillator drive capability This bitfield is set by software to modulate the drive capability of the LSE oscillator. It can be written only when the external 32 kHz oscillator is disabled (LSEON = 0 and LSERDY = 0). "
+          }
+        },
+        "snap_check": {
+          "noul": 0.520885705947876,
+          "elapsed_s": 0.91
+        },
+        "fully_grounded": true,
+        "partially_grounded": true
+      },
+      "matched_cases": {
+        "u5_epod_prescaler": {
+          "mechanism_hit": false,
+          "grounded_hit": false,
+          "strict_hit": false,
+          "file_match": true,
+          "errata_section_hits": [],
+          "keyword_hits": []
+        }
+      }
+    },
+    {
+      "finding": {
+        "id": "U5-06",
+        "severity": "medium",
+        "title": "MSI PLL mode enabled without handling spurious MSI PLL unlock",
+        "doc_code": "ES0499",
+        "doc_section": "2.2.27",
+        "doc_page": 16,
+        "doc_quote": "In the interrupt handler, disable MSI PLL mode and enable it again.",
+        "fw_file": "drivers/clock_control/clock_stm32_ll_u5.c",
+        "fw_line": 848,
+        "fw_quote": "LL_RCC_MSI_EnablePLLMode();",
+        "peripheral": "RCC/EXTI",
+        "register": "RCC_CR / EXTI_RTSR1",
+        "bitfield": "MSIPLLEN / line 23 or 24",
+        "cross_file_deps": [
+          "drivers/clock_control/clock_stm32_ll_u5.c:845-848 enables MSIPLLEN",
+          "No EXTI handler for MSI_PLL_UNLOCK is registered in the U5 clock driver"
+        ],
+        "root_cause": "A spurious PLL unlock degrades MSI accuracy permanently unless the handler toggles PLL mode; the stack enables the mode but provides no servicing path.",
+        "fix_patch": "```c\nvoid msi_pll_unlock_isr(void)\n{\n    LL_RCC_MSI_DisablePLLMode();\n    LL_RCC_MSI_EnablePLLMode();\n}\n/* connect EXTI line 23/24 to msi_pll_unlock_isr and clear its pending bit */\n```",
+        "confidence": "medium"
+      },
+      "verification": {
+        "pdf_check": {
+          "status": "verified",
+          "cited_page": 16,
+          "matched_page": 16,
+          "exact_on_cited": true
+        },
+        "fw_check": {
+          "status": "verified",
+          "verified": true,
+          "matched_path": "drivers/clock_control/clock_stm32_ll_u5.c",
+          "claimed_line": 848,
+          "matched_line": 849
+        },
+        "svd_check": {
+          "found": true,
+          "peripheral": "RCC",
+          "base_address_hex": "0x46020C00",
+          "register": "RCC_CR",
+          "absolute_address_hex": "0x46020C00",
+          "offset_hex": "0x0000",
+          "reset_value_hex": "0x00000035",
+          "access": "read-write",
+          "register_schema": {
+            "name": "RCC_CR",
+            "offset_hex": "0x0000",
+            "size": 32,
+            "reset_value_hex": "0x00000035",
+            "access": "read-write",
+            "fields": [
+              {
+                "name": "MSISON",
+                "lsb": 0,
+                "msb": 0,
+                "width": 1,
+                "mask_hex": "0x00000001",
+                "access": "read-write",
+                "description": "MSIS clock enable This bit is set and cleared by software. It is cleared by hardware to stop the MSIS oscillator when entering Stop, Standby or Shutdown mode. This bit is set by hardware to force the�MSIS oscillator on w"
+              },
+              {
+                "name": "MSIKERON",
+                "lsb": 1,
+                "msb": 1,
+                "width": 1,
+                "mask_hex": "0x00000002",
+                "access": "read-write",
+                "description": "MSI enable for some peripheral kernels This bit is set and cleared by software to force MSI ON even in Stop modes. Keeping the MSI on in Stop mode allows the communication speed not to be reduced by the MSI startup time."
+              },
+              {
+                "name": "MSISRDY",
+                "lsb": 2,
+                "msb": 2,
+                "width": 1,
+                "mask_hex": "0x00000004",
+                "access": "read-only",
+                "description": "MSIS clock ready flag This bit is set by hardware to indicate that the MSIS oscillator is stable. It is set only when MSIS is enabled by software (by setting MSISON). Note: Once the MSISON bit is cleared, MSISRDY goes lo"
+              },
+              {
+                "name": "MSIPLLEN",
+                "lsb": 3,
+                "msb": 3,
+                "width": 1,
+                "mask_hex": "0x00000008",
+                "access": "read-write",
+                "description": "MSI clock PLL-mode enable This bit is set and cleared by software to enable/disable the PLL part of the MSI clock source. MSIPLLEN must be enabled after LSE is enabled (LSEON enabled) and ready (LSERDY set by hardware). "
+              },
+              {
+                "name": "MSIKON",
+                "lsb": 4,
+                "msb": 4,
+                "width": 1,
+                "mask_hex": "0x00000010",
+                "access": "read-write",
+                "description": "MSIK clock enable This bit is set and cleared by software. It is cleared by hardware to stop the MSIK when entering Stop, Standby, or Shutdown mode. This bit is set by hardware to force the MSIK oscillator ON when exitin"
+              },
+              {
+                "name": "MSIKRDY",
+                "lsb": 5,
+                "msb": 5,
+                "width": 1,
+                "mask_hex": "0x00000020",
+                "access": "read-only",
+                "description": "MSIK clock ready flag This bit is set by hardware to indicate that the MSIK is stable. It is set only when MSI kernel oscillator is enabled by software by setting MSIKON. Note: Once MSIKON bit is cleared, MSIKRDY goes lo"
+              },
+              {
+                "name": "MSIPLLSEL",
+                "lsb": 6,
+                "msb": 6,
+                "width": 1,
+                "mask_hex": "0x00000040",
+                "access": "read-write",
+                "description": "MSI clock with PLL mode selection This bit is set and cleared by software to select which MSI output clock uses the PLL mode. It�can be written only when the MSI PLL mode is disabled (MSIPLLEN = 0). Note: If the MSI kern"
+              },
+              {
+                "name": "MSIPLLFAST",
+                "lsb": 7,
+                "msb": 7,
+                "width": 1,
+                "mask_hex": "0x00000080",
+                "access": "read-write",
+                "description": "MSI PLL mode fast startup This bit is set and reset by software to enable/disable the fast PLL mode start-up of the MSI clock source. This bit is used only if PLL mode is selected (MSIPLLEN = 1). The fast start-up featur"
+              },
+              {
+                "name": "HSION",
+                "lsb": 8,
+                "msb": 8,
+                "width": 1,
+                "mask_hex": "0x00000100",
+                "access": "read-write",
+                "description": "HSI16 clock enable This bit is set and cleared by software. It is cleared by hardware to stop the HSI16 oscillator when entering Stop, Standby, or Shutdown mode. This bit is set by hardware to force the�HSI16 oscillator "
+              },
+              {
+                "name": "HSIKERON",
+                "lsb": 9,
+                "msb": 9,
+                "width": 1,
+                "mask_hex": "0x00000200",
+                "access": "read-write",
+                "description": "HSI16 enable for some peripheral kernels This bit is set and cleared by software to force HSI16 ON even in Stop modes. Keeping HSI16 on in Stop mode allows the communication speed not to be reduced by the HSI16 startup t"
+              },
+              {
+                "name": "HSIRDY",
+                "lsb": 10,
+                "msb": 10,
+                "width": 1,
+                "mask_hex": "0x00000400",
+                "access": "read-only",
+                "description": "HSI16 clock ready flag This bit is set by hardware to indicate that HSI16 oscillator is stable. It is set only when HSI16 is enabled by software (by setting HSION). Note: Once the HSION bit is cleared, HSIRDY goes low af"
+              },
+              {
+                "name": "HSI48ON",
+                "lsb": 12,
+                "msb": 12,
+                "width": 1,
+                "mask_hex": "0x00001000",
+                "access": "read-write",
+                "description": "HSI48 clock enable This bit is set and cleared by software. It is cleared by hardware to stop the HSI48 when entering in Stop, Standby, or Shutdown modes."
+              },
+              {
+                "name": "HSI48RDY",
+                "lsb": 13,
+                "msb": 13,
+                "width": 1,
+                "mask_hex": "0x00002000",
+                "access": "read-only",
+                "description": "HSI48 clock ready flag This bit is set by hardware to indicate that HSI48 oscillator is stable. Itis set only when HSI48 is enabled by software (by setting HSI48ON)."
+              },
+              {
+                "name": "SHSION",
+                "lsb": 14,
+                "msb": 14,
+                "width": 1,
+                "mask_hex": "0x00004000",
+                "access": "read-write",
+                "description": "SHSI clock enable This bit is set and cleared by software. It is cleared by hardware to stop the SHSI when entering in Stop, Standby, or Shutdown modes."
+              },
+              {
+                "name": "SHSIRDY",
+                "lsb": 15,
+                "msb": 15,
+                "width": 1,
+                "mask_hex": "0x00008000",
+                "access": "read-only",
+                "description": "SHSI clock ready flag This bit is set by hardware to indicate that the SHSI oscillator is stable. It is set only when SHSI is enabled by software (by setting SHSION). Note: Once the SHSION bit is cleared, SHSIRDY goes lo"
+              },
+              {
+                "name": "HSEON",
+                "lsb": 16,
+                "msb": 16,
+                "width": 1,
+                "mask_hex": "0x00010000",
+                "access": "read-write",
+                "description": "HSE clock enable This bit is set and cleared by software. It is cleared by hardware to stop the HSE oscillator when entering Stop, Standby, or Shutdown mode. This bit cannot be reset if the HSE oscillator is used directl"
+              },
+              {
+                "name": "HSERDY",
+                "lsb": 17,
+                "msb": 17,
+                "width": 1,
+                "mask_hex": "0x00020000",
+                "access": "read-only",
+                "description": "HSE clock ready flag This bit is set by hardware to indicate that the HSE oscillator is stable. Note: Once the HSEON bit is cleared, HSERDY goes low after six HSE clock cycles."
+              },
+              {
+                "name": "HSEBYP",
+                "lsb": 18,
+                "msb": 18,
+                "width": 1,
+                "mask_hex": "0x00040000",
+                "access": "read-write",
+                "description": "HSE crystal oscillator bypass This bit is set and cleared by software to bypass the oscillator with an external clock. The�external clock must be enabled with the HSEON bit set, to be used by the device. This�bit can be "
+              },
+              {
+                "name": "CSSON",
+                "lsb": 19,
+                "msb": 19,
+                "width": 1,
+                "mask_hex": "0x00080000",
+                "access": "read-write",
+                "description": "Clock security system enable This bit is set by software to enable the clock security system. When CSSON is set, the clock detector is enabled by hardware when the HSE oscillator is ready, and disabled by hardware if a H"
+              },
+              {
+                "name": "HSEEXT",
+                "lsb": 20,
+                "msb": 20,
+                "width": 1,
+                "mask_hex": "0x00100000",
+                "access": "read-write",
+                "description": "HSE external clock bypass mode This bit is set and reset by software to select the external clock mode in bypass mode. External clock mode must be configured with HSEON bit to be used by the device. This bit can be writt"
+              },
+              {
+                "name": "PLL1ON",
+                "lsb": 24,
+                "msb": 24,
+                "width": 1,
+                "mask_hex": "0x01000000",
+                "access": "read-write",
+                "description": "PLL1 enable This bit is set and cleared by software to enable the main PLL. It is cleared by hardware when entering Stop, Standby, or Shutdown mode. This bit cannot be reset if the PLL1 clock is used as the system clock."
+              },
+              {
+                "name": "PLL1RDY",
+                "lsb": 25,
+                "msb": 25,
+                "width": 1,
+                "mask_hex": "0x02000000",
+                "access": "read-only",
+                "description": "PLL1 clock ready flag This bit is set by hardware to indicate that the PLL1 is locked."
+              },
+              {
+                "name": "PLL2ON",
+                "lsb": 26,
+                "msb": 26,
+                "width": 1,
+                "mask_hex": "0x04000000",
+                "access": "read-write",
+                "description": "PLL2 enable This bit is set and cleared by software to enable PLL2. It is cleared by hardware when entering Stop, Standby, or Shutdown mode."
+              },
+              {
+                "name": "PLL2RDY",
+                "lsb": 27,
+                "msb": 27,
+                "width": 1,
+                "mask_hex": "0x08000000",
+                "access": "read-only",
+                "description": "PLL2 clock ready flag This bit is set by hardware to indicate that the PLL2 is locked."
+              },
+              {
+                "name": "PLL3ON",
+                "lsb": 28,
+                "msb": 28,
+                "width": 1,
+                "mask_hex": "0x10000000",
+                "access": "read-write",
+                "description": "PLL3 enable This bit is set and cleared by software to enable PLL3. It is cleared by hardware when entering Stop, Standby, or Shutdown mode."
+              },
+              {
+                "name": "PLL3RDY",
+                "lsb": 29,
+                "msb": 29,
+                "width": 1,
+                "mask_hex": "0x20000000",
+                "access": "read-only",
+                "description": "PLL3 clock ready flag This bit is set by hardware to indicate that the PLL3 is locked."
+              }
+            ]
+          },
+          "bitfield_found": true,
+          "bitfield": {
+            "name": "MSIPLLEN",
+            "lsb": 3,
+            "msb": 3,
+            "width": 1,
+            "mask_hex": "0x00000008",
+            "access": "read-write",
+            "description": "MSI clock PLL-mode enable This bit is set and cleared by software to enable/disable the PLL part of the MSI clock source. MSIPLLEN must be enabled after LSE is enabled (LSEON enabled) and ready (LSERDY set by hardware). "
+          }
+        },
+        "snap_check": {
+          "noul": 0.9390690326690674,
+          "elapsed_s": 0.81
+        },
+        "fully_grounded": true,
+        "partially_grounded": true
+      },
+      "matched_cases": {
+        "u5_epod_prescaler": {
+          "mechanism_hit": false,
+          "grounded_hit": false,
+          "strict_hit": false,
+          "file_match": true,
+          "errata_section_hits": [],
+          "keyword_hits": [
+            "pll"
+          ]
+        }
+      }
+    },
+    {
+      "finding": {
+        "id": "U5-07",
+        "severity": "medium",
+        "title": "Stop entry does not park ADC/DAC/MDF/ADF kernel clock on HCLK",
+        "doc_code": "ES0499",
+        "doc_section": "2.2.8",
+        "doc_page": 9,
+        "doc_quote": "Before disabling the MSIK or HSI16 clocks, configure ADCDACSEL, MDF1SEL, and ADF1SEL to HCLK.",
+        "fw_file": "soc/st/stm32/stm32u5x/power.c",
+        "fw_line": 48,
+        "fw_quote": "LL_PWR_SetPowerMode(LL_PWR_STOP0_MODE);",
+        "peripheral": "RCC",
+        "register": "RCC_CCIPR3",
+        "bitfield": "ADCDACSEL[2:0], MDF1SEL[2:0], ADF1SEL[2:0]",
+        "cross_file_deps": [
+          "dts/arm/st/u5/stm32u5.dtsi:765-767 adc12_common selects HCLK for ADCDAC",
+          "No MDF1SEL/ADF1SEL reconfiguration before Stop in power.c"
+        ],
+        "root_cause": "MDF1/ADF1/ADC4 request their kernel clock after reset; if MSIK or HSI16 is selected, it cannot be stopped in Stop 0/1/2, causing overconsumption.",
+        "fix_patch": "```c\nuint32_t ccipr3 = RCC->CCIPR3;\nRCC->CCIPR3 &= ~(RCC_CCIPR3_ADCDACSEL | RCC_CCIPR3_MDF1SEL | RCC_CCIPR3_ADF1SEL);\n/* enter Stop */\nRCC->CCIPR3 = ccipr3;\n```",
+        "confidence": "medium"
+      },
+      "verification": {
+        "pdf_check": {
+          "status": "verified",
+          "cited_page": 9,
+          "matched_page": 9,
+          "exact_on_cited": true
+        },
+        "fw_check": {
+          "status": "verified",
+          "verified": true,
+          "matched_path": "soc/st/stm32/stm32u5x/power.c",
+          "claimed_line": 48,
+          "matched_line": 49
+        },
+        "svd_check": {
+          "found": true,
+          "peripheral": "RCC",
+          "base_address_hex": "0x46020C00",
+          "register": "RCC_CCIPR3",
+          "absolute_address_hex": "0x46020CE8",
+          "offset_hex": "0x00E8",
+          "reset_value_hex": "0x00000000",
+          "access": "read-write",
+          "register_schema": {
+            "name": "RCC_CCIPR3",
+            "offset_hex": "0x00E8",
+            "size": 32,
+            "reset_value_hex": "0x00000000",
+            "access": "read-write",
+            "fields": [
+              {
+                "name": "LPUART1SEL",
+                "lsb": 0,
+                "msb": 2,
+                "width": 3,
+                "mask_hex": "0x00000007",
+                "access": "read-write",
+                "description": "LPUART1 kernel clock source selection These bits are used to select the LPUART1 kernel clock source. others: reserved Note: The LPUART1 is functional in Stop 0, Stop 1, and Stop 2 modes only when the kernel clock is HSI1"
+              },
+              {
+                "name": "SPI3SEL",
+                "lsb": 3,
+                "msb": 4,
+                "width": 2,
+                "mask_hex": "0x00000018",
+                "access": "read-write",
+                "description": "SPI3 kernel clock source selection These bits are used to select the SPI3 kernel clock source. Note: The SPI3 is functional in Stop 0, Stop 1, and Stop 2 modes only when the kernel clock is HSI16 or MSIK."
+              },
+              {
+                "name": "I2C3SEL",
+                "lsb": 6,
+                "msb": 7,
+                "width": 2,
+                "mask_hex": "0x000000C0",
+                "access": "read-write",
+                "description": "I2C3 kernel clock source selection These bits are used to select the I2C3 kernel clock source. Note: The I2C3 is functional in Stop 0, Stop 1, and Stop 2 modes only when the kernel clock is HSI16 or MSIK."
+              },
+              {
+                "name": "LPTIM34SEL",
+                "lsb": 8,
+                "msb": 9,
+                "width": 2,
+                "mask_hex": "0x00000300",
+                "access": "read-write",
+                "description": "LPTIM3 and LPTIM4 kernel clock source selection These bits are used to select the LPTIM3 and LPTIM4 kernel clock source. Note: The LPTIM3 and LPTIM4 are functional in Stop 0, Stop 1, and Stop 2 modes only when the kernel"
+              },
+              {
+                "name": "LPTIM1SEL",
+                "lsb": 10,
+                "msb": 11,
+                "width": 2,
+                "mask_hex": "0x00000C00",
+                "access": "read-write",
+                "description": "LPTIM1 kernel clock source selection These bits are used to select the LPTIM1 kernel clock source. Note: The LPTIM1 is functional in Stop 0, Stop 1, and Stop 2 modes only when the kernel clock is LSI, LSE, HSI16 with HSI"
+              },
+              {
+                "name": "ADCDACSEL",
+                "lsb": 12,
+                "msb": 14,
+                "width": 3,
+                "mask_hex": "0x00007000",
+                "access": "read-write",
+                "description": "ADC1, ADC2, ADC4 and DAC1 kernel clock source selection These bits are used to select the ADC1, ADC2, ADC4, and DAC1 kernel clock source. others: reserved Note: The ADC1, ADC2, ADC4, and DAC1 are functional in Stop 0, St"
+              },
+              {
+                "name": "DAC1SEL",
+                "lsb": 15,
+                "msb": 15,
+                "width": 1,
+                "mask_hex": "0x00008000",
+                "access": "read-write",
+                "description": "DAC1 sample-and-hold clock source selection This bit is used to select the DAC1 sample-and-hold clock source."
+              },
+              {
+                "name": "ADF1SEL",
+                "lsb": 16,
+                "msb": 18,
+                "width": 3,
+                "mask_hex": "0x00070000",
+                "access": "read-write",
+                "description": "ADF1 kernel clock source selection These bits are used to select the ADF1 kernel clock source. others: reserved Note: The ADF1 is functional in Stop 0, Stop 1, and Stop 2 modes only when the kernel clock is AUDIOCLK or M"
+              }
+            ]
+          },
+          "bitfield_found": true,
+          "bitfield": {
+            "name": "ADCDACSEL",
+            "lsb": 12,
+            "msb": 14,
+            "width": 3,
+            "mask_hex": "0x00007000",
+            "access": "read-write",
+            "description": "ADC1, ADC2, ADC4 and DAC1 kernel clock source selection These bits are used to select the ADC1, ADC2, ADC4, and DAC1 kernel clock source. others: reserved Note: The ADC1, ADC2, ADC4, and DAC1 are functional in Stop 0, St"
+          }
+        },
+        "snap_check": {
+          "noul": 0.9936922788619995,
+          "elapsed_s": 1.06
+        },
+        "fully_grounded": true,
+        "partially_grounded": true
+      },
+      "matched_cases": {
+        "u5_stop2_errata": {
+          "mechanism_hit": false,
+          "grounded_hit": false,
+          "strict_hit": false,
+          "file_match": true,
+          "errata_section_hits": [],
+          "keyword_hits": []
+        }
+      }
+    },
+    {
+      "finding": {
+        "id": "U5-08",
+        "severity": "high",
+        "title": "GPDMA abort resets channel without waiting for SUSPF",
+        "doc_code": "RM0456",
+        "doc_section": "17.4.4",
+        "doc_page": 696,
+        "doc_quote": "The software polls suspended flag GPDMA_CxSR.SUSPF until SUSPF = 1",
+        "fw_file": "drivers/dma/dma_stm32u5.c",
+        "fw_line": 288,
+        "fw_quote": "LL_DMA_ResetChannel(STM32_DMA_GET_CHANNEL(dma, id));",
+        "peripheral": "GPDMA",
+        "register": "GPDMA_CxCR / GPDMA_CxSR",
+        "bitfield": "RESET / SUSPF, IDLEF",
+        "cross_file_deps": [
+          "drivers/dma/dma_stm32u5.c:285 issues the suspend request",
+          "stm32cube/stm32u5xx/drivers/include/stm32u5xx_ll_dma.h:1518-1522 implements the reset"
+        ],
+        "root_cause": "RESET is only effective when the channel is suspended or idle; writing it immediately after SUSP can race the suspension and leave the channel/FIFO state undefined.",
+        "fix_patch": "```c\nLL_DMA_SuspendChannel(ch);\nwhile (!LL_DMA_IsActiveFlag_SUSP(ch) && !LL_DMA_IsActiveFlag_IDLE(ch)) {\n    /* bounded wait */\n}\nLL_DMA_ResetChannel(ch);\n```",
+        "confidence": "high"
+      },
+      "verification": {
+        "pdf_check": {
+          "status": "verified",
+          "cited_page": 696,
+          "matched_page": 696,
+          "exact_on_cited": true
+        },
+        "fw_check": {
+          "status": "verified",
+          "verified": true,
+          "matched_path": "drivers/dma/dma_stm32u5.c",
+          "claimed_line": 288,
+          "matched_line": 289
+        },
+        "svd_check": {
+          "found": true,
+          "peripheral": "GPDMA1",
+          "base_address_hex": "0x40020000",
+          "register": "GPDMA_C0CR",
+          "absolute_address_hex": "0x40020064",
+          "offset_hex": "0x0064",
+          "reset_value_hex": "0x00000000",
+          "access": "read-write",
+          "register_schema": {
+            "name": "GPDMA_C0CR",
+            "offset_hex": "0x0064",
+            "size": 32,
+            "reset_value_hex": "0x00000000",
+            "access": "read-write",
+            "fields": [
+              {
+                "name": "EN",
+                "lsb": 0,
+                "msb": 0,
+                "width": 1,
+                "mask_hex": "0x00000001",
+                "access": "read-write",
+                "description": "enable Writing 1 into the field RESET (bit 1) causes the hardware to de-assert this bit, whatever is written into this bit 0. Else: this bit is de-asserted by hardware when there is a transfer error (master bus error or "
+              },
+              {
+                "name": "RESET",
+                "lsb": 1,
+                "msb": 1,
+                "width": 1,
+                "mask_hex": "0x00000002",
+                "access": "write-only",
+                "description": "reset This bit is write only. Writing 0 has no impact. Writing 1 implies the reset of the following: the FIFO, the channel internal state, SUSP and EN bits (whatever is written receptively in bit 2 and bit 0). The reset "
+              },
+              {
+                "name": "SUSP",
+                "lsb": 2,
+                "msb": 2,
+                "width": 1,
+                "mask_hex": "0x00000004",
+                "access": "read-write",
+                "description": "suspend Writing 1 into the field RESET (bit 1) causes the hardware to de-assert this bit, whatever is written into this bit 2. Else: Software must write 1 in order to suspend an active channel i.e. a channel with an on-g"
+              },
+              {
+                "name": "TCIE",
+                "lsb": 8,
+                "msb": 8,
+                "width": 1,
+                "mask_hex": "0x00000100",
+                "access": "read-write",
+                "description": "transfer complete interrupt enable"
+              },
+              {
+                "name": "HTIE",
+                "lsb": 9,
+                "msb": 9,
+                "width": 1,
+                "mask_hex": "0x00000200",
+                "access": "read-write",
+                "description": "half transfer complete interrupt enable"
+              },
+              {
+                "name": "DTEIE",
+                "lsb": 10,
+                "msb": 10,
+                "width": 1,
+                "mask_hex": "0x00000400",
+                "access": "read-write",
+                "description": "data transfer error interrupt enable"
+              },
+              {
+                "name": "ULEIE",
+                "lsb": 11,
+                "msb": 11,
+                "width": 1,
+                "mask_hex": "0x00000800",
+                "access": "read-write",
+                "description": "update link transfer error interrupt enable"
+              },
+              {
+                "name": "USEIE",
+                "lsb": 12,
+                "msb": 12,
+                "width": 1,
+                "mask_hex": "0x00001000",
+                "access": "read-write",
+                "description": "user setting error interrupt enable"
+              },
+              {
+                "name": "SUSPIE",
+                "lsb": 13,
+                "msb": 13,
+                "width": 1,
+                "mask_hex": "0x00002000",
+                "access": "read-write",
+                "description": "completed suspension interrupt enable"
+              },
+              {
+                "name": "TOIE",
+                "lsb": 14,
+                "msb": 14,
+                "width": 1,
+                "mask_hex": "0x00004000",
+                "access": "read-write",
+                "description": "trigger overrun interrupt enable"
+              },
+              {
+                "name": "LSM",
+                "lsb": 16,
+                "msb": 16,
+                "width": 1,
+                "mask_hex": "0x00010000",
+                "access": "read-write",
+                "description": "Link step mode First the (possible 1D/repeated) block transfer is executed as defined by the current internal register file until GPDMA_CxBR1.BNDT[15:0] = 0 and GPDMA_CxBR1.BRC[10:0] = 0 if present. Secondly the next lin"
+              },
+              {
+                "name": "LAP",
+                "lsb": 17,
+                "msb": 17,
+                "width": 1,
+                "mask_hex": "0x00020000",
+                "access": "read-write",
+                "description": "linked-list allocated port This bit is used to allocate the master port for the update of the GPDMA linked-list registers from the memory. Note: This bit must be written when EN=0. This bit is read-only when EN=1."
+              },
+              {
+                "name": "PRIO",
+                "lsb": 22,
+                "msb": 23,
+                "width": 2,
+                "mask_hex": "0x00C00000",
+                "access": "read-write",
+                "description": "priority level of the channel x GPDMA transfer versus others Note: This bit must be written when EN = 0. This bit is read-only when EN = 1."
+              }
+            ]
+          },
+          "bitfield_found": true,
+          "bitfield": {
+            "name": "RESET",
+            "lsb": 1,
+            "msb": 1,
+            "width": 1,
+            "mask_hex": "0x00000002",
+            "access": "write-only",
+            "description": "reset This bit is write only. Writing 0 has no impact. Writing 1 implies the reset of the following: the FIFO, the channel internal state, SUSP and EN bits (whatever is written receptively in bit 2 and bit 0). The reset "
+          }
+        },
+        "snap_check": {
+          "noul": 0.25825053453445435,
+          "elapsed_s": 1.12
+        },
+        "fully_grounded": true,
+        "partially_grounded": true
+      },
+      "matched_cases": {}
+    },
+    {
+      "finding": {
+        "id": "U5-09",
+        "severity": "high",
+        "title": "LL_DMA_DisableChannel writes SUSP and RESET simultaneously",
+        "doc_code": "RM0456",
+        "doc_section": "17.4.4",
+        "doc_page": 696,
+        "doc_quote": "The software polls suspended flag GPDMA_CxSR.SUSPF until SUSPF = 1",
+        "fw_file": "stm32cube/stm32u5xx/drivers/include/stm32u5xx_ll_dma.h",
+        "fw_line": 1460,
+        "fw_quote": "(DMA_CCR_SUSP | DMA_CCR_RESET));",
+        "peripheral": "GPDMA",
+        "register": "GPDMA_CxCR",
+        "bitfield": "SUSP, RESET",
+        "cross_file_deps": [
+          "stm32cube/stm32u5xx/drivers/include/stm32u5xx_ll_dma.h:1456-1461",
+          "drivers/dma/dma_stm32u5.c:282-295"
+        ],
+        "root_cause": "The reset request can be sampled before the channel has reached the suspended state, violating the documented suspend-then-reset sequence.",
+        "fix_patch": "```c\nSET_BIT(ccr, DMA_CCR_SUSP);\nwhile (!READ_BIT(csr, DMA_CSR_SUSPF) && !READ_BIT(csr, DMA_CSR_IDLEF)) { }\nSET_BIT(ccr, DMA_CCR_RESET);\n```",
+        "confidence": "high"
+      },
+      "verification": {
+        "pdf_check": {
+          "status": "verified",
+          "cited_page": 696,
+          "matched_page": 696,
+          "exact_on_cited": true
+        },
+        "fw_check": {
+          "status": "verified",
+          "verified": true,
+          "matched_path": "stm32cube/stm32u5xx/drivers/include/stm32u5xx_ll_dma.h",
+          "claimed_line": 1460,
+          "matched_line": 1461
+        },
+        "svd_check": {
+          "found": true,
+          "peripheral": "GPDMA1",
+          "base_address_hex": "0x40020000",
+          "register": "GPDMA_C0CR",
+          "absolute_address_hex": "0x40020064",
+          "offset_hex": "0x0064",
+          "reset_value_hex": "0x00000000",
+          "access": "read-write",
+          "register_schema": {
+            "name": "GPDMA_C0CR",
+            "offset_hex": "0x0064",
+            "size": 32,
+            "reset_value_hex": "0x00000000",
+            "access": "read-write",
+            "fields": [
+              {
+                "name": "EN",
+                "lsb": 0,
+                "msb": 0,
+                "width": 1,
+                "mask_hex": "0x00000001",
+                "access": "read-write",
+                "description": "enable Writing 1 into the field RESET (bit 1) causes the hardware to de-assert this bit, whatever is written into this bit 0. Else: this bit is de-asserted by hardware when there is a transfer error (master bus error or "
+              },
+              {
+                "name": "RESET",
+                "lsb": 1,
+                "msb": 1,
+                "width": 1,
+                "mask_hex": "0x00000002",
+                "access": "write-only",
+                "description": "reset This bit is write only. Writing 0 has no impact. Writing 1 implies the reset of the following: the FIFO, the channel internal state, SUSP and EN bits (whatever is written receptively in bit 2 and bit 0). The reset "
+              },
+              {
+                "name": "SUSP",
+                "lsb": 2,
+                "msb": 2,
+                "width": 1,
+                "mask_hex": "0x00000004",
+                "access": "read-write",
+                "description": "suspend Writing 1 into the field RESET (bit 1) causes the hardware to de-assert this bit, whatever is written into this bit 2. Else: Software must write 1 in order to suspend an active channel i.e. a channel with an on-g"
+              },
+              {
+                "name": "TCIE",
+                "lsb": 8,
+                "msb": 8,
+                "width": 1,
+                "mask_hex": "0x00000100",
+                "access": "read-write",
+                "description": "transfer complete interrupt enable"
+              },
+              {
+                "name": "HTIE",
+                "lsb": 9,
+                "msb": 9,
+                "width": 1,
+                "mask_hex": "0x00000200",
+                "access": "read-write",
+                "description": "half transfer complete interrupt enable"
+              },
+              {
+                "name": "DTEIE",
+                "lsb": 10,
+                "msb": 10,
+                "width": 1,
+                "mask_hex": "0x00000400",
+                "access": "read-write",
+                "description": "data transfer error interrupt enable"
+              },
+              {
+                "name": "ULEIE",
+                "lsb": 11,
+                "msb": 11,
+                "width": 1,
+                "mask_hex": "0x00000800",
+                "access": "read-write",
+                "description": "update link transfer error interrupt enable"
+              },
+              {
+                "name": "USEIE",
+                "lsb": 12,
+                "msb": 12,
+                "width": 1,
+                "mask_hex": "0x00001000",
+                "access": "read-write",
+                "description": "user setting error interrupt enable"
+              },
+              {
+                "name": "SUSPIE",
+                "lsb": 13,
+                "msb": 13,
+                "width": 1,
+                "mask_hex": "0x00002000",
+                "access": "read-write",
+                "description": "completed suspension interrupt enable"
+              },
+              {
+                "name": "TOIE",
+                "lsb": 14,
+                "msb": 14,
+                "width": 1,
+                "mask_hex": "0x00004000",
+                "access": "read-write",
+                "description": "trigger overrun interrupt enable"
+              },
+              {
+                "name": "LSM",
+                "lsb": 16,
+                "msb": 16,
+                "width": 1,
+                "mask_hex": "0x00010000",
+                "access": "read-write",
+                "description": "Link step mode First the (possible 1D/repeated) block transfer is executed as defined by the current internal register file until GPDMA_CxBR1.BNDT[15:0] = 0 and GPDMA_CxBR1.BRC[10:0] = 0 if present. Secondly the next lin"
+              },
+              {
+                "name": "LAP",
+                "lsb": 17,
+                "msb": 17,
+                "width": 1,
+                "mask_hex": "0x00020000",
+                "access": "read-write",
+                "description": "linked-list allocated port This bit is used to allocate the master port for the update of the GPDMA linked-list registers from the memory. Note: This bit must be written when EN=0. This bit is read-only when EN=1."
+              },
+              {
+                "name": "PRIO",
+                "lsb": 22,
+                "msb": 23,
+                "width": 2,
+                "mask_hex": "0x00C00000",
+                "access": "read-write",
+                "description": "priority level of the channel x GPDMA transfer versus others Note: This bit must be written when EN = 0. This bit is read-only when EN = 1."
+              }
+            ]
+          },
+          "bitfield_found": true,
+          "bitfield": {
+            "name": "SUSP",
+            "lsb": 2,
+            "msb": 2,
+            "width": 1,
+            "mask_hex": "0x00000004",
+            "access": "read-write",
+            "description": "suspend Writing 1 into the field RESET (bit 1) causes the hardware to de-assert this bit, whatever is written into this bit 2. Else: Software must write 1 in order to suspend an active channel i.e. a channel with an on-g"
+          }
+        },
+        "snap_check": {
+          "noul": 0.496949702501297,
+          "elapsed_s": 0.92
+        },
+        "fully_grounded": true,
+        "partially_grounded": true
+      },
+      "matched_cases": {}
+    },
+    {
+      "finding": {
+        "id": "U5-10",
+        "severity": "high",
+        "title": "VREFBUF enabled without removing VDDA isolation (ASV)",
+        "doc_code": "RM0456",
+        "doc_section": "10.4.4",
+        "doc_page": 406,
+        "doc_quote": "The isolation must be removed before using the analog peripherals, by setting the ASV bit in the PWR_SVMCR register",
+        "fw_file": "drivers/regulator/regulator_stm32_vrefbuf.c",
+        "fw_line": 79,
+        "fw_quote": "LL_VREFBUF_Enable();",
+        "peripheral": "PWR/VREFBUF",
+        "register": "PWR_SVMCR / VREFBUF_CSR",
+        "bitfield": "ASV / ENVR, HIZ",
+        "cross_file_deps": [
+          "dts/arm/st/u5/stm32u5.dtsi:919-926 vrefbuf node",
+          "power control PWR node"
+        ],
+        "root_cause": "The analog supply isolation is still active when the voltage reference buffer is enabled, so the analog block is not reliably supplied.",
+        "fix_patch": "```c\nSET_BIT(PWR->SVMCR, PWR_SVMCR_ASV); /* VDDA isolation removed */\nLL_VREFBUF_Enable();\n```",
+        "confidence": "high"
+      },
+      "verification": {
+        "pdf_check": {
+          "status": "verified",
+          "cited_page": 406,
+          "matched_page": 406,
+          "exact_on_cited": true
+        },
+        "fw_check": {
+          "status": "verified",
+          "verified": true,
+          "matched_path": "drivers/regulator/regulator_stm32_vrefbuf.c",
+          "claimed_line": 79,
+          "matched_line": 80
+        },
+        "svd_check": {
+          "found": true,
+          "peripheral": "PWR",
+          "base_address_hex": "0x46020800",
+          "register": "PWR_SVMCR",
+          "absolute_address_hex": "0x46020810",
+          "offset_hex": "0x0010",
+          "reset_value_hex": "0x00000000",
+          "access": "read-write",
+          "register_schema": {
+            "name": "PWR_SVMCR",
+            "offset_hex": "0x0010",
+            "size": 32,
+            "reset_value_hex": "0x00000000",
+            "access": "read-write",
+            "fields": [
+              {
+                "name": "PVDE",
+                "lsb": 4,
+                "msb": 4,
+                "width": 1,
+                "mask_hex": "0x00000010",
+                "access": "read-write",
+                "description": "Power voltage detector enable"
+              },
+              {
+                "name": "PVDLS",
+                "lsb": 5,
+                "msb": 7,
+                "width": 3,
+                "mask_hex": "0x000000E0",
+                "access": "read-write",
+                "description": "Power voltage detector level selection These bits select the voltage threshold detected by the power voltage detector:"
+              },
+              {
+                "name": "UVMEN",
+                "lsb": 24,
+                "msb": 24,
+                "width": 1,
+                "mask_hex": "0x01000000",
+                "access": "read-write",
+                "description": "VDDUSB independent USB voltage monitor enable"
+              },
+              {
+                "name": "IO2VMEN",
+                "lsb": 25,
+                "msb": 25,
+                "width": 1,
+                "mask_hex": "0x02000000",
+                "access": "read-write",
+                "description": "VDDIO2 independent I/Os voltage monitor enable"
+              },
+              {
+                "name": "AVM1EN",
+                "lsb": 26,
+                "msb": 26,
+                "width": 1,
+                "mask_hex": "0x04000000",
+                "access": "read-write",
+                "description": "VDDA independent analog supply voltage monitor 1 enable (1.6 V threshold)"
+              },
+              {
+                "name": "AVM2EN",
+                "lsb": 27,
+                "msb": 27,
+                "width": 1,
+                "mask_hex": "0x08000000",
+                "access": "read-write",
+                "description": "VDDA independent analog supply voltage monitor 2 enable (1.8 V threshold)"
+              },
+              {
+                "name": "USV",
+                "lsb": 28,
+                "msb": 28,
+                "width": 1,
+                "mask_hex": "0x10000000",
+                "access": "read-write",
+                "description": "VDDUSB independent USB supply valid"
+              },
+              {
+                "name": "IO2SV",
+                "lsb": 29,
+                "msb": 29,
+                "width": 1,
+                "mask_hex": "0x20000000",
+                "access": "read-write",
+                "description": "VDDIO2 independent I/Os supply valid This bit is used to validate the VDDIO2 supply for electrical and logical isolation purpose. Setting this bit is mandatory to use PG[15:2]. If VDDIO2 is not always present in the appl"
+              },
+              {
+                "name": "ASV",
+                "lsb": 30,
+                "msb": 30,
+                "width": 1,
+                "mask_hex": "0x40000000",
+                "access": "read-write",
+                "description": "VDDA independent analog supply valid"
+              }
+            ]
+          },
+          "bitfield_found": true,
+          "bitfield": {
+            "name": "ASV",
+            "lsb": 30,
+            "msb": 30,
+            "width": 1,
+            "mask_hex": "0x40000000",
+            "access": "read-write",
+            "description": "VDDA independent analog supply valid"
+          }
+        },
+        "snap_check": {
+          "noul": 0.9723787903785706,
+          "elapsed_s": 0.92
+        },
+        "fully_grounded": true,
+        "partially_grounded": true
+      },
+      "matched_cases": {
+        "u5_vrefbuf_ready": {
+          "mechanism_hit": false,
+          "grounded_hit": false,
+          "strict_hit": false,
+          "file_match": true,
+          "errata_section_hits": [],
+          "keyword_hits": [
+            "vrefbuf"
+          ]
+        }
+      }
+    },
+    {
+      "finding": {
+        "id": "U5-11",
+        "severity": "high",
+        "title": "VREFBUF may start in Range 4 or in Stop 1/2, causing output overshoot",
+        "doc_code": "ES0499",
+        "doc_section": "2.10.1",
+        "doc_page": 26,
+        "doc_quote": "Modify the regulator voltage Range to Range 1, 2, or 3 before enabling the voltage reference buffer.",
+        "fw_file": "drivers/regulator/regulator_stm32_vrefbuf.c",
+        "fw_line": 79,
+        "fw_quote": "LL_VREFBUF_Enable();",
+        "peripheral": "VREFBUF/PWR",
+        "register": "VREFBUF_CSR / PWR_VOSR",
+        "bitfield": "ENVR, HIZ / VOS[1:0]",
+        "cross_file_deps": [
+          "drivers/clock_control/clock_stm32_ll_u5.c:460-491 sets VOS",
+          "drivers/regulator/regulator_stm32_vrefbuf.c:75-82 enables without checking"
+        ],
+        "root_cause": "The errata forbids enabling VREFBUF while VCORE is in Range 4 or while the device is in Stop 1/2; the driver does not check the current VOS or power state.",
+        "fix_patch": "```c\nif (READ_BIT(PWR->VOSR, PWR_VOSR_VOS) == 0U) {\n    return -EBUSY; /* ES0499 2.10.1: Range 4 forbidden */\n}\nLL_VREFBUF_Enable();\n```",
+        "confidence": "high"
+      },
+      "verification": {
+        "pdf_check": {
+          "status": "verified",
+          "cited_page": 26,
+          "matched_page": 26,
+          "exact_on_cited": true
+        },
+        "fw_check": {
+          "status": "verified",
+          "verified": true,
+          "matched_path": "drivers/regulator/regulator_stm32_vrefbuf.c",
+          "claimed_line": 79,
+          "matched_line": 80
+        },
+        "svd_check": {
+          "found": true,
+          "peripheral": "VREFBUF",
+          "base_address_hex": "0x46007400",
+          "register": "VREFBUF_CSR",
+          "absolute_address_hex": "0x46007400",
+          "offset_hex": "0x0000",
+          "reset_value_hex": "0x00000002",
+          "access": "read-write",
+          "register_schema": {
+            "name": "VREFBUF_CSR",
+            "offset_hex": "0x0000",
+            "size": 32,
+            "reset_value_hex": "0x00000002",
+            "access": "read-write",
+            "fields": [
+              {
+                "name": "ENVR",
+                "lsb": 0,
+                "msb": 0,
+                "width": 1,
+                "mask_hex": "0x00000001",
+                "access": "read-write",
+                "description": "ENVR"
+              },
+              {
+                "name": "HIZ",
+                "lsb": 1,
+                "msb": 1,
+                "width": 1,
+                "mask_hex": "0x00000002",
+                "access": "read-write",
+                "description": "HIZ"
+              },
+              {
+                "name": "VRR",
+                "lsb": 3,
+                "msb": 3,
+                "width": 1,
+                "mask_hex": "0x00000008",
+                "access": "read-only",
+                "description": "VRR"
+              },
+              {
+                "name": "VRS",
+                "lsb": 4,
+                "msb": 6,
+                "width": 3,
+                "mask_hex": "0x00000070",
+                "access": "read-write",
+                "description": "VRS"
+              }
+            ]
+          },
+          "bitfield_found": true,
+          "bitfield": {
+            "name": "ENVR",
+            "lsb": 0,
+            "msb": 0,
+            "width": 1,
+            "mask_hex": "0x00000001",
+            "access": "read-write",
+            "description": "ENVR"
+          }
+        },
+        "snap_check": {
+          "noul": 0.9933998584747314,
+          "elapsed_s": 0.91
+        },
+        "fully_grounded": true,
+        "partially_grounded": true
+      },
+      "matched_cases": {
+        "u5_vrefbuf_ready": {
+          "mechanism_hit": false,
+          "grounded_hit": false,
+          "strict_hit": false,
+          "file_match": true,
+          "errata_section_hits": [],
+          "keyword_hits": [
+            "vrefbuf"
+          ]
+        }
+      }
+    },
+    {
+      "finding": {
+        "id": "U5-12",
+        "severity": "high",
+        "title": "Memory-mapped OSPI reads use memcpy, allowing sub-32-bit accesses",
+        "doc_code": "ES0499",
+        "doc_section": "2.6.7",
+        "doc_page": 21,
+        "doc_quote": "Perform only 32-bit memory-mapped read accesses.",
+        "fw_file": "drivers/flash/flash_stm32_ospi.c",
+        "fw_line": 1362,
+        "fw_quote": "memcpy(data, (uint8_t *)STM32_OSPI_BASE_ADDRESS + addr, size);",
+        "peripheral": "OCTOSPI",
+        "register": "OCTOSPI_CR",
+        "bitfield": "FMODE (memory-mapped mode)",
+        "cross_file_deps": [
+          "drivers/flash/flash_stm32_ospi.c:1350-1362 memory-mapped read path",
+          "CONFIG_STM32_MEMMAP"
+        ],
+        "root_cause": "memcpy can issue 8- or 16-bit AHB reads depending on alignment and length; the errata requires 32-bit reads to avoid corruption at four-byte/CSBOUND boundaries.",
+        "fix_patch": "```c\nif (((addr | size) & 3U) != 0U) {\n    return -EINVAL;\n}\nfor (size_t i = 0; i < size; i += 4U) {\n    *(uint32_t *)((uint8_t *)data + i) =\n        sys_read32(STM32_OSPI_BASE_ADDRESS + addr + i);\n}\n```",
+        "confidence": "high"
+      },
+      "verification": {
+        "pdf_check": {
+          "status": "verified",
+          "cited_page": 21,
+          "matched_page": 21,
+          "exact_on_cited": true
+        },
+        "fw_check": {
+          "status": "verified",
+          "verified": true,
+          "matched_path": "drivers/flash/flash_stm32_ospi.c",
+          "claimed_line": 1362,
+          "matched_line": 1363
+        },
+        "svd_check": {
+          "found": true,
+          "peripheral": "OCTOSPI1",
+          "base_address_hex": "0x420D1400",
+          "register": "CR",
+          "absolute_address_hex": "0x420D1400",
+          "offset_hex": "0x0000",
+          "reset_value_hex": "0x00000000",
+          "access": "read-write",
+          "register_schema": {
+            "name": "CR",
+            "offset_hex": "0x0000",
+            "size": 32,
+            "reset_value_hex": "0x00000000",
+            "access": "read-write",
+            "fields": [
+              {
+                "name": "EN",
+                "lsb": 0,
+                "msb": 0,
+                "width": 1,
+                "mask_hex": "0x00000001",
+                "access": "read-write",
+                "description": "Enable"
+              },
+              {
+                "name": "ABORT",
+                "lsb": 1,
+                "msb": 1,
+                "width": 1,
+                "mask_hex": "0x00000002",
+                "access": "read-write",
+                "description": "Abort request"
+              },
+              {
+                "name": "DMAEN",
+                "lsb": 2,
+                "msb": 2,
+                "width": 1,
+                "mask_hex": "0x00000004",
+                "access": "read-write",
+                "description": "DMA enable"
+              },
+              {
+                "name": "TCEN",
+                "lsb": 3,
+                "msb": 3,
+                "width": 1,
+                "mask_hex": "0x00000008",
+                "access": "read-write",
+                "description": "Timeout counter enable"
+              },
+              {
+                "name": "DQM",
+                "lsb": 6,
+                "msb": 6,
+                "width": 1,
+                "mask_hex": "0x00000040",
+                "access": "read-write",
+                "description": "Dual-quad mode"
+              },
+              {
+                "name": "FSEL",
+                "lsb": 7,
+                "msb": 7,
+                "width": 1,
+                "mask_hex": "0x00000080",
+                "access": "read-write",
+                "description": "FLASH memory selection"
+              },
+              {
+                "name": "FTHRES",
+                "lsb": 8,
+                "msb": 12,
+                "width": 5,
+                "mask_hex": "0x00001F00",
+                "access": "read-write",
+                "description": "IFO threshold level"
+              },
+              {
+                "name": "TEIE",
+                "lsb": 16,
+                "msb": 16,
+                "width": 1,
+                "mask_hex": "0x00010000",
+                "access": "read-write",
+                "description": "Transfer error interrupt enable"
+              },
+              {
+                "name": "TCIE",
+                "lsb": 17,
+                "msb": 17,
+                "width": 1,
+                "mask_hex": "0x00020000",
+                "access": "read-write",
+                "description": "Transfer complete interrupt enable"
+              },
+              {
+                "name": "FTIE",
+                "lsb": 18,
+                "msb": 18,
+                "width": 1,
+                "mask_hex": "0x00040000",
+                "access": "read-write",
+                "description": "FIFO threshold interrupt enable"
+              },
+              {
+                "name": "SMIE",
+                "lsb": 19,
+                "msb": 19,
+                "width": 1,
+                "mask_hex": "0x00080000",
+                "access": "read-write",
+                "description": "Status match interrupt enable"
+              },
+              {
+                "name": "TOIE",
+                "lsb": 20,
+                "msb": 20,
+                "width": 1,
+                "mask_hex": "0x00100000",
+                "access": "read-write",
+                "description": "TimeOut interrupt enable"
+              },
+              {
+                "name": "APMS",
+                "lsb": 22,
+                "msb": 22,
+                "width": 1,
+                "mask_hex": "0x00400000",
+                "access": "read-write",
+                "description": "Automatic poll mode stop"
+              },
+              {
+                "name": "PMM",
+                "lsb": 23,
+                "msb": 23,
+                "width": 1,
+                "mask_hex": "0x00800000",
+                "access": "read-write",
+                "description": "Polling match mode"
+              },
+              {
+                "name": "FMODE",
+                "lsb": 28,
+                "msb": 29,
+                "width": 2,
+                "mask_hex": "0x30000000",
+                "access": "read-write",
+                "description": "Functional mode"
+              }
+            ]
+          },
+          "bitfield_found": true,
+          "bitfield": {
+            "name": "FMODE",
+            "lsb": 28,
+            "msb": 29,
+            "width": 2,
+            "mask_hex": "0x30000000",
+            "access": "read-write",
+            "description": "Functional mode"
+          }
+        },
+        "snap_check": {
+          "noul": 0.7412956357002258,
+          "elapsed_s": 0.97
+        },
+        "fully_grounded": true,
+        "partially_grounded": true
+      },
+      "matched_cases": {
+        "u5_ospi_memmap_errata": {
+          "mechanism_hit": false,
+          "grounded_hit": false,
+          "strict_hit": false,
+          "file_match": true,
+          "errata_section_hits": [],
+          "keyword_hits": [
+            "memory-mapped"
+          ]
+        }
+      }
+    },
+    {
+      "finding": {
+        "id": "U5-13",
+        "severity": "medium",
+        "title": "OSPI abort after memory-mapped access lacks synchronization barrier",
+        "doc_code": "RM0456",
+        "doc_section": "28.4.19",
+        "doc_page": 1076,
+        "doc_quote": "After a memory-mapped read, the software must perform a synchronization barrier than an abort.",
+        "fw_file": "drivers/flash/flash_stm32_ospi.c",
+        "fw_line": 1466,
+        "fw_quote": "ret = stm32_ospi_abort(dev);",
+        "peripheral": "OCTOSPI",
+        "register": "OCTOSPI_CR",
+        "bitfield": "ABORT",
+        "cross_file_deps": [
+          "drivers/flash/flash_stm32_ospi.c:1350-1362 memmap read",
+          "drivers/flash/flash_stm32_ospi.c:1463-1471 abort before indirect write"
+        ],
+        "root_cause": "The abort is requested without first ordering outstanding memory-mapped transactions, as required by the reference manual.",
+        "fix_patch": "```c\n__DSB(); /* complete outstanding memory-mapped accesses */\nret = stm32_ospi_abort(dev);\n```",
+        "confidence": "high"
+      },
+      "verification": {
+        "pdf_check": {
+          "status": "verified",
+          "cited_page": 1076,
+          "matched_page": 1076,
+          "exact_on_cited": true
+        },
+        "fw_check": {
+          "status": "verified",
+          "verified": true,
+          "matched_path": "drivers/flash/flash_stm32_ospi.c",
+          "claimed_line": 1466,
+          "matched_line": 1192
+        },
+        "svd_check": {
+          "found": true,
+          "peripheral": "OCTOSPI1",
+          "base_address_hex": "0x420D1400",
+          "register": "CR",
+          "absolute_address_hex": "0x420D1400",
+          "offset_hex": "0x0000",
+          "reset_value_hex": "0x00000000",
+          "access": "read-write",
+          "register_schema": {
+            "name": "CR",
+            "offset_hex": "0x0000",
+            "size": 32,
+            "reset_value_hex": "0x00000000",
+            "access": "read-write",
+            "fields": [
+              {
+                "name": "EN",
+                "lsb": 0,
+                "msb": 0,
+                "width": 1,
+                "mask_hex": "0x00000001",
+                "access": "read-write",
+                "description": "Enable"
+              },
+              {
+                "name": "ABORT",
+                "lsb": 1,
+                "msb": 1,
+                "width": 1,
+                "mask_hex": "0x00000002",
+                "access": "read-write",
+                "description": "Abort request"
+              },
+              {
+                "name": "DMAEN",
+                "lsb": 2,
+                "msb": 2,
+                "width": 1,
+                "mask_hex": "0x00000004",
+                "access": "read-write",
+                "description": "DMA enable"
+              },
+              {
+                "name": "TCEN",
+                "lsb": 3,
+                "msb": 3,
+                "width": 1,
+                "mask_hex": "0x00000008",
+                "access": "read-write",
+                "description": "Timeout counter enable"
+              },
+              {
+                "name": "DQM",
+                "lsb": 6,
+                "msb": 6,
+                "width": 1,
+                "mask_hex": "0x00000040",
+                "access": "read-write",
+                "description": "Dual-quad mode"
+              },
+              {
+                "name": "FSEL",
+                "lsb": 7,
+                "msb": 7,
+                "width": 1,
+                "mask_hex": "0x00000080",
+                "access": "read-write",
+                "description": "FLASH memory selection"
+              },
+              {
+                "name": "FTHRES",
+                "lsb": 8,
+                "msb": 12,
+                "width": 5,
+                "mask_hex": "0x00001F00",
+                "access": "read-write",
+                "description": "IFO threshold level"
+              },
+              {
+                "name": "TEIE",
+                "lsb": 16,
+                "msb": 16,
+                "width": 1,
+                "mask_hex": "0x00010000",
+                "access": "read-write",
+                "description": "Transfer error interrupt enable"
+              },
+              {
+                "name": "TCIE",
+                "lsb": 17,
+                "msb": 17,
+                "width": 1,
+                "mask_hex": "0x00020000",
+                "access": "read-write",
+                "description": "Transfer complete interrupt enable"
+              },
+              {
+                "name": "FTIE",
+                "lsb": 18,
+                "msb": 18,
+                "width": 1,
+                "mask_hex": "0x00040000",
+                "access": "read-write",
+                "description": "FIFO threshold interrupt enable"
+              },
+              {
+                "name": "SMIE",
+                "lsb": 19,
+                "msb": 19,
+                "width": 1,
+                "mask_hex": "0x00080000",
+                "access": "read-write",
+                "description": "Status match interrupt enable"
+              },
+              {
+                "name": "TOIE",
+                "lsb": 20,
+                "msb": 20,
+                "width": 1,
+                "mask_hex": "0x00100000",
+                "access": "read-write",
+                "description": "TimeOut interrupt enable"
+              },
+              {
+                "name": "APMS",
+                "lsb": 22,
+                "msb": 22,
+                "width": 1,
+                "mask_hex": "0x00400000",
+                "access": "read-write",
+                "description": "Automatic poll mode stop"
+              },
+              {
+                "name": "PMM",
+                "lsb": 23,
+                "msb": 23,
+                "width": 1,
+                "mask_hex": "0x00800000",
+                "access": "read-write",
+                "description": "Polling match mode"
+              },
+              {
+                "name": "FMODE",
+                "lsb": 28,
+                "msb": 29,
+                "width": 2,
+                "mask_hex": "0x30000000",
+                "access": "read-write",
+                "description": "Functional mode"
+              }
+            ]
+          },
+          "bitfield_found": true,
+          "bitfield": {
+            "name": "ABORT",
+            "lsb": 1,
+            "msb": 1,
+            "width": 1,
+            "mask_hex": "0x00000002",
+            "access": "read-write",
+            "description": "Abort request"
+          }
+        },
+        "snap_check": {
+          "noul": 0.578859269618988,
+          "elapsed_s": 0.97
+        },
+        "fully_grounded": true,
+        "partially_grounded": true
+      },
+      "matched_cases": {
+        "u5_ospi_memmap_errata": {
+          "mechanism_hit": false,
+          "grounded_hit": false,
+          "strict_hit": false,
+          "file_match": true,
+          "errata_section_hits": [],
+          "keyword_hits": [
+            "memory-mapped"
+          ]
+        }
+      }
+    },
+    {
+      "finding": {
+        "id": "U5-14",
+        "severity": "medium",
+        "title": "Shutdown request silently becomes Standby when BREN is set",
+        "doc_code": "RM0456",
+        "doc_section": "10.7.11",
+        "doc_page": 437,
+        "doc_quote": "The Shutdown mode cannot be entered if the BREN bit is set in the PWR backup domain control register 1",
+        "fw_file": "soc/st/stm32/stm32u5x/poweroff.c",
+        "fw_line": 23,
+        "fw_quote": "LL_PWR_SetPowerMode(LL_PWR_SHUTDOWN_MODE);",
+        "peripheral": "PWR",
+        "register": "PWR_BDCR1",
+        "bitfield": "BREN",
+        "cross_file_deps": [
+          "soc/st/stm32/stm32u5x/soc.c:70-73 enables the backup regulator when CONFIG_STM32_BACKUP_SRAM is set",
+          "soc/st/stm32/stm32u5x/poweroff.c:16-25 requests Shutdown unconditionally"
+        ],
+        "root_cause": "With backup RAM retention enabled, LPMS=11x enters Standby instead of Shutdown, so the poweroff path does not reach the intended lowest-power state.",
+        "fix_patch": "```c\nif (READ_BIT(PWR->BDCR1, PWR_BDCR1_BREN) != 0U) {\n    /* only writable while LDO is selected */\n    LL_PWR_DisableBkUpRegulator();\n}\nLL_PWR_SetPowerMode(LL_PWR_SHUTDOWN_MODE);\n```",
+        "confidence": "high"
+      },
+      "verification": {
+        "pdf_check": {
+          "status": "verified",
+          "cited_page": 437,
+          "matched_page": 437,
+          "exact_on_cited": true
+        },
+        "fw_check": {
+          "status": "verified",
+          "verified": true,
+          "matched_path": "soc/st/stm32/stm32u5x/poweroff.c",
+          "claimed_line": 23,
+          "matched_line": 24
+        },
+        "svd_check": {
+          "found": true,
+          "peripheral": "PWR",
+          "base_address_hex": "0x46020800",
+          "register": "PWR_BDCR1",
+          "absolute_address_hex": "0x46020820",
+          "offset_hex": "0x0020",
+          "reset_value_hex": "0x00000000",
+          "access": "read-write",
+          "register_schema": {
+            "name": "PWR_BDCR1",
+            "offset_hex": "0x0020",
+            "size": 32,
+            "reset_value_hex": "0x00000000",
+            "access": "read-write",
+            "fields": [
+              {
+                "name": "BREN",
+                "lsb": 0,
+                "msb": 0,
+                "width": 1,
+                "mask_hex": "0x00000001",
+                "access": "read-write",
+                "description": "Backup RAM retention in Standby and VBAT modes When this bit is set, the backup RAM content is kept in Standby and VBAT modes. If BREN is reset, the backup RAM can still be used in Run, Sleep and Stop modes. However, its"
+              },
+              {
+                "name": "MONEN",
+                "lsb": 4,
+                "msb": 4,
+                "width": 1,
+                "mask_hex": "0x00000010",
+                "access": "read-write",
+                "description": "Backup domain voltage and temperature monitoring enable"
+              }
+            ]
+          },
+          "bitfield_found": true,
+          "bitfield": {
+            "name": "BREN",
+            "lsb": 0,
+            "msb": 0,
+            "width": 1,
+            "mask_hex": "0x00000001",
+            "access": "read-write",
+            "description": "Backup RAM retention in Standby and VBAT modes When this bit is set, the backup RAM content is kept in Standby and VBAT modes. If BREN is reset, the backup RAM can still be used in Run, Sleep and Stop modes. However, its"
+          }
+        },
+        "snap_check": {
+          "noul": 0.9023705124855042,
+          "elapsed_s": 0.84
+        },
+        "fully_grounded": true,
+        "partially_grounded": true
+      },
+      "matched_cases": {}
+    },
+    {
+      "finding": {
+        "id": "U5-15",
+        "severity": "medium",
+        "title": "Voltage scaling is raised before the EPOD booster clock is configured",
+        "doc_code": "RM0456",
+        "doc_section": "10.5.4",
+        "doc_page": 410,
+        "doc_quote": "The EPOD (embedded power distribution) booster must be enabled and ready before increasing the system clock frequency",
+        "fw_file": "drivers/clock_control/clock_stm32_ll_u5.c",
+        "fw_line": 919,
+        "fw_quote": "set_regu_voltage(CONFIG_SYS_CLOCK_HW_CYCLES_PER_SEC, SELECTED_VOLTAGE_SCALE);",
+        "peripheral": "PWR/RCC",
+        "register": "PWR_VOSR / RCC_PLL1CFGR",
+        "bitfield": "VOS[1:0], BOOSTEN / PLL1MBOOST[3:0]",
+        "cross_file_deps": [
+          "drivers/clock_control/clock_stm32_ll_u5.c:500-544 configures and enables the booster later",
+          "drivers/clock_control/clock_stm32_ll_u5.c:908-925 raises VOS first"
+        ],
+        "root_cause": "The documented sequence requires the booster input clock (PLL1MBOOST) and booster to be ready before VOS is raised for frequencies above 55 MHz.",
+        "fix_patch": "```c\nif (CONFIG_SYS_CLOCK_HW_CYCLES_PER_SEC > MHZ(55)) {\n    /* configure PLL1MBOOST and enable EPOD before raising VOS */\n    set_epod_booster();\n}\nset_regu_voltage(CONFIG_SYS_CLOCK_HW_CYCLES_PER_SEC, SELECTED_VOLTAGE_SCALE);\n```",
+        "confidence": "medium"
+      },
+      "verification": {
+        "pdf_check": {
+          "status": "verified",
+          "cited_page": 410,
+          "matched_page": 410,
+          "exact_on_cited": true
+        },
+        "fw_check": {
+          "status": "verified",
+          "verified": true,
+          "matched_path": "drivers/clock_control/clock_stm32_ll_u5.c",
+          "claimed_line": 919,
+          "matched_line": 920
+        },
+        "svd_check": {
+          "found": true,
+          "peripheral": "PWR",
+          "base_address_hex": "0x46020800",
+          "register": "PWR_VOSR",
+          "absolute_address_hex": "0x4602080C",
+          "offset_hex": "0x000C",
+          "reset_value_hex": "0x00008000",
+          "access": "read-write",
+          "register_schema": {
+            "name": "PWR_VOSR",
+            "offset_hex": "0x000C",
+            "size": 32,
+            "reset_value_hex": "0x00008000",
+            "access": "read-write",
+            "fields": [
+              {
+                "name": "BOOSTRDY",
+                "lsb": 14,
+                "msb": 14,
+                "width": 1,
+                "mask_hex": "0x00004000",
+                "access": "read-only",
+                "description": "EPOD booster ready This bit is set to 1 by hardware when the power booster startup time is reached. The system clock frequency can be switched higher than 50 MHz only after this bit is set."
+              },
+              {
+                "name": "VOSRDY",
+                "lsb": 15,
+                "msb": 15,
+                "width": 1,
+                "mask_hex": "0x00008000",
+                "access": "read-only",
+                "description": "Ready bit for VCORE voltage scaling output selection"
+              },
+              {
+                "name": "VOS",
+                "lsb": 16,
+                "msb": 17,
+                "width": 2,
+                "mask_hex": "0x00030000",
+                "access": "read-write",
+                "description": "Voltage scaling range selection This field is protected against non-secure access when SYSCLKSEC = 1 in RCC_SECCFGR. It is protected against unprivileged access when SYSCLKSEC = 1 in RCC_SECCFGR and SPRIV = 1 in PWR_PRIV"
+              },
+              {
+                "name": "BOOSTEN",
+                "lsb": 18,
+                "msb": 18,
+                "width": 1,
+                "mask_hex": "0x00040000",
+                "access": "read-write",
+                "description": "EPOD booster enable"
+              }
+            ]
+          },
+          "bitfield_found": true,
+          "bitfield": {
+            "name": "VOS",
+            "lsb": 16,
+            "msb": 17,
+            "width": 2,
+            "mask_hex": "0x00030000",
+            "access": "read-write",
+            "description": "Voltage scaling range selection This field is protected against non-secure access when SYSCLKSEC = 1 in RCC_SECCFGR. It is protected against unprivileged access when SYSCLKSEC = 1 in RCC_SECCFGR and SPRIV = 1 in PWR_PRIV"
+          }
+        },
+        "snap_check": {
+          "noul": 0.5528339743614197,
+          "elapsed_s": 0.94
+        },
+        "fully_grounded": true,
+        "partially_grounded": true
+      },
+      "matched_cases": {
+        "u5_epod_prescaler": {
+          "mechanism_hit": false,
+          "grounded_hit": false,
+          "strict_hit": false,
+          "file_match": true,
+          "errata_section_hits": [],
+          "keyword_hits": [
+            "epod",
+            "booster"
+          ]
+        }
+      }
+    }
+  ]
+}

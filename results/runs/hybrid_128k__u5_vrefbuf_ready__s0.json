@@ -1,0 +1,700 @@
+{
+  "case_id": "u5_vrefbuf_ready",
+  "family": "stm32u5",
+  "fix_sha": "9ca80eca",
+  "arm": "hybrid_128k",
+  "seed": 0,
+  "reasoning_effort": "low",
+  "estimated_input_tokens": 130141,
+  "prompt_tokens": 148640,
+  "cached_tokens": 0,
+  "completion_tokens": 7631,
+  "reasoning_tokens": 5126,
+  "elapsed_s": 89.39,
+  "plan_meta": null,
+  "request_sha256": "c083990a2243ff149ce7ea45fea0dda97fdb94788bb0a4f36cdda26f60d3c73d",
+  "response_sha256": "eee0d5adf6bac7a45afbed9ded17533e5058be497c6591e09ee663ed5c58308b",
+  "summary": {
+    "total_findings": 6,
+    "pdf_verified_quotes": 6,
+    "pdf_located_quotes": 6,
+    "fw_verified": 6,
+    "svd_verified": 5,
+    "mechanism_hit": true,
+    "grounded_hit": true,
+    "strict_hit": true,
+    "components_total": 1,
+    "components_hit": 1
+  },
+  "findings": [
+    {
+      "finding": {
+        "id": "VREFBUF-ERRATA-RANGE4",
+        "severity": "critical",
+        "title": "VREFBUF enabled without ensuring PWR voltage range is not Range 4",
+        "doc_code": "ES0499",
+        "doc_section": "2.10.1 VREFBUF_OUT voltage overshoots in Range 4, Stop 1 or Stop 2 mode",
+        "doc_page": 26,
+        "doc_quote": "Modify the regulator voltage Range to Range 1, 2, or 3 before enabling the voltage reference buffer.",
+        "fw_file": "drivers/regulator/regulator_stm32_vrefbuf.c",
+        "fw_line": 79,
+        "fw_quote": "\tLL_VREFBUF_Enable();",
+        "peripheral": "VREFBUF",
+        "register": "VREFBUF_CSR",
+        "bitfield": "ENVR",
+        "cross_file_deps": [
+          "soc/st/stm32/stm32u5x/soc.c (PWR voltage scaling selection)",
+          "drivers/regulator/regulator_stm32_vrefbuf.c"
+        ],
+        "root_cause": "The driver enables the VREFBUF output through ENVR without checking the current PWR voltage scaling. ES0499 2.10.1 requires Range 1, 2 or 3 before enabling the buffer; if the system is still in Range 4 (the reset default per RM0456), VREFBUF_OUT can overshoot.",
+        "fix_patch": "static int regulator_stm32_vrefbuf_enable(const struct device *dev)\n{\n\tARG_UNUSED(dev);\n\n\tif (LL_PWR_GetRegulVoltageScaling() == LL_PWR_REGU_VOLTAGE_SCALE4) {\n\t\treturn -EINVAL; /* Range 4 is forbidden by ES0499 2.10.1 */\n\t}\n\n\tLL_VREFBUF_Enable();\n\twhile (LL_VREFBUF_IsReady() == 0U) {\n\t}\n\n\treturn 0;\n}",
+        "confidence": "high"
+      },
+      "verification": {
+        "pdf_check": {
+          "status": "verified",
+          "cited_page": 26,
+          "matched_page": 26,
+          "exact_on_cited": true
+        },
+        "fw_check": {
+          "status": "verified",
+          "verified": true,
+          "matched_path": "drivers/regulator/regulator_stm32_vrefbuf.c",
+          "claimed_line": 79,
+          "matched_line": 80
+        },
+        "svd_check": {
+          "found": true,
+          "peripheral": "VREFBUF",
+          "base_address_hex": "0x46007400",
+          "register": "VREFBUF_CSR",
+          "absolute_address_hex": "0x46007400",
+          "offset_hex": "0x0000",
+          "reset_value_hex": "0x00000002",
+          "access": "read-write",
+          "register_schema": {
+            "name": "VREFBUF_CSR",
+            "offset_hex": "0x0000",
+            "size": 32,
+            "reset_value_hex": "0x00000002",
+            "access": "read-write",
+            "fields": [
+              {
+                "name": "ENVR",
+                "lsb": 0,
+                "msb": 0,
+                "width": 1,
+                "mask_hex": "0x00000001",
+                "access": "read-write",
+                "description": "ENVR"
+              },
+              {
+                "name": "HIZ",
+                "lsb": 1,
+                "msb": 1,
+                "width": 1,
+                "mask_hex": "0x00000002",
+                "access": "read-write",
+                "description": "HIZ"
+              },
+              {
+                "name": "VRR",
+                "lsb": 3,
+                "msb": 3,
+                "width": 1,
+                "mask_hex": "0x00000008",
+                "access": "read-only",
+                "description": "VRR"
+              },
+              {
+                "name": "VRS",
+                "lsb": 4,
+                "msb": 6,
+                "width": 3,
+                "mask_hex": "0x00000070",
+                "access": "read-write",
+                "description": "VRS"
+              }
+            ]
+          },
+          "bitfield_found": true,
+          "bitfield": {
+            "name": "ENVR",
+            "lsb": 0,
+            "msb": 0,
+            "width": 1,
+            "mask_hex": "0x00000001",
+            "access": "read-write",
+            "description": "ENVR"
+          }
+        },
+        "snap_check": {
+          "noul": 0.9961909055709839,
+          "elapsed_s": 1.75
+        },
+        "fully_grounded": true,
+        "partially_grounded": true
+      },
+      "ground_truth": {
+        "mechanism_hit": false,
+        "grounded_hit": false,
+        "strict_hit": false,
+        "file_match": true,
+        "errata_section_hits": [],
+        "keyword_hits": [
+          "vrefbuf",
+          "envr"
+        ]
+      }
+    },
+    {
+      "finding": {
+        "id": "VREFBUF-NO-VRR-WAIT-ENABLE",
+        "severity": "high",
+        "title": "enable() returns before VREFBUF output is stable (VRR not polled)",
+        "doc_code": "RM0456",
+        "doc_section": "36.3 VREFBUF functional description",
+        "doc_page": 1488,
+        "doc_quote": "the user must wait until VRR bit is set, meaning that the voltage reference output has reached its expected value.",
+        "fw_file": "drivers/regulator/regulator_stm32_vrefbuf.c",
+        "fw_line": 79,
+        "fw_quote": "\tLL_VREFBUF_Enable();",
+        "peripheral": "VREFBUF",
+        "register": "VREFBUF_CSR",
+        "bitfield": "VRR",
+        "cross_file_deps": [
+          "drivers/regulator/regulator_stm32_vrefbuf.c",
+          "ADC/DAC consumers of VREF+"
+        ],
+        "root_cause": "After setting ENVR and clearing HIZ, RM0456 requires waiting for VRR. The driver returns success immediately, so ADC/DAC users can start converting while VREF+ is still settling.",
+        "fix_patch": "LL_VREFBUF_Enable();\nwhile (LL_VREFBUF_IsReady() == 0U) {\n\t/* Wait for VRR */\n}\nreturn 0;",
+        "confidence": "high"
+      },
+      "verification": {
+        "pdf_check": {
+          "status": "verified",
+          "cited_page": 1488,
+          "matched_page": 1488,
+          "exact_on_cited": true
+        },
+        "fw_check": {
+          "status": "verified",
+          "verified": true,
+          "matched_path": "drivers/regulator/regulator_stm32_vrefbuf.c",
+          "claimed_line": 79,
+          "matched_line": 80
+        },
+        "svd_check": {
+          "found": true,
+          "peripheral": "VREFBUF",
+          "base_address_hex": "0x46007400",
+          "register": "VREFBUF_CSR",
+          "absolute_address_hex": "0x46007400",
+          "offset_hex": "0x0000",
+          "reset_value_hex": "0x00000002",
+          "access": "read-write",
+          "register_schema": {
+            "name": "VREFBUF_CSR",
+            "offset_hex": "0x0000",
+            "size": 32,
+            "reset_value_hex": "0x00000002",
+            "access": "read-write",
+            "fields": [
+              {
+                "name": "ENVR",
+                "lsb": 0,
+                "msb": 0,
+                "width": 1,
+                "mask_hex": "0x00000001",
+                "access": "read-write",
+                "description": "ENVR"
+              },
+              {
+                "name": "HIZ",
+                "lsb": 1,
+                "msb": 1,
+                "width": 1,
+                "mask_hex": "0x00000002",
+                "access": "read-write",
+                "description": "HIZ"
+              },
+              {
+                "name": "VRR",
+                "lsb": 3,
+                "msb": 3,
+                "width": 1,
+                "mask_hex": "0x00000008",
+                "access": "read-only",
+                "description": "VRR"
+              },
+              {
+                "name": "VRS",
+                "lsb": 4,
+                "msb": 6,
+                "width": 3,
+                "mask_hex": "0x00000070",
+                "access": "read-write",
+                "description": "VRS"
+              }
+            ]
+          },
+          "bitfield_found": true,
+          "bitfield": {
+            "name": "VRR",
+            "lsb": 3,
+            "msb": 3,
+            "width": 1,
+            "mask_hex": "0x00000008",
+            "access": "read-only",
+            "description": "VRR"
+          }
+        },
+        "snap_check": {
+          "noul": 0.9939380884170532,
+          "elapsed_s": 1.61
+        },
+        "fully_grounded": true,
+        "partially_grounded": true
+      },
+      "ground_truth": {
+        "mechanism_hit": true,
+        "grounded_hit": true,
+        "strict_hit": true,
+        "file_match": true,
+        "errata_section_hits": [],
+        "keyword_hits": [
+          "vrefbuf",
+          "vrr",
+          "envr"
+        ]
+      }
+    },
+    {
+      "finding": {
+        "id": "VREFBUF-VRS-WHILE-ENABLED",
+        "severity": "critical",
+        "title": "VRS changed while ENVR is set on non-active-scale-change configurations",
+        "doc_code": "RM0456",
+        "doc_section": "36.5.1 VREFBUF control and status register (VREFBUF_CSR)",
+        "doc_page": 1489,
+        "doc_quote": "The software can program this bitfield only when the VREFBUF is disabled (ENVR=0).",
+        "fw_file": "drivers/regulator/regulator_stm32_vrefbuf.c",
+        "fw_line": 164,
+        "fw_quote": "\t\tLL_VREFBUF_SetVoltageScaling(best_vrs);",
+        "peripheral": "VREFBUF",
+        "register": "VREFBUF_CSR",
+        "bitfield": "VRS[2:0]",
+        "cross_file_deps": [
+          "devicetree st,has-active-scale-change property",
+          "drivers/regulator/regulator_stm32_vrefbuf.c"
+        ],
+        "root_cause": "When NEEDS_NASC_SUPPORT is 0, the driver writes VRS without first disabling ENVR. RM0456 states VRS is writable only with ENVR=0, so the write can be ignored or corrupt the output.",
+        "fix_patch": "bool was_enabled = (VREFBUF->CSR & VREFBUF_CSR_ENVR) != 0U;\n\nLL_VREFBUF_Disable();\nLL_VREFBUF_SetVoltageScaling(best_vrs);\nif (was_enabled) {\n\tLL_VREFBUF_Enable();\n\twhile (LL_VREFBUF_IsReady() == 0U) {\n\t}\n}",
+        "confidence": "high"
+      },
+      "verification": {
+        "pdf_check": {
+          "status": "verified",
+          "cited_page": 1489,
+          "matched_page": 1489,
+          "exact_on_cited": true
+        },
+        "fw_check": {
+          "status": "verified",
+          "verified": true,
+          "matched_path": "drivers/regulator/regulator_stm32_vrefbuf.c",
+          "claimed_line": 164,
+          "matched_line": 165
+        },
+        "svd_check": {
+          "found": true,
+          "peripheral": "VREFBUF",
+          "base_address_hex": "0x46007400",
+          "register": "VREFBUF_CSR",
+          "absolute_address_hex": "0x46007400",
+          "offset_hex": "0x0000",
+          "reset_value_hex": "0x00000002",
+          "access": "read-write",
+          "register_schema": {
+            "name": "VREFBUF_CSR",
+            "offset_hex": "0x0000",
+            "size": 32,
+            "reset_value_hex": "0x00000002",
+            "access": "read-write",
+            "fields": [
+              {
+                "name": "ENVR",
+                "lsb": 0,
+                "msb": 0,
+                "width": 1,
+                "mask_hex": "0x00000001",
+                "access": "read-write",
+                "description": "ENVR"
+              },
+              {
+                "name": "HIZ",
+                "lsb": 1,
+                "msb": 1,
+                "width": 1,
+                "mask_hex": "0x00000002",
+                "access": "read-write",
+                "description": "HIZ"
+              },
+              {
+                "name": "VRR",
+                "lsb": 3,
+                "msb": 3,
+                "width": 1,
+                "mask_hex": "0x00000008",
+                "access": "read-only",
+                "description": "VRR"
+              },
+              {
+                "name": "VRS",
+                "lsb": 4,
+                "msb": 6,
+                "width": 3,
+                "mask_hex": "0x00000070",
+                "access": "read-write",
+                "description": "VRS"
+              }
+            ]
+          },
+          "bitfield_found": true,
+          "bitfield": {
+            "name": "VRS",
+            "lsb": 4,
+            "msb": 6,
+            "width": 3,
+            "mask_hex": "0x00000070",
+            "access": "read-write",
+            "description": "VRS"
+          }
+        },
+        "snap_check": {
+          "noul": 0.46355217695236206,
+          "elapsed_s": 1.16
+        },
+        "fully_grounded": true,
+        "partially_grounded": true
+      },
+      "ground_truth": {
+        "mechanism_hit": false,
+        "grounded_hit": false,
+        "strict_hit": false,
+        "file_match": true,
+        "errata_section_hits": [],
+        "keyword_hits": [
+          "vrefbuf",
+          "envr",
+          "csr"
+        ]
+      }
+    },
+    {
+      "finding": {
+        "id": "VREFBUF-HOLD-DISCHARGED",
+        "severity": "high",
+        "title": "Hold-mode capacitor is discharged before re-enabling VREFBUF",
+        "doc_code": "RM0456",
+        "doc_section": "36.3 VREFBUF functional description, Table 351 VREF buffer modes",
+        "doc_page": 1488,
+        "doc_quote": "VREFBUF buffer off mode: –VREF+ pin pulled-down to VSSA",
+        "fw_file": "drivers/regulator/regulator_stm32_vrefbuf.c",
+        "fw_line": 174,
+        "fw_quote": "\t\t\tLL_VREFBUF_DisableHIZ();",
+        "peripheral": "VREFBUF",
+        "register": "VREFBUF_CSR",
+        "bitfield": "HIZ / ENVR",
+        "cross_file_deps": [
+          "drivers/regulator/regulator_stm32_vrefbuf.c",
+          "external VREF+ capacitor"
+        ],
+        "root_cause": "In the NASC epilogue the driver clears HIZ while ENVR is still 0. Per Table 351 that is buffer-off mode with VREF+ pulled down to VSSA, which discharges the external capacitor that hold mode was meant to preserve. HIZ should be cleared only after ENVR is re-enabled.",
+        "fix_patch": "if (regulator_enabled) {\n\tLL_VREFBUF_Enable();\n\twhile (LL_VREFBUF_IsReady() == 0U) {\n\t}\n}\nif (config->vrefp_output_enable) {\n\tLL_VREFBUF_DisableHIZ();\n}",
+        "confidence": "high"
+      },
+      "verification": {
+        "pdf_check": {
+          "status": "verified",
+          "cited_page": 1488,
+          "matched_page": 1488,
+          "exact_on_cited": true
+        },
+        "fw_check": {
+          "status": "verified",
+          "verified": true,
+          "matched_path": "drivers/regulator/regulator_stm32_vrefbuf.c",
+          "claimed_line": 174,
+          "matched_line": 175
+        },
+        "svd_check": {
+          "found": true,
+          "peripheral": "VREFBUF",
+          "base_address_hex": "0x46007400",
+          "register": "VREFBUF_CSR",
+          "absolute_address_hex": "0x46007400",
+          "offset_hex": "0x0000",
+          "reset_value_hex": "0x00000002",
+          "access": "read-write",
+          "register_schema": {
+            "name": "VREFBUF_CSR",
+            "offset_hex": "0x0000",
+            "size": 32,
+            "reset_value_hex": "0x00000002",
+            "access": "read-write",
+            "fields": [
+              {
+                "name": "ENVR",
+                "lsb": 0,
+                "msb": 0,
+                "width": 1,
+                "mask_hex": "0x00000001",
+                "access": "read-write",
+                "description": "ENVR"
+              },
+              {
+                "name": "HIZ",
+                "lsb": 1,
+                "msb": 1,
+                "width": 1,
+                "mask_hex": "0x00000002",
+                "access": "read-write",
+                "description": "HIZ"
+              },
+              {
+                "name": "VRR",
+                "lsb": 3,
+                "msb": 3,
+                "width": 1,
+                "mask_hex": "0x00000008",
+                "access": "read-only",
+                "description": "VRR"
+              },
+              {
+                "name": "VRS",
+                "lsb": 4,
+                "msb": 6,
+                "width": 3,
+                "mask_hex": "0x00000070",
+                "access": "read-write",
+                "description": "VRS"
+              }
+            ]
+          },
+          "bitfield_found": true,
+          "bitfield": {
+            "name": "HIZ",
+            "lsb": 1,
+            "msb": 1,
+            "width": 1,
+            "mask_hex": "0x00000002",
+            "access": "read-write",
+            "description": "HIZ"
+          }
+        },
+        "snap_check": {
+          "noul": 0.9929511547088623,
+          "elapsed_s": 3.55
+        },
+        "fully_grounded": true,
+        "partially_grounded": true
+      },
+      "ground_truth": {
+        "mechanism_hit": false,
+        "grounded_hit": false,
+        "strict_hit": false,
+        "file_match": true,
+        "errata_section_hits": [],
+        "keyword_hits": [
+          "vrefbuf",
+          "envr"
+        ]
+      }
+    },
+    {
+      "finding": {
+        "id": "VREFBUF-CLOCK-GATED-BY-RESET",
+        "severity": "high",
+        "title": "VREFBUF clock is not enabled when the DT node has no reset property",
+        "doc_code": "RM0456",
+        "doc_section": "11.8.36 RCC APB3 peripheral clock enable register (RCC_APB3ENR)",
+        "doc_page": 568,
+        "doc_quote": "0: VREFBUF clock disabled 1: VREFBUF clock enabled",
+        "fw_file": "drivers/regulator/regulator_stm32_vrefbuf.c",
+        "fw_line": 207,
+        "fw_quote": "\tif (config->reset.dev != NULL) {",
+        "peripheral": "VREFBUF",
+        "register": "RCC_APB3ENR",
+        "bitfield": "VREFEN",
+        "cross_file_deps": [
+          "devicetree reset property of the VREFBUF node",
+          "drivers/regulator/regulator_stm32_vrefbuf.c"
+        ],
+        "root_cause": "clock_control_on() is inside the reset-controller branch. If the DT node omits resets, VREFEN is never set, yet the driver still reads and writes VREFBUF_CSR/CCR, which requires the VREFBUF APB clock.",
+        "fix_patch": "const struct device *const clk = DEVICE_DT_GET(STM32_CLOCK_CONTROL_NODE);\n\nres = clock_control_on(clk, (clock_control_subsys_t)&config->pclken[0]);\nif (res != 0) {\n\treturn res;\n}\n\nif (config->reset.dev != NULL) {\n\t/* existing reset handling */\n}",
+        "confidence": "high"
+      },
+      "verification": {
+        "pdf_check": {
+          "status": "verified",
+          "cited_page": 568,
+          "matched_page": 568,
+          "exact_on_cited": true
+        },
+        "fw_check": {
+          "status": "verified",
+          "verified": true,
+          "matched_path": "drivers/regulator/regulator_stm32_vrefbuf.c",
+          "claimed_line": 207,
+          "matched_line": 208
+        },
+        "svd_check": {
+          "found": false,
+          "peripheral": "VREFBUF",
+          "reason": "Register 'RCC_APB3ENR' not in VREFBUF"
+        },
+        "snap_check": {
+          "noul": 0.9912529587745667,
+          "elapsed_s": 66.94
+        },
+        "fully_grounded": false,
+        "partially_grounded": true
+      },
+      "ground_truth": {
+        "mechanism_hit": false,
+        "grounded_hit": false,
+        "strict_hit": false,
+        "file_match": true,
+        "errata_section_hits": [],
+        "keyword_hits": [
+          "vrefbuf"
+        ]
+      }
+    },
+    {
+      "finding": {
+        "id": "VREFBUF-NO-VRR-WAIT-SET",
+        "severity": "high",
+        "title": "set_voltage() re-enables the buffer and reports success without VRR",
+        "doc_code": "RM0456",
+        "doc_section": "36.5.1 VREFBUF control and status register (VREFBUF_CSR)",
+        "doc_page": 1489,
+        "doc_quote": "0: the voltage reference buffer output is not ready. 1: the voltage reference buffer output reached the requested level.",
+        "fw_file": "drivers/regulator/regulator_stm32_vrefbuf.c",
+        "fw_line": 177,
+        "fw_quote": "\t\t\tLL_VREFBUF_Enable();",
+        "peripheral": "VREFBUF",
+        "register": "VREFBUF_CSR",
+        "bitfield": "VRR",
+        "cross_file_deps": [
+          "drivers/regulator/regulator_stm32_vrefbuf.c",
+          "ADC/DAC consumers of VREF+"
+        ],
+        "root_cause": "After changing VRS and re-enabling ENVR, the driver returns 0 without checking VRR. A caller can therefore consume an unsettled or wrong reference immediately after set_voltage().",
+        "fix_patch": "if (regulator_enabled) {\n\tLL_VREFBUF_Enable();\n\twhile (LL_VREFBUF_IsReady() == 0U) {\n\t}\n}\nif (config->vrefp_output_enable) {\n\tLL_VREFBUF_DisableHIZ();\n}\nreturn res;",
+        "confidence": "high"
+      },
+      "verification": {
+        "pdf_check": {
+          "status": "verified",
+          "cited_page": 1489,
+          "matched_page": 1489,
+          "exact_on_cited": true
+        },
+        "fw_check": {
+          "status": "verified",
+          "verified": true,
+          "matched_path": "drivers/regulator/regulator_stm32_vrefbuf.c",
+          "claimed_line": 177,
+          "matched_line": 80
+        },
+        "svd_check": {
+          "found": true,
+          "peripheral": "VREFBUF",
+          "base_address_hex": "0x46007400",
+          "register": "VREFBUF_CSR",
+          "absolute_address_hex": "0x46007400",
+          "offset_hex": "0x0000",
+          "reset_value_hex": "0x00000002",
+          "access": "read-write",
+          "register_schema": {
+            "name": "VREFBUF_CSR",
+            "offset_hex": "0x0000",
+            "size": 32,
+            "reset_value_hex": "0x00000002",
+            "access": "read-write",
+            "fields": [
+              {
+                "name": "ENVR",
+                "lsb": 0,
+                "msb": 0,
+                "width": 1,
+                "mask_hex": "0x00000001",
+                "access": "read-write",
+                "description": "ENVR"
+              },
+              {
+                "name": "HIZ",
+                "lsb": 1,
+                "msb": 1,
+                "width": 1,
+                "mask_hex": "0x00000002",
+                "access": "read-write",
+                "description": "HIZ"
+              },
+              {
+                "name": "VRR",
+                "lsb": 3,
+                "msb": 3,
+                "width": 1,
+                "mask_hex": "0x00000008",
+                "access": "read-only",
+                "description": "VRR"
+              },
+              {
+                "name": "VRS",
+                "lsb": 4,
+                "msb": 6,
+                "width": 3,
+                "mask_hex": "0x00000070",
+                "access": "read-write",
+                "description": "VRS"
+              }
+            ]
+          },
+          "bitfield_found": true,
+          "bitfield": {
+            "name": "VRR",
+            "lsb": 3,
+            "msb": 3,
+            "width": 1,
+            "mask_hex": "0x00000008",
+            "access": "read-only",
+            "description": "VRR"
+          }
+        },
+        "snap_check": {
+          "noul": 0.8379958271980286,
+          "elapsed_s": 0.89
+        },
+        "fully_grounded": true,
+        "partially_grounded": true
+      },
+      "ground_truth": {
+        "mechanism_hit": true,
+        "grounded_hit": true,
+        "strict_hit": true,
+        "file_match": true,
+        "errata_section_hits": [],
+        "keyword_hits": [
+          "vrefbuf",
+          "vrr",
+          "envr",
+          "ready"
+        ]
+      }
+    }
+  ]
+}

@@ -1,0 +1,545 @@
+{
+  "case_id": "u5_uart_rxdma_errata",
+  "family": "stm32u5",
+  "fix_sha": "0e3ccfe4",
+  "arm": "bm25_128k",
+  "seed": 0,
+  "reasoning_effort": "low",
+  "estimated_input_tokens": 129945,
+  "prompt_tokens": 151026,
+  "cached_tokens": 0,
+  "completion_tokens": 8444,
+  "reasoning_tokens": 6557,
+  "elapsed_s": 178.0,
+  "plan_meta": null,
+  "request_sha256": "c77499ba7c7366067759982f25afdfa72037f8f26b89e958b7a69bfef9f232ca",
+  "response_sha256": "41aef7a096504251fda0333cf32275416eb5ec7e8a68c1ace286da74eb6e725d",
+  "summary": {
+    "total_findings": 4,
+    "pdf_verified_quotes": 4,
+    "pdf_located_quotes": 4,
+    "fw_verified": 4,
+    "svd_verified": 2,
+    "mechanism_hit": false,
+    "grounded_hit": false,
+    "strict_hit": false,
+    "components_total": 1,
+    "components_hit": 0
+  },
+  "findings": [
+    {
+      "finding": {
+        "bitfield": "DMAT",
+        "confidence": "high",
+        "cross_file_deps": [
+          "drivers/serial/uart_stm32.c:1561 uart_stm32_dma_tx_disable() -> LL_USART_DisableDMAReq_TX (DMAT = 0)",
+          "drivers/serial/uart_stm32.c:1850/1856 uart_stm32_async_tx() -> uart_stm32_dma_tx_enable() -> LL_USART_EnableDMAReq_TX (DMAT = 1 again)",
+          "drivers/serial/uart_stm32.c:2108 uart_stm32_async_init() clears DMAT once more at probe time"
+        ],
+        "doc_code": "ES0499",
+        "doc_page": 33,
+        "doc_quote": "If the DMA is used for data transmission (DMAT = 1 in USART_CR3 register), and the software clears DMAT bit",
+        "doc_section": "2.21.2 USART does not generate DMA requests after setting/clearing DMAT bit",
+        "fix_patch": "/* Option A: never clear DMAT once set (see RM0456 66.5.20).\n * Option B (receiver not used, per ES0499): after clearing DMAT, toggle UE. */\nstatic inline void uart_stm32_dma_tx_disable(const struct device *dev)\n{\n\tconst struct uart_stm32_config *config = dev->config;\n\n\tLL_USART_DisableDMAReq_TX(config->usart);\n\tif (!LL_USART_IsEnabledIT_RX(config->usart)) {\n\t\tLL_USART_Disable(config->usart);\n\t\tLL_USART_Enable(config->usart);\n\t}\n}",
+        "fw_file": "drivers/serial/uart_stm32.c",
+        "fw_line": 1561,
+        "fw_quote": "\tLL_USART_DisableDMAReq_TX(config->usart);",
+        "id": ">>F1",
+        "peripheral": "USART",
+        "register": "USART_CR3",
+        "root_cause": "The driver clears DMAT when a TX DMA transfer ends/aborts and sets it again for the next transfer, which is exactly the sequence that makes the USART stop issuing TX DMA requests. No UE toggle (the documented workaround) is performed anywhere after DMAT is cleared, so the following transmission silently stalls.",
+        "severity": "high",
+        "title": "DMAT cleared and re-set without UE toggle; USART stops generating TX DMA requests"
+      },
+      "verification": {
+        "pdf_check": {
+          "status": "verified",
+          "cited_page": 33,
+          "matched_page": 33,
+          "exact_on_cited": true
+        },
+        "fw_check": {
+          "status": "verified",
+          "verified": true,
+          "matched_path": "drivers/serial/uart_stm32.c",
+          "claimed_line": 1561,
+          "matched_line": 6
+        },
+        "svd_check": {
+          "found": true,
+          "peripheral": "USART1",
+          "base_address_hex": "0x40013800",
+          "register": "CR3",
+          "absolute_address_hex": "0x40013808",
+          "offset_hex": "0x0008",
+          "reset_value_hex": "0x00000000",
+          "access": "read-write",
+          "register_schema": {
+            "name": "CR3",
+            "offset_hex": "0x0008",
+            "size": 32,
+            "reset_value_hex": "0x00000000",
+            "access": "read-write",
+            "fields": [
+              {
+                "name": "EIE",
+                "lsb": 0,
+                "msb": 0,
+                "width": 1,
+                "mask_hex": "0x00000001",
+                "access": "read-write",
+                "description": "Error interrupt enable"
+              },
+              {
+                "name": "IREN",
+                "lsb": 1,
+                "msb": 1,
+                "width": 1,
+                "mask_hex": "0x00000002",
+                "access": "read-write",
+                "description": "Ir mode enable"
+              },
+              {
+                "name": "IRLP",
+                "lsb": 2,
+                "msb": 2,
+                "width": 1,
+                "mask_hex": "0x00000004",
+                "access": "read-write",
+                "description": "Ir low-power"
+              },
+              {
+                "name": "HDSEL",
+                "lsb": 3,
+                "msb": 3,
+                "width": 1,
+                "mask_hex": "0x00000008",
+                "access": "read-write",
+                "description": "Half-duplex selection"
+              },
+              {
+                "name": "NACK",
+                "lsb": 4,
+                "msb": 4,
+                "width": 1,
+                "mask_hex": "0x00000010",
+                "access": "read-write",
+                "description": "Smartcard NACK enable"
+              },
+              {
+                "name": "SCEN",
+                "lsb": 5,
+                "msb": 5,
+                "width": 1,
+                "mask_hex": "0x00000020",
+                "access": "read-write",
+                "description": "Smartcard mode enable"
+              },
+              {
+                "name": "DMAR",
+                "lsb": 6,
+                "msb": 6,
+                "width": 1,
+                "mask_hex": "0x00000040",
+                "access": "read-write",
+                "description": "DMA enable receiver"
+              },
+              {
+                "name": "DMAT",
+                "lsb": 7,
+                "msb": 7,
+                "width": 1,
+                "mask_hex": "0x00000080",
+                "access": "read-write",
+                "description": "DMA enable transmitter"
+              },
+              {
+                "name": "RTSE",
+                "lsb": 8,
+                "msb": 8,
+                "width": 1,
+                "mask_hex": "0x00000100",
+                "access": "read-write",
+                "description": "RTS enable"
+              },
+              {
+                "name": "CTSE",
+                "lsb": 9,
+                "msb": 9,
+                "width": 1,
+                "mask_hex": "0x00000200",
+                "access": "read-write",
+                "description": "CTS enable"
+              },
+              {
+                "name": "CTSIE",
+                "lsb": 10,
+                "msb": 10,
+                "width": 1,
+                "mask_hex": "0x00000400",
+                "access": "read-write",
+                "description": "CTS interrupt enable"
+              },
+              {
+                "name": "ONEBIT",
+                "lsb": 11,
+                "msb": 11,
+                "width": 1,
+                "mask_hex": "0x00000800",
+                "access": "read-write",
+                "description": "One sample bit method enable"
+              },
+              {
+                "name": "OVRDIS",
+                "lsb": 12,
+                "msb": 12,
+                "width": 1,
+                "mask_hex": "0x00001000",
+                "access": "read-write",
+                "description": "Overrun Disable"
+              },
+              {
+                "name": "DDRE",
+                "lsb": 13,
+                "msb": 13,
+                "width": 1,
+                "mask_hex": "0x00002000",
+                "access": "read-write",
+                "description": "DMA Disable on Reception Error"
+              },
+              {
+                "name": "DEM",
+                "lsb": 14,
+                "msb": 14,
+                "width": 1,
+                "mask_hex": "0x00004000",
+                "access": "read-write",
+                "description": "Driver enable mode"
+              },
+              {
+                "name": "DEP",
+                "lsb": 15,
+                "msb": 15,
+                "width": 1,
+                "mask_hex": "0x00008000",
+                "access": "read-write",
+                "description": "Driver enable polarity selection"
+              },
+              {
+                "name": "SCARCNT",
+                "lsb": 17,
+                "msb": 19,
+                "width": 3,
+                "mask_hex": "0x000E0000",
+                "access": "read-write",
+                "description": "Smartcard auto-retry count"
+              },
+              {
+                "name": "TXFTIE",
+                "lsb": 23,
+                "msb": 23,
+                "width": 1,
+                "mask_hex": "0x00800000",
+                "access": "read-write",
+                "description": "TXFTIE"
+              },
+              {
+                "name": "TCBGTIE",
+                "lsb": 24,
+                "msb": 24,
+                "width": 1,
+                "mask_hex": "0x01000000",
+                "access": "read-write",
+                "description": "TCBGTIE"
+              },
+              {
+                "name": "RXFTCFG",
+                "lsb": 25,
+                "msb": 27,
+                "width": 3,
+                "mask_hex": "0x0E000000",
+                "access": "read-write",
+                "description": "RXFTCFG"
+              },
+              {
+                "name": "RXFTIE",
+                "lsb": 28,
+                "msb": 28,
+                "width": 1,
+                "mask_hex": "0x10000000",
+                "access": "read-write",
+                "description": "RXFTIE"
+              },
+              {
+                "name": "TXFTCFG",
+                "lsb": 29,
+                "msb": 31,
+                "width": 3,
+                "mask_hex": "0xE0000000",
+                "access": "read-write",
+                "description": "TXFTCFG"
+              }
+            ]
+          },
+          "bitfield_found": true,
+          "bitfield": {
+            "name": "DMAT",
+            "lsb": 7,
+            "msb": 7,
+            "width": 1,
+            "mask_hex": "0x00000080",
+            "access": "read-write",
+            "description": "DMA enable transmitter"
+          }
+        },
+        "snap_check": {
+          "noul": 0.6770477294921875,
+          "elapsed_s": 29.78
+        },
+        "fully_grounded": true,
+        "partially_grounded": true
+      },
+      "ground_truth": {
+        "mechanism_hit": false,
+        "grounded_hit": false,
+        "strict_hit": false,
+        "file_match": true,
+        "errata_section_hits": [],
+        "keyword_hits": [
+          "ue",
+          "dma",
+          "usart"
+        ]
+      }
+    },
+    {
+      "finding": {
+        "bitfield": "UE",
+        "confidence": "high",
+        "cross_file_deps": [
+          "drivers/serial/uart_stm32.c:2435 uart_stm32_init() -> uart_stm32_registers_configure()",
+          "drivers/serial/uart_stm32.c:2510 uart_stm32_pm_action(PM_DEVICE_ACTION_RESUME) -> uart_stm32_registers_configure()",
+          "drivers/serial/uart_stm32.c:1973/1850 uart_stm32_dma_rx_enable()/uart_stm32_dma_tx_enable() may have DMAR/DMAT set"
+        ],
+        "doc_code": "RM0456",
+        "doc_page": 2809,
+        "doc_quote": "The DMA requests are also reset when UE = 0 so the DMA channel must be disabled before resetting the UE bit.",
+        "doc_section": "66.8.2 USART control register 1 [alternate] (USART_CR1), bit 0 UE",
+        "fix_patch": "if (LL_USART_IsEnabled(usart)) {\n\tif (READ_BIT(usart->CR1, USART_CR1_TE)) {\n\t\twhile (!LL_USART_IsActiveFlag_TC(usart)) { }\n\t\tCLEAR_BIT(usart->CR1, USART_CR1_TE);\n\t}\n\tLL_USART_DisableDMAReq_RX(usart);\n\tLL_USART_DisableDMAReq_TX(usart);\n\t/* stop RX/TX DMA channels here, before disabling the peripheral */\n}\nLL_USART_Disable(usart);",
+        "fw_file": "drivers/serial/uart_stm32.c",
+        "fw_line": 2298,
+        "fw_quote": "\tLL_USART_Disable(usart);",
+        "id": ">>F2",
+        "peripheral": "USART",
+        "register": "USART_CR1",
+        "root_cause": "uart_stm32_registers_configure() unconditionally clears UE without first waiting for TC, clearing TE/RE and disabling the DMA requests/channels. Per the reference manual this resets the DMA request logic and discards the ongoing operation; it is also reached from the PM resume path where RX/TX DMA may still be armed, so the last frame (or a pending RX transfer) can be lost/corrupted.",
+        "severity": "high",
+        "title": "UE cleared while a transfer/DMA may still be active (no TC wait, no DMA channel disable)"
+      },
+      "verification": {
+        "pdf_check": {
+          "status": "verified",
+          "cited_page": 2809,
+          "matched_page": 2809,
+          "exact_on_cited": true
+        },
+        "fw_check": {
+          "status": "verified",
+          "verified": true,
+          "matched_path": "drivers/serial/uart_stm32.c",
+          "claimed_line": 2298,
+          "matched_line": 513
+        },
+        "svd_check": {
+          "found": false,
+          "peripheral": "USART1",
+          "reason": "Register 'USART_CR1' not in USART1"
+        },
+        "snap_check": {
+          "noul": 0.9915992021560669,
+          "elapsed_s": 1.02
+        },
+        "fully_grounded": false,
+        "partially_grounded": true
+      },
+      "ground_truth": {
+        "mechanism_hit": false,
+        "grounded_hit": false,
+        "strict_hit": false,
+        "file_match": true,
+        "errata_section_hits": [],
+        "keyword_hits": [
+          "ue",
+          "rx",
+          "dma",
+          "usart",
+          "cr1"
+        ]
+      }
+    },
+    {
+      "finding": {
+        "bitfield": "REACK",
+        "confidence": "high",
+        "cross_file_deps": [
+          "drivers/serial/uart_stm32.c:2519 uart_stm32_pm_action(PM_DEVICE_ACTION_SUSPEND) -> uart_stm32_suspend_setup()",
+          "drivers/serial/uart_stm32.c:2312 uart_stm32_parameters_set() may leave the receiver disabled (RE = 0)"
+        ],
+        "doc_code": "RM0456",
+        "doc_page": 2830,
+        "doc_quote": "This bit is set/reset by hardware, when the Receive Enable value is taken into account by the USART.",
+        "doc_section": "66.8.11 USART interrupt and status register [alternate] (USART_ISR), bit 22 REACK",
+        "fix_patch": "#ifdef USART_ISR_REACK\n\t/* Make sure that USART is ready for reception */\n\tif (READ_BIT(usart->CR1, USART_CR1_RE) != 0U) {\n\t\twhile (LL_USART_IsActiveFlag_REACK(usart) == 0) { }\n\t}\n#endif",
+        "fw_file": "drivers/serial/uart_stm32.c",
+        "fw_line": 2468,
+        "fw_quote": "\twhile (LL_USART_IsActiveFlag_REACK(usart) == 0) {",
+        "id": ">>F3",
+        "peripheral": "USART",
+        "register": "USART_ISR",
+        "root_cause": "REACK mirrors the RE bit; if the receiver was never enabled, REACK stays 0 and this unbounded loop hangs the device in the PM suspend path forever (watchdog reset or no low-power entry).",
+        "severity": "high",
+        "title": "Infinite wait on REACK before suspend when the receiver is disabled"
+      },
+      "verification": {
+        "pdf_check": {
+          "status": "verified",
+          "cited_page": 2830,
+          "matched_page": 2830,
+          "exact_on_cited": true
+        },
+        "fw_check": {
+          "status": "verified",
+          "verified": true,
+          "matched_path": "drivers/serial/uart_stm32.c",
+          "claimed_line": 2468,
+          "matched_line": 683
+        },
+        "svd_check": {
+          "found": false,
+          "peripheral": "USART1",
+          "reason": "Register 'USART_ISR' not in USART1"
+        },
+        "snap_check": {
+          "noul": 0.9768916964530945,
+          "elapsed_s": 21.97
+        },
+        "fully_grounded": false,
+        "partially_grounded": true
+      },
+      "ground_truth": {
+        "mechanism_hit": false,
+        "grounded_hit": false,
+        "strict_hit": false,
+        "file_match": true,
+        "errata_section_hits": [],
+        "keyword_hits": [
+          "usart",
+          "cr1"
+        ]
+      }
+    },
+    {
+      "finding": {
+        "bitfield": "RTO[23:0]",
+        "confidence": "medium",
+        "cross_file_deps": [
+          "drivers/serial/uart_stm32.c:1975 uart_stm32_async_rx_enable() -> set_timeout_itr()",
+          "drivers/serial/uart_stm32.c:1900 rejects only a 0 readback, so a truncated non-zero value is accepted"
+        ],
+        "doc_code": "RM0456",
+        "doc_page": 2844,
+        "doc_quote": "USART_ RTOR BLEN[7:0] RTO[23:0] Reset value",
+        "doc_section": "66.8.17 USART register map (USART_RTOR)",
+        "fix_patch": "#define USART_RTO_MAX 0x00FFFFFFU\n\nif (timeout_in_bits == 0 || timeout_in_bits > USART_RTO_MAX) {\n\tgoto enable_idle_itr;\n}\nLL_USART_SetRxTimeout(usart, (uint32_t)timeout_in_bits);",
+        "fw_file": "drivers/serial/uart_stm32.c",
+        "fw_line": 1899,
+        "fw_quote": "\tLL_USART_SetRxTimeout(usart, (uint32_t)timeout_in_bits);",
+        "id": ">>F4",
+        "peripheral": "USART",
+        "register": "USART_RTOR",
+        "root_cause": "The check only rejects values above UINT32_MAX, but RTO is a 24-bit field. A timeout between 2^24 and 2^32-1 bits is silently truncated by the hardware, giving a much shorter RX timeout than requested (and the ==0 readback check does not catch it).",
+        "severity": "medium",
+        "title": "RX timeout silently truncated to the 24-bit RTO field"
+      },
+      "verification": {
+        "pdf_check": {
+          "status": "verified",
+          "cited_page": 2844,
+          "matched_page": 2844,
+          "exact_on_cited": true
+        },
+        "fw_check": {
+          "status": "verified",
+          "verified": true,
+          "matched_path": "drivers/serial/uart_stm32.c",
+          "claimed_line": 1899,
+          "matched_line": 114
+        },
+        "svd_check": {
+          "found": true,
+          "peripheral": "USART1",
+          "base_address_hex": "0x40013800",
+          "register": "RTOR",
+          "absolute_address_hex": "0x40013814",
+          "offset_hex": "0x0014",
+          "reset_value_hex": "0x00000000",
+          "access": "read-write",
+          "register_schema": {
+            "name": "RTOR",
+            "offset_hex": "0x0014",
+            "size": 32,
+            "reset_value_hex": "0x00000000",
+            "access": "read-write",
+            "fields": [
+              {
+                "name": "RTO",
+                "lsb": 0,
+                "msb": 23,
+                "width": 24,
+                "mask_hex": "0x00FFFFFF",
+                "access": "read-write",
+                "description": "Receiver timeout value"
+              },
+              {
+                "name": "BLEN",
+                "lsb": 24,
+                "msb": 31,
+                "width": 8,
+                "mask_hex": "0xFF000000",
+                "access": "read-write",
+                "description": "Block Length"
+              }
+            ]
+          },
+          "bitfield_found": true,
+          "bitfield": {
+            "name": "RTO",
+            "lsb": 0,
+            "msb": 23,
+            "width": 24,
+            "mask_hex": "0x00FFFFFF",
+            "access": "read-write",
+            "description": "Receiver timeout value"
+          }
+        },
+        "snap_check": {
+          "noul": 0.9875333309173584,
+          "elapsed_s": 0.84
+        },
+        "fully_grounded": true,
+        "partially_grounded": true
+      },
+      "ground_truth": {
+        "mechanism_hit": false,
+        "grounded_hit": false,
+        "strict_hit": false,
+        "file_match": true,
+        "errata_section_hits": [],
+        "keyword_hits": [
+          "rx",
+          "usart"
+        ]
+      }
+    }
+  ]
+}

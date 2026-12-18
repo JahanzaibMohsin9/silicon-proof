@@ -1,0 +1,609 @@
+{
+  "case_id": "u5_epod_prescaler",
+  "family": "stm32u5",
+  "fix_sha": "803ad83f",
+  "arm": "full",
+  "seed": 0,
+  "reasoning_effort": "low",
+  "estimated_input_tokens": 3057176,
+  "prompt_tokens": 3592626,
+  "cached_tokens": 256,
+  "completion_tokens": 14288,
+  "reasoning_tokens": 11863,
+  "elapsed_s": 496.88,
+  "plan_meta": null,
+  "request_sha256": "2efb873eee9127cc2344530a4d7004f01f096bbcdf1177dc25f340e1f80079c1",
+  "response_sha256": "e600a6d137097443149547f94b5bfd14e358858dfc4323b9a19d65be77dc992a",
+  "summary": {
+    "total_findings": 4,
+    "pdf_verified_quotes": 4,
+    "pdf_located_quotes": 4,
+    "fw_verified": 3,
+    "svd_verified": 4,
+    "mechanism_hit": false,
+    "grounded_hit": false,
+    "strict_hit": false,
+    "components_total": 1,
+    "components_hit": 0
+  },
+  "findings": [
+    {
+      "finding": {
+        "bitfield": "LATENCY[3:0]",
+        "confidence": "high",
+        "cross_file_deps": [
+          "drivers/clock_control/clock_stm32_ll_u5.c: stm32_clock_control_set_latency() is called before raising SYSCLK and again after lowering it.",
+          "stm32cube/stm32u5xx/drivers/include/stm32u5xx_ll_utils.h: LL_SetFlashLatency() is the VOS-aware helper available to the U5 clock driver.",
+          "devicetree PWR node / CONFIG_SYS_CLOCK_HW_CYCLES_PER_SEC: the selected voltage scale and HCLK determine the required wait states."
+        ],
+        "doc_code": "RM0456",
+        "doc_page": 295,
+        "doc_quote": "2 WS (3 CPU cycles) ≤ 96 ≤ 90 ≤ 55 -",
+        "doc_section": "Section 7.3.3 (Read access latency), Table 54",
+        "fix_patch": "void stm32_clock_control_set_latency(void)\n{\n\t/* LL_SetFlashLatency() reads the current VOS and applies the correct WS. */\n\tLL_SetFlashLatency(CONFIG_SYS_CLOCK_HW_CYCLES_PER_SEC);\n}\n",
+        "fw_file": "drivers/clock_control/clock_stm32_ll_u5.c",
+        "fw_line": 539,
+        "fw_quote": "\t\tlatency = LL_FLASH_LATENCY_2WS;",
+        "id": "U5-FLASH-ACR-LATENCY-BOUNDARY",
+        "peripheral": "FLASH",
+        "register": "FLASH_ACR",
+        "root_cause": "The fixed MHz windows are not the RM0456 wait-state boundaries and do not depend on VOS. For example, at 100 MHz in Range 1, line 538 matches 68-102 MHz and line 539 selects 2 WS, while RM0456 Table 54 allows 2 WS only up to 96 MHz; 100 MHz requires 3 WS. In Range 4, 20 MHz also matches the 0-34 MHz window and gets 0 WS, although Range 4 requires 1 WS above 12 MHz. The resulting FLASH_ACR.LATENCY can be too low for the actual HCLK/VOS combination.",
+        "severity": "high",
+        "title": "FLASH wait-state table selects too few wait states for valid HCLK/VOS combinations"
+      },
+      "verification": {
+        "pdf_check": {
+          "status": "verified",
+          "cited_page": 295,
+          "matched_page": 295,
+          "exact_on_cited": true
+        },
+        "fw_check": {
+          "status": "not_found",
+          "verified": false,
+          "matched_path": "drivers/clock_control/clock_stm32_ll_u5.c"
+        },
+        "svd_check": {
+          "found": true,
+          "peripheral": "FLASH",
+          "base_address_hex": "0x40022000",
+          "register": "FLASH_ACR",
+          "absolute_address_hex": "0x40022000",
+          "offset_hex": "0x0000",
+          "reset_value_hex": "0x00000000",
+          "access": "read-write",
+          "register_schema": {
+            "name": "FLASH_ACR",
+            "offset_hex": "0x0000",
+            "size": 32,
+            "reset_value_hex": "0x00000000",
+            "access": "read-write",
+            "fields": [
+              {
+                "name": "LATENCY",
+                "lsb": 0,
+                "msb": 3,
+                "width": 4,
+                "mask_hex": "0x0000000F",
+                "access": "read-write",
+                "description": "Latency These bits represent the ratio between the HCLK (AHB clock) period and the Flash memory access time. ..."
+              },
+              {
+                "name": "PRFTEN",
+                "lsb": 8,
+                "msb": 8,
+                "width": 1,
+                "mask_hex": "0x00000100",
+                "access": "read-write",
+                "description": "Prefetch enable This bit enables the prefetch buffer in the embedded Flash memory."
+              },
+              {
+                "name": "LPM",
+                "lsb": 11,
+                "msb": 11,
+                "width": 1,
+                "mask_hex": "0x00000800",
+                "access": "read-write",
+                "description": "Low-power read mode This bit puts the Flash memory in low-power read mode."
+              },
+              {
+                "name": "PDREQ1",
+                "lsb": 12,
+                "msb": 12,
+                "width": 1,
+                "mask_hex": "0x00001000",
+                "access": "read-write",
+                "description": "Bank 1 power-down mode request This bit is write-protected with FLASH_PDKEY1R. This bit requests bank 1 to enter power-down mode. When bank 1 enters power-down mode, this bit is cleared by hardware and the PDKEY1R is loc"
+              },
+              {
+                "name": "PDREQ2",
+                "lsb": 13,
+                "msb": 13,
+                "width": 1,
+                "mask_hex": "0x00002000",
+                "access": "read-write",
+                "description": "Bank 2 power-down mode request This bit is write-protected with FLASH_PDKEY2R. This bit requests bank 2 to enter power-down mode. When bank 2 enters power-down mode, this bit is cleared by hardware and the PDKEY2R is loc"
+              },
+              {
+                "name": "SLEEP_PD",
+                "lsb": 14,
+                "msb": 14,
+                "width": 1,
+                "mask_hex": "0x00004000",
+                "access": "read-write",
+                "description": "Flash memory power-down mode during Sleep mode This bit determines whether the Flash memory is in power-down mode or Idle mode when the device is in Sleep mode. The Flash must not be put in power-down while a program or "
+              }
+            ]
+          },
+          "bitfield_found": true,
+          "bitfield": {
+            "name": "LATENCY",
+            "lsb": 0,
+            "msb": 3,
+            "width": 4,
+            "mask_hex": "0x0000000F",
+            "access": "read-write",
+            "description": "Latency These bits represent the ratio between the HCLK (AHB clock) period and the Flash memory access time. ..."
+          }
+        },
+        "snap_check": null,
+        "fully_grounded": false,
+        "partially_grounded": false
+      },
+      "ground_truth": {
+        "mechanism_hit": false,
+        "grounded_hit": false,
+        "strict_hit": false,
+        "file_match": true,
+        "errata_section_hits": [],
+        "keyword_hits": []
+      }
+    },
+    {
+      "finding": {
+        "bitfield": "PLL1MBOOST[3:0], PLL1M[3:0], PLL1N[8:0], PLL1P/Q/R[6:0]",
+        "confidence": "high",
+        "cross_file_deps": [
+          "drivers/clock_control/clock_stm32_ll_u5.c: set_epod_booster() writes PLL1MBOOST immediately after LL_RCC_PLL1_Disable(); set_up_plls() then writes PLL1M/N/P/Q/R.",
+          "stm32cube/stm32u5xx/drivers/include/stm32u5xx_ll_rcc.h: LL_RCC_PLL1_Disable() only clears PLL1ON; software must poll PLL1RDY before programming protected PLL fields."
+        ],
+        "doc_code": "RM0456",
+        "doc_page": 526,
+        "doc_quote": "This bit can be written only when the PLL1 is disabled (PLL1ON = 0 and PLL1RDY = 0).",
+        "doc_section": "Section 11.8.9 (RCC_PLL1CFGR), PLL1M bitfield",
+        "fix_patch": "\tLL_RCC_PLL1_Disable();\n\twhile (LL_RCC_PLL1_IsReady() != 0U) {\n\t\t/* Wait for PLL1RDY=0 before touching PLL1CFGR/DIVR. */\n\t}\n",
+        "fw_file": "drivers/clock_control/clock_stm32_ll_u5.c",
+        "fw_line": 587,
+        "fw_quote": "\tLL_RCC_PLL1_Disable();",
+        "id": "U5-PLL1-RECFG-WITHOUT-RDY",
+        "peripheral": "RCC",
+        "register": "RCC_PLL1CFGR / RCC_PLL1DIVR / RCC_CR",
+        "root_cause": "After LL_RCC_PLL1_Disable(), the driver immediately proceeds to set_epod_booster(), which writes RCC_PLL1CFGR.PLL1MBOOST, and later writes PLL1M, PLL1N and the PLL1 post-dividers. If PLL1 was already running (for example after a chain-loaded bootloader), PLL1RDY can still be 1 for several cycles. Writes to PLL1MBOOST/M/N/P/Q/R are only guaranteed when PLL1ON=0 and PLL1RDY=0; otherwise the configuration can be ignored or the PLL can lock to an unintended frequency.",
+        "severity": "high",
+        "title": "PLL1 is reconfigured without waiting for PLL1RDY to clear"
+      },
+      "verification": {
+        "pdf_check": {
+          "status": "verified",
+          "cited_page": 526,
+          "matched_page": 526,
+          "exact_on_cited": true
+        },
+        "fw_check": {
+          "status": "verified",
+          "verified": true,
+          "matched_path": "drivers/clock_control/clock_stm32_ll_u5.c",
+          "claimed_line": 587,
+          "matched_line": 588
+        },
+        "svd_check": {
+          "found": true,
+          "peripheral": "RCC",
+          "base_address_hex": "0x46020C00",
+          "register": "RCC_PLL1CFGR",
+          "absolute_address_hex": "0x46020C28",
+          "offset_hex": "0x0028",
+          "reset_value_hex": "0x00000000",
+          "access": "read-write",
+          "register_schema": {
+            "name": "RCC_PLL1CFGR",
+            "offset_hex": "0x0028",
+            "size": 32,
+            "reset_value_hex": "0x00000000",
+            "access": "read-write",
+            "fields": [
+              {
+                "name": "PLL1SRC",
+                "lsb": 0,
+                "msb": 1,
+                "width": 2,
+                "mask_hex": "0x00000003",
+                "access": "read-write",
+                "description": "PLL1 entry clock source This bitfield is set and cleared by software to select PLL1 clock source. It can be written only when the PLL1 is disabled. In order to save power, when no PLL1 is used, this bitfield value must b"
+              },
+              {
+                "name": "PLL1RGE",
+                "lsb": 2,
+                "msb": 3,
+                "width": 2,
+                "mask_hex": "0x0000000C",
+                "access": "read-write",
+                "description": "PLL1 input frequency range This bit is set and reset by software to select the proper reference frequency range used for PLL1. It must be written before enabling the PLL1. 00-01-10: PLL1 input (ref1_ck) clock range frequ"
+              },
+              {
+                "name": "PLL1FRACEN",
+                "lsb": 4,
+                "msb": 4,
+                "width": 1,
+                "mask_hex": "0x00000010",
+                "access": "read-write",
+                "description": "PLL1 fractional latch enable This bit is set and reset by software to latch the content of PLL1FRACN in the ΣΔ modulator. In order to latch the PLL1FRACN value into the ΣΔ modulator, PLL1FRACEN must be set to 0, then set"
+              },
+              {
+                "name": "PLL1M",
+                "lsb": 8,
+                "msb": 11,
+                "width": 4,
+                "mask_hex": "0x00000F00",
+                "access": "read-write",
+                "description": "Prescaler for PLL1 This bitfield is set and cleared by software to configure the prescaler of the PLL1. The VCO1 input frequency is PLL1 input clock frequency/PLL1M. This bit can be written only when the PLL1 is disabled"
+              },
+              {
+                "name": "PLL1MBOOST",
+                "lsb": 12,
+                "msb": 15,
+                "width": 4,
+                "mask_hex": "0x0000F000",
+                "access": "read-write",
+                "description": "Prescaler for EPOD booster input clock This bitfield is set and cleared by software to configure the prescaler of the PLL1, used for the EPOD booster. The EPOD booster input frequency is PLL1�input�clock�frequency/PLL1MB"
+              },
+              {
+                "name": "PLL1PEN",
+                "lsb": 16,
+                "msb": 16,
+                "width": 1,
+                "mask_hex": "0x00010000",
+                "access": "read-write",
+                "description": "PLL1 DIVP divider output enable This bit is set and reset by software to enable the pll1_p_ck output of the PLL1. To save power, PLL1PEN and PLL1P bits must be set to 0 when pll1_p_ck is not used."
+              },
+              {
+                "name": "PLL1QEN",
+                "lsb": 17,
+                "msb": 17,
+                "width": 1,
+                "mask_hex": "0x00020000",
+                "access": "read-write",
+                "description": "PLL1 DIVQ divider output enable This bit is set and reset by software to enable the pll1_q_ck output of the PLL1. To save power, PLL1QEN and PLL1Q bits must be set to 0 when pll1_q_ck is not used."
+              },
+              {
+                "name": "PLL1REN",
+                "lsb": 18,
+                "msb": 18,
+                "width": 1,
+                "mask_hex": "0x00040000",
+                "access": "read-write",
+                "description": "PLL1 DIVR divider output enable This bit is set and reset by software to enable the pll1_r_ck output of the PLL1. To save power, PLL1RENPLL2REN and PLL1R bits must be set to 0 when pll1_r_ck is not used. This bit can be "
+              }
+            ]
+          },
+          "bitfield_found": true,
+          "bitfield": {
+            "name": "PLL1MBOOST",
+            "lsb": 12,
+            "msb": 15,
+            "width": 4,
+            "mask_hex": "0x0000F000",
+            "access": "read-write",
+            "description": "Prescaler for EPOD booster input clock This bitfield is set and cleared by software to configure the prescaler of the PLL1, used for the EPOD booster. The EPOD booster input frequency is PLL1�input�clock�frequency/PLL1MB"
+          }
+        },
+        "snap_check": {
+          "noul": 0.9845278859138489,
+          "elapsed_s": 0.83
+        },
+        "fully_grounded": true,
+        "partially_grounded": true
+      },
+      "ground_truth": {
+        "mechanism_hit": false,
+        "grounded_hit": false,
+        "strict_hit": false,
+        "file_match": true,
+        "errata_section_hits": [],
+        "keyword_hits": [
+          "pll"
+        ]
+      }
+    },
+    {
+      "finding": {
+        "bitfield": "PLL2SRC[1:0], PLL2M[3:0], PLL2N[8:0], PLL2P/Q/R[6:0]",
+        "confidence": "high",
+        "cross_file_deps": [
+          "drivers/clock_control/clock_stm32_ll_u5.c: set_up_plls() programs PLL2SRC/M/N/P/Q/R and then sets PLL2ON without first disabling PLL2.",
+          "stm32cube/stm32u5xx/drivers/include/stm32u5xx_ll_rcc.h: LL_RCC_PLL2_Disable()/LL_RCC_PLL2_IsReady() are the required disable/poll primitives."
+        ],
+        "doc_code": "RM0456",
+        "doc_page": 528,
+        "doc_quote": "This bit can be written only when the PLL2 is disabled (PLL2ON = 0 and PLL2RDY = 0).",
+        "doc_section": "Section 11.8.10 (RCC_PLL2CFGR), PLL2M bitfield",
+        "fix_patch": "#if defined(STM32_PLL2_ENABLED)\n\tLL_RCC_PLL2_Disable();\n\twhile (LL_RCC_PLL2_IsReady() != 0U) {\n\t\t/* Wait for PLL2RDY=0 before programming PLL2. */\n\t}\n\t/* ... existing PLL2 source/divider programming ... */\n#endif\n",
+        "fw_file": "drivers/clock_control/clock_stm32_ll_u5.c",
+        "fw_line": 656,
+        "fw_quote": "\t\tLL_RCC_PLL2_SetSource(LL_RCC_PLL2SOURCE_HSE);",
+        "id": "U5-PLL2-CFG-WHILE-ENABLED",
+        "peripheral": "RCC",
+        "register": "RCC_PLL2CFGR / RCC_PLL2DIVR / RCC_CR",
+        "root_cause": "The PLL2 block is configured as if it were off: PLL2SRC, PLL2M, PLL2N, the output dividers and PLL2ON are written with no preceding disable or RDY poll. If PLL2 was left enabled by a bootloader or an earlier stage, the protected fields are not writable and PLL2 may keep running at the old frequency. This is the same precondition that the PLL1 path partially handles, but here it is not handled at all.",
+        "severity": "high",
+        "title": "PLL2 is programmed without first disabling it and waiting for PLL2RDY"
+      },
+      "verification": {
+        "pdf_check": {
+          "status": "verified",
+          "cited_page": 528,
+          "matched_page": 528,
+          "exact_on_cited": true
+        },
+        "fw_check": {
+          "status": "verified",
+          "verified": true,
+          "matched_path": "drivers/clock_control/clock_stm32_ll_u5.c",
+          "claimed_line": 656,
+          "matched_line": 657
+        },
+        "svd_check": {
+          "found": true,
+          "peripheral": "RCC",
+          "base_address_hex": "0x46020C00",
+          "register": "RCC_PLL2CFGR",
+          "absolute_address_hex": "0x46020C2C",
+          "offset_hex": "0x002C",
+          "reset_value_hex": "0x00000000",
+          "access": "read-write",
+          "register_schema": {
+            "name": "RCC_PLL2CFGR",
+            "offset_hex": "0x002C",
+            "size": 32,
+            "reset_value_hex": "0x00000000",
+            "access": "read-write",
+            "fields": [
+              {
+                "name": "PLL2SRC",
+                "lsb": 0,
+                "msb": 1,
+                "width": 2,
+                "mask_hex": "0x00000003",
+                "access": "read-write",
+                "description": "PLL2 entry clock source This bitfield is set and cleared by software to select PLL2 clock source. It can be written only when the PLL2 is disabled. To save power, when no PLL2 is used, this bitfield value must be�zero."
+              },
+              {
+                "name": "PLL2RGE",
+                "lsb": 2,
+                "msb": 3,
+                "width": 2,
+                "mask_hex": "0x0000000C",
+                "access": "read-write",
+                "description": "PLL2 input frequency range This bitfield is set and reset by software to select the proper reference frequency range used for�PLL2. It must be written before enabling the PLL2. 00-01-10: PLL2 input (ref2_ck) clock range "
+              },
+              {
+                "name": "PLL2FRACEN",
+                "lsb": 4,
+                "msb": 4,
+                "width": 1,
+                "mask_hex": "0x00000010",
+                "access": "read-write",
+                "description": "PLL2 fractional latch enable This bit is set and reset by software to latch the content of PLL2FRACN in the ΣΔ modulator. In order to latch the PLL2FRACN value into the ΣΔ modulator, PLL2FRACEN must be set to 0, then set"
+              },
+              {
+                "name": "PLL2M",
+                "lsb": 8,
+                "msb": 11,
+                "width": 4,
+                "mask_hex": "0x00000F00",
+                "access": "read-write",
+                "description": "Prescaler for PLL2 This bitfield is set and cleared by software to configure the prescaler of the PLL2. The VCO2 input frequency is PLL2 input clock frequency/PLL2M. This bit can be written only when the PLL2 is disabled"
+              },
+              {
+                "name": "PLL2PEN",
+                "lsb": 16,
+                "msb": 16,
+                "width": 1,
+                "mask_hex": "0x00010000",
+                "access": "read-write",
+                "description": "PLL2 DIVP divider output enable This bit is set and reset by software to enable the pll2_p_ck output of the PLL2. To save power, PLL2PEN and PLL2P bits must be set to 0 when pll2_p_ck is not used."
+              },
+              {
+                "name": "PLL2QEN",
+                "lsb": 17,
+                "msb": 17,
+                "width": 1,
+                "mask_hex": "0x00020000",
+                "access": "read-write",
+                "description": "PLL2 DIVQ divider output enable This bit is set and reset by software to enable the pll2_q_ck output of the PLL2. To save power, PLL2QEN and PLL2Q bits must be set to 0 when pll2_q_ck is not used."
+              },
+              {
+                "name": "PLL2REN",
+                "lsb": 18,
+                "msb": 18,
+                "width": 1,
+                "mask_hex": "0x00040000",
+                "access": "read-write",
+                "description": "PLL2 DIVR divider output enable This bit is set and reset by software to enable the pll2_r_ck output of the PLL2. To save power, PLL2REN and PLL2R bits must be set to 0 when pll2_r_ck is not used."
+              }
+            ]
+          },
+          "bitfield_found": true,
+          "bitfield": {
+            "name": "PLL2SRC",
+            "lsb": 0,
+            "msb": 1,
+            "width": 2,
+            "mask_hex": "0x00000003",
+            "access": "read-write",
+            "description": "PLL2 entry clock source This bitfield is set and cleared by software to select PLL2 clock source. It can be written only when the PLL2 is disabled. To save power, when no PLL2 is used, this bitfield value must be�zero."
+          }
+        },
+        "snap_check": {
+          "noul": 0.9937993884086609,
+          "elapsed_s": 0.81
+        },
+        "fully_grounded": true,
+        "partially_grounded": true
+      },
+      "ground_truth": {
+        "mechanism_hit": false,
+        "grounded_hit": false,
+        "strict_hit": false,
+        "file_match": true,
+        "errata_section_hits": [],
+        "keyword_hits": []
+      }
+    },
+    {
+      "finding": {
+        "bitfield": "PLL3SRC[1:0], PLL3M[3:0], PLL3N[8:0], PLL3P/Q/R[6:0]",
+        "confidence": "high",
+        "cross_file_deps": [
+          "drivers/clock_control/clock_stm32_ll_u5.c: set_up_plls() programs PLL3SRC/M/N/P/Q/R and then sets PLL3ON without first disabling PLL3.",
+          "stm32cube/stm32u5xx/drivers/include/stm32u5xx_ll_rcc.h: LL_RCC_PLL3_Disable()/LL_RCC_PLL3_IsReady() are the required disable/poll primitives."
+        ],
+        "doc_code": "RM0456",
+        "doc_page": 529,
+        "doc_quote": "This bitfield can be written only when the PLL3 is disabled (PLL3ON = 0 and PLL3RDY = 0).",
+        "doc_section": "Section 11.8.11 (RCC_PLL3CFGR), PLL3M bitfield",
+        "fix_patch": "#if defined(STM32_PLL3_ENABLED)\n\tLL_RCC_PLL3_Disable();\n\twhile (LL_RCC_PLL3_IsReady() != 0U) {\n\t\t/* Wait for PLL3RDY=0 before programming PLL3. */\n\t}\n\t/* ... existing PLL3 source/divider programming ... */\n#endif\n",
+        "fw_file": "drivers/clock_control/clock_stm32_ll_u5.c",
+        "fw_line": 708,
+        "fw_quote": "\t\tLL_RCC_PLL3_SetSource(LL_RCC_PLL3SOURCE_HSE);",
+        "id": "U5-PLL3-CFG-WHILE-ENABLED",
+        "peripheral": "RCC",
+        "register": "RCC_PLL3CFGR / RCC_PLL3DIVR / RCC_CR",
+        "root_cause": "PLL3 is configured without first clearing PLL3ON and waiting for PLL3RDY=0. Any earlier PLL3 use makes the PLL3M/N/P/Q/R and source writes ineffective or unsafe; the driver then sets PLL3ON again and may wait forever for a ready flag that does not correspond to the intended configuration.",
+        "severity": "high",
+        "title": "PLL3 is programmed without first disabling it and waiting for PLL3RDY"
+      },
+      "verification": {
+        "pdf_check": {
+          "status": "verified",
+          "cited_page": 529,
+          "matched_page": 529,
+          "exact_on_cited": true
+        },
+        "fw_check": {
+          "status": "verified",
+          "verified": true,
+          "matched_path": "drivers/clock_control/clock_stm32_ll_u5.c",
+          "claimed_line": 708,
+          "matched_line": 709
+        },
+        "svd_check": {
+          "found": true,
+          "peripheral": "RCC",
+          "base_address_hex": "0x46020C00",
+          "register": "RCC_PLL3CFGR",
+          "absolute_address_hex": "0x46020C30",
+          "offset_hex": "0x0030",
+          "reset_value_hex": "0x00000000",
+          "access": "read-write",
+          "register_schema": {
+            "name": "RCC_PLL3CFGR",
+            "offset_hex": "0x0030",
+            "size": 32,
+            "reset_value_hex": "0x00000000",
+            "access": "read-write",
+            "fields": [
+              {
+                "name": "PLL3SRC",
+                "lsb": 0,
+                "msb": 1,
+                "width": 2,
+                "mask_hex": "0x00000003",
+                "access": "read-write",
+                "description": "PLL3 entry clock source This bitfield is set and cleared by software to select PLL3 clock source. It can be written only when the PLL3 is disabled. To save power, when no PLL3 is used, this bitfield value must be�zero."
+              },
+              {
+                "name": "PLL3RGE",
+                "lsb": 2,
+                "msb": 3,
+                "width": 2,
+                "mask_hex": "0x0000000C",
+                "access": "read-write",
+                "description": "PLL3 input frequency range This bit is set and reset by software to select the proper reference frequency range used for�PLL3. It must be written before enabling the PLL3. 00-01-10: PLL3 input (ref3_ck) clock range frequ"
+              },
+              {
+                "name": "PLL3FRACEN",
+                "lsb": 4,
+                "msb": 4,
+                "width": 1,
+                "mask_hex": "0x00000010",
+                "access": "read-write",
+                "description": "PLL3 fractional latch enable This bit is set and reset by software to latch the content of PLL3FRACN in the ΣΔ modulator. In order to latch the PLL3FRACN value into the ΣΔ modulator, PLL3FRACEN must be set to 0, then set"
+              },
+              {
+                "name": "PLL3M",
+                "lsb": 8,
+                "msb": 11,
+                "width": 4,
+                "mask_hex": "0x00000F00",
+                "access": "read-write",
+                "description": "Prescaler for PLL3 This bitfield is set and cleared by software to configure the prescaler of the PLL3. The VCO3 input frequency is PLL3 input clock frequency/PLL3M. This bitfield can be written only when the PLL3 is dis"
+              },
+              {
+                "name": "PLL3PEN",
+                "lsb": 16,
+                "msb": 16,
+                "width": 1,
+                "mask_hex": "0x00010000",
+                "access": "read-write",
+                "description": "PLL3 DIVP divider output enable This bit is set and reset by software to enable the pll3_p_ck output of the PLL3. To save power, PLL3PEN and PLL3P bits must be set to 0 when pll3_p_ck is not used."
+              },
+              {
+                "name": "PLL3QEN",
+                "lsb": 17,
+                "msb": 17,
+                "width": 1,
+                "mask_hex": "0x00020000",
+                "access": "read-write",
+                "description": "PLL3 DIVQ divider output enable This bit is set and reset by software to enable the pll3_q_ck output of the PLL3. To save power, PLL3QEN and PLL3Q bits must be set to 0 when pll3_q_ck is not used."
+              },
+              {
+                "name": "PLL3REN",
+                "lsb": 18,
+                "msb": 18,
+                "width": 1,
+                "mask_hex": "0x00040000",
+                "access": "read-write",
+                "description": "PLL3 DIVR divider output enable This bit is set and reset by software to enable the pll3_r_ck output of the PLL3. To save power, PLL3REN and PLL3R bits must be set to 0 when pll3_r_ck is not used."
+              }
+            ]
+          },
+          "bitfield_found": true,
+          "bitfield": {
+            "name": "PLL3SRC",
+            "lsb": 0,
+            "msb": 1,
+            "width": 2,
+            "mask_hex": "0x00000003",
+            "access": "read-write",
+            "description": "PLL3 entry clock source This bitfield is set and cleared by software to select PLL3 clock source. It can be written only when the PLL3 is disabled. To save power, when no PLL3 is used, this bitfield value must be�zero."
+          }
+        },
+        "snap_check": {
+          "noul": 0.934752881526947,
+          "elapsed_s": 0.83
+        },
+        "fully_grounded": true,
+        "partially_grounded": true
+      },
+      "ground_truth": {
+        "mechanism_hit": false,
+        "grounded_hit": false,
+        "strict_hit": false,
+        "file_match": true,
+        "errata_section_hits": [],
+        "keyword_hits": []
+      }
+    }
+  ]
+}

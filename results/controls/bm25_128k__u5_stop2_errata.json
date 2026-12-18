@@ -1,0 +1,82 @@
+{
+  "case_id": "u5_stop2_errata",
+  "control_type": "post_fix_clean",
+  "family": "stm32u5",
+  "arm": "bm25_128k",
+  "prompt_tokens": 151819,
+  "cached_tokens": 0,
+  "elapsed_s": 66.88,
+  "false_positive_on_fixed_bug": false,
+  "summary": {
+    "total_findings": 1,
+    "pdf_verified_quotes": 1,
+    "pdf_located_quotes": 1,
+    "fw_verified": 1,
+    "svd_verified": 0,
+    "mechanism_hit": false,
+    "grounded_hit": false,
+    "strict_hit": false,
+    "components_total": 2,
+    "components_hit": 0
+  },
+  "findings": [
+    {
+      "finding": {
+        "bitfield": "NVIC priority field for PWR_S3WU_IRQn",
+        "confidence": "high",
+        "cross_file_deps": [
+          "soc/st/stm32/stm32u5x/power.c pwr_stop3_isr (line 87) and IRQ_CONNECT (line 269)",
+          "RTC/TAMP wake-up interrupt sources described in ES0499 section 2.2.14",
+          "PWR_WUSR WUFx flag / PWR_WUCR3 WUSELx internal wake-up sources"
+        ],
+        "doc_code": "ES0499",
+        "doc_page": 12,
+        "doc_quote": "Set the PWR_S3WU interrupt with a lower priority than the internal source interrupt (RTC or TAMP).",
+        "doc_section": "2.2.14",
+        "fix_patch": "IRQ_CONNECT(PWR_S3WU_IRQn, 1, pwr_stop3_isr, 0, 0); /* or any numeric priority greater than the RTC/TAMP IRQ priority */",
+        "fw_file": "soc/st/stm32/stm32u5x/power.c",
+        "fw_line": 269,
+        "fw_quote": "IRQ_CONNECT(PWR_S3WU_IRQn, 0,",
+        "id": "PWR-S3WU-PRIO-1",
+        "peripheral": "PWR / NVIC",
+        "register": "NVIC_IPR (PWR_S3WU_IRQn priority)",
+        "root_cause": "ES0499 2.2.14 states that for internal wake-up sources (WUSELx = 11) both PWR_S3WU and the RTC/TAMP interrupt are generated on wake-up from Stop 3, and that PWR_S3WU must be given a lower priority than the internal source so the RTC/TAMP handler runs first and clears the source flag. On Cortex-M, priority value 0 is the highest priority, so passing 0 makes PWR_S3WU run before RTC/TAMP, violating the required ordering. The pwr_stop3_isr can then be entered while WUFx is still set (or race with the internal source flag), contrary to the errata workaround which expects the PWR_S3WU ISR to be entered after the flag was cleared and to return without clearing any flag.",
+        "severity": "high",
+        "title": "PWR_S3WU IRQ connected at priority 0 (highest), violating Stop 3 wake-up errata ordering"
+      },
+      "verification": {
+        "pdf_check": {
+          "status": "verified",
+          "cited_page": 12,
+          "matched_page": 12,
+          "exact_on_cited": true
+        },
+        "fw_check": {
+          "status": "verified",
+          "verified": true,
+          "matched_path": "soc/st/stm32/stm32u5x/power.c",
+          "claimed_line": 269,
+          "matched_line": 54
+        },
+        "svd_check": {
+          "found": false,
+          "reason": "Peripheral 'PWR / NVIC' not in SVD"
+        },
+        "snap_check": {
+          "noul": 0.9954942464828491,
+          "elapsed_s": 6.17
+        },
+        "fully_grounded": false,
+        "partially_grounded": true
+      },
+      "ground_truth": {
+        "mechanism_hit": false,
+        "grounded_hit": false,
+        "strict_hit": false,
+        "file_match": true,
+        "errata_section_hits": [],
+        "keyword_hits": []
+      }
+    }
+  ]
+}

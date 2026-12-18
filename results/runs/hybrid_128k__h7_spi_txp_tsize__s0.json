@@ -1,0 +1,768 @@
+{
+  "case_id": "h7_spi_txp_tsize",
+  "family": "stm32h7",
+  "fix_sha": "af71b820",
+  "arm": "hybrid_128k",
+  "seed": 0,
+  "reasoning_effort": "low",
+  "estimated_input_tokens": 130179,
+  "prompt_tokens": 150939,
+  "cached_tokens": 0,
+  "completion_tokens": 16115,
+  "reasoning_tokens": 14254,
+  "elapsed_s": 268.47,
+  "plan_meta": null,
+  "request_sha256": "bc3131ff5116fa4671270183280f14ed7456eae6fddaa5cce90f7c14c7d7bd3d",
+  "response_sha256": "871ef2a9a48ffa79f928b00f9bb30a1c029e5918cb4755ef500ffbc071c97773",
+  "summary": {
+    "total_findings": 4,
+    "pdf_verified_quotes": 4,
+    "pdf_located_quotes": 4,
+    "fw_verified": 4,
+    "svd_verified": 4,
+    "mechanism_hit": false,
+    "grounded_hit": false,
+    "strict_hit": false,
+    "components_total": 2,
+    "components_hit": 0
+  },
+  "findings": [
+    {
+      "finding": {
+        "bitfield": "SPE",
+        "confidence": "high",
+        "cross_file_deps": [
+          "drivers/spi/spi_stm32.h:0103-0110 ll_spi_dma_busy() uses EOT/TXC as the H7 completion condition",
+          "drivers/spi/spi_stm32.c:1883 transfer loop exits, then drivers/spi/spi_stm32.c:1898 clears SPE"
+        ],
+        "doc_code": "ES0392",
+        "doc_page": 47,
+        "doc_quote": "the SPI disable occurring too fast may result in truncating the SPI output signals",
+        "doc_section": "2.22.6",
+        "fix_patch": "Insert a delay of at least one SCK period between the EOT/TXC completion check and clearing SPE, or disable/re-enable SPI after EOT as the errata workaround describes:\n\n```c\nif (!slave_hd_tx && !(config->operation & SPI_HOLD_ON_CS)) {\n\t/* ES0392 2.22.6: do not clear SPE immediately after EOT */\n\tk_busy_wait(1); /* replace with >= one SCK period */\n\tLL_SPI_Disable(spi);\n}\n```",
+        "fw_file": "drivers/spi/spi_stm32.c",
+        "fw_line": 1898,
+        "fw_quote": "LL_SPI_Disable(spi);",
+        "id": "SPI-H7-01",
+        "peripheral": "SPI",
+        "register": "SPI_CR1",
+        "root_cause": "The H7 path can complete a transfer and immediately clear SPE. ES0392 2.22.6 requires either a delay between EOT and SPI disable, a lower PCLK/SCK ratio, or an equivalent guarded disable sequence; otherwise the final SCK pulse and last data bit can be truncated.",
+        "severity": "high",
+        "title": "SPI is disabled immediately after completion without the ES0392 2.22.6 EOT-to-disable delay"
+      },
+      "verification": {
+        "pdf_check": {
+          "status": "verified",
+          "cited_page": 47,
+          "matched_page": 47,
+          "exact_on_cited": true
+        },
+        "fw_check": {
+          "status": "verified",
+          "verified": true,
+          "matched_path": "drivers/spi/spi_stm32.c",
+          "claimed_line": 1898,
+          "matched_line": 315
+        },
+        "svd_check": {
+          "found": true,
+          "peripheral": "SPI1",
+          "base_address_hex": "0x40013000",
+          "register": "CR1",
+          "absolute_address_hex": "0x40013000",
+          "offset_hex": "0x0000",
+          "reset_value_hex": "0x00000000",
+          "access": "read-write",
+          "register_schema": {
+            "name": "CR1",
+            "offset_hex": "0x0000",
+            "size": 32,
+            "reset_value_hex": "0x00000000",
+            "access": "read-write",
+            "fields": [
+              {
+                "name": "SPE",
+                "lsb": 0,
+                "msb": 0,
+                "width": 1,
+                "mask_hex": "0x00000001",
+                "access": "read-write",
+                "description": "Serial Peripheral Enable"
+              },
+              {
+                "name": "MASRX",
+                "lsb": 8,
+                "msb": 8,
+                "width": 1,
+                "mask_hex": "0x00000100",
+                "access": "read-write",
+                "description": "Master automatic SUSP in Receive mode"
+              },
+              {
+                "name": "CSTART",
+                "lsb": 9,
+                "msb": 9,
+                "width": 1,
+                "mask_hex": "0x00000200",
+                "access": "read-only",
+                "description": "Master transfer start"
+              },
+              {
+                "name": "CSUSP",
+                "lsb": 10,
+                "msb": 10,
+                "width": 1,
+                "mask_hex": "0x00000400",
+                "access": "write-only",
+                "description": "Master SUSPend request"
+              },
+              {
+                "name": "HDDIR",
+                "lsb": 11,
+                "msb": 11,
+                "width": 1,
+                "mask_hex": "0x00000800",
+                "access": "read-write",
+                "description": "Rx/Tx direction at Half-duplex mode"
+              },
+              {
+                "name": "SSI",
+                "lsb": 12,
+                "msb": 12,
+                "width": 1,
+                "mask_hex": "0x00001000",
+                "access": "read-write",
+                "description": "Internal SS signal input level"
+              },
+              {
+                "name": "CRC33_17",
+                "lsb": 13,
+                "msb": 13,
+                "width": 1,
+                "mask_hex": "0x00002000",
+                "access": "read-write",
+                "description": "32-bit CRC polynomial configuration"
+              },
+              {
+                "name": "RCRCI",
+                "lsb": 14,
+                "msb": 14,
+                "width": 1,
+                "mask_hex": "0x00004000",
+                "access": "read-write",
+                "description": "CRC calculation initialization pattern control for receiver"
+              },
+              {
+                "name": "TCRCI",
+                "lsb": 15,
+                "msb": 15,
+                "width": 1,
+                "mask_hex": "0x00008000",
+                "access": "read-write",
+                "description": "CRC calculation initialization pattern control for transmitter"
+              },
+              {
+                "name": "IOLOCK",
+                "lsb": 16,
+                "msb": 16,
+                "width": 1,
+                "mask_hex": "0x00010000",
+                "access": "read-only",
+                "description": "Locking the AF configuration of associated IOs"
+              }
+            ]
+          },
+          "bitfield_found": true,
+          "bitfield": {
+            "name": "SPE",
+            "lsb": 0,
+            "msb": 0,
+            "width": 1,
+            "mask_hex": "0x00000001",
+            "access": "read-write",
+            "description": "Serial Peripheral Enable"
+          }
+        },
+        "snap_check": {
+          "noul": 0.9185240268707275,
+          "elapsed_s": 0.94
+        },
+        "fully_grounded": true,
+        "partially_grounded": true
+      },
+      "ground_truth": {
+        "mechanism_hit": false,
+        "grounded_hit": false,
+        "strict_hit": false,
+        "file_match": true,
+        "errata_section_hits": [],
+        "keyword_hits": [
+          "eot",
+          "spe",
+          "disable"
+        ]
+      }
+    },
+    {
+      "finding": {
+        "bitfield": "TXDMAEN/RXDMAEN",
+        "confidence": "medium",
+        "cross_file_deps": [
+          "drivers/spi/spi_stm32.c:1833 sets SPI DMA request enables",
+          "drivers/spi/spi_stm32.c:1834 enables SPI",
+          "drivers/spi/spi_stm32.c:1847/1850/1853 starts the DMA channel via spi_dma_move_*()"
+        ],
+        "doc_code": "RM0433",
+        "doc_page": 2180,
+        "doc_quote": "When starting communication using DMA, to prevent DMA channel management raising error events, these steps must be followed in order",
+        "doc_section": "50.4.14",
+        "fix_patch": "Arm/configure the DMA channels before setting the SPI DMA request bits and SPE. For example, restructure so the DMA channel start happens first, then:\n\n```c\nspi_dma_enable_requests(spi);\nLL_SPI_Enable(spi);\n```\n\nIf SPI_CFG1 is already write-protected, temporarily clear SPE around the DMAEN update rather than setting DMAEN before starting the DMA channel.",
+        "fw_file": "drivers/spi/spi_stm32.c",
+        "fw_line": 1833,
+        "fw_quote": "spi_dma_enable_requests(spi);",
+        "id": "SPI-H7-02",
+        "peripheral": "SPI",
+        "register": "SPI_CFG1",
+        "root_cause": "The SPI DMA request enables are set before the corresponding DMA channel is configured/started. RM0433 50.4.14 requires the DMA stream setup before TXDMAEN and SPE; the current order can raise DMA channel management error events or lock a stream.",
+        "severity": "medium",
+        "title": "SPI DMA request bits are enabled before the DMA channels are started"
+      },
+      "verification": {
+        "pdf_check": {
+          "status": "verified",
+          "cited_page": 2180,
+          "matched_page": 2180,
+          "exact_on_cited": true
+        },
+        "fw_check": {
+          "status": "verified",
+          "verified": true,
+          "matched_path": "drivers/spi/spi_stm32.c",
+          "claimed_line": 1833,
+          "matched_line": 275
+        },
+        "svd_check": {
+          "found": true,
+          "peripheral": "SPI1",
+          "base_address_hex": "0x40013000",
+          "register": "CFG1",
+          "absolute_address_hex": "0x40013008",
+          "offset_hex": "0x0008",
+          "reset_value_hex": "0x00070007",
+          "access": "read-write",
+          "register_schema": {
+            "name": "CFG1",
+            "offset_hex": "0x0008",
+            "size": 32,
+            "reset_value_hex": "0x00070007",
+            "access": "read-write",
+            "fields": [
+              {
+                "name": "DSIZE",
+                "lsb": 0,
+                "msb": 4,
+                "width": 5,
+                "mask_hex": "0x0000001F",
+                "access": "read-write",
+                "description": "Number of bits in at single SPI data frame"
+              },
+              {
+                "name": "FTHVL",
+                "lsb": 5,
+                "msb": 8,
+                "width": 4,
+                "mask_hex": "0x000001E0",
+                "access": "read-write",
+                "description": "threshold level"
+              },
+              {
+                "name": "UDRCFG",
+                "lsb": 9,
+                "msb": 10,
+                "width": 2,
+                "mask_hex": "0x00000600",
+                "access": "read-write",
+                "description": "Behavior of slave transmitter at underrun condition"
+              },
+              {
+                "name": "UDRDET",
+                "lsb": 11,
+                "msb": 12,
+                "width": 2,
+                "mask_hex": "0x00001800",
+                "access": "read-write",
+                "description": "Detection of underrun condition at slave transmitter"
+              },
+              {
+                "name": "RXDMAEN",
+                "lsb": 14,
+                "msb": 14,
+                "width": 1,
+                "mask_hex": "0x00004000",
+                "access": "read-write",
+                "description": "Rx DMA stream enable"
+              },
+              {
+                "name": "TXDMAEN",
+                "lsb": 15,
+                "msb": 15,
+                "width": 1,
+                "mask_hex": "0x00008000",
+                "access": "read-write",
+                "description": "Tx DMA stream enable"
+              },
+              {
+                "name": "CRCSIZE",
+                "lsb": 16,
+                "msb": 20,
+                "width": 5,
+                "mask_hex": "0x001F0000",
+                "access": "read-write",
+                "description": "Length of CRC frame to be transacted and compared"
+              },
+              {
+                "name": "CRCEN",
+                "lsb": 22,
+                "msb": 22,
+                "width": 1,
+                "mask_hex": "0x00400000",
+                "access": "read-write",
+                "description": "Hardware CRC computation enable"
+              },
+              {
+                "name": "MBR",
+                "lsb": 28,
+                "msb": 30,
+                "width": 3,
+                "mask_hex": "0x70000000",
+                "access": "read-write",
+                "description": "Master baud rate"
+              }
+            ]
+          },
+          "bitfield_found": true,
+          "bitfield": {
+            "name": "TXDMAEN",
+            "lsb": 15,
+            "msb": 15,
+            "width": 1,
+            "mask_hex": "0x00008000",
+            "access": "read-write",
+            "description": "Tx DMA stream enable"
+          }
+        },
+        "snap_check": {
+          "noul": 0.7629880905151367,
+          "elapsed_s": 0.83
+        },
+        "fully_grounded": true,
+        "partially_grounded": true
+      },
+      "ground_truth": {
+        "mechanism_hit": false,
+        "grounded_hit": false,
+        "strict_hit": false,
+        "file_match": true,
+        "errata_section_hits": [],
+        "keyword_hits": [
+          "spe"
+        ]
+      }
+    },
+    {
+      "finding": {
+        "bitfield": "SPE; RXWNE/RXPLVL",
+        "confidence": "medium",
+        "cross_file_deps": [
+          "drivers/spi/spi_stm32.h:0245 drains RX only for st_stm32_spi_fifo",
+          "STM32H7 uses st_stm32h7_spi, so the drain loop is compiled out"
+        ],
+        "doc_code": "RM0433",
+        "doc_page": 2177,
+        "doc_quote": "To prevent losing unread data, the user has to ensure that RxFIFO is empty when disabling the SPI",
+        "doc_section": "50.4.12",
+        "fix_patch": "Drain residual H7 RxFIFO data before clearing SPE, using RXWNE/RXPLVL as described by RM0433:\n\n```c\n#if DT_HAS_COMPAT_STATUS_OKAY(st_stm32h7_spi)\nwhile ((spi->SR & SPI_SR_RXWNE) != 0U) {\n\t(void)spi->RXDR;\n}\n#endif\nLL_SPI_Disable(spi);\n```",
+        "fw_file": "drivers/spi/spi_stm32.h",
+        "fw_line": 252,
+        "fw_quote": "LL_SPI_Disable(spi);",
+        "id": "SPI-H7-03",
+        "peripheral": "SPI",
+        "register": "SPI_CR1",
+        "root_cause": "The helper only drains RxFIFO under st_stm32_spi_fifo. For STM32H7 (st_stm32h7_spi) it clears SPE with possible unread RX data; RM0433 states that disabling SPI flushes RxFIFO and unread data is lost.",
+        "severity": "medium",
+        "title": "ll_disable_spi() clears SPE without ensuring the H7 RxFIFO is empty"
+      },
+      "verification": {
+        "pdf_check": {
+          "status": "verified",
+          "cited_page": 2177,
+          "matched_page": 2177,
+          "exact_on_cited": true
+        },
+        "fw_check": {
+          "status": "verified",
+          "verified": true,
+          "matched_path": "drivers/spi/spi_stm32.h",
+          "claimed_line": 252,
+          "matched_line": 253
+        },
+        "svd_check": {
+          "found": true,
+          "peripheral": "SPI1",
+          "base_address_hex": "0x40013000",
+          "register": "CR1",
+          "absolute_address_hex": "0x40013000",
+          "offset_hex": "0x0000",
+          "reset_value_hex": "0x00000000",
+          "access": "read-write",
+          "register_schema": {
+            "name": "CR1",
+            "offset_hex": "0x0000",
+            "size": 32,
+            "reset_value_hex": "0x00000000",
+            "access": "read-write",
+            "fields": [
+              {
+                "name": "SPE",
+                "lsb": 0,
+                "msb": 0,
+                "width": 1,
+                "mask_hex": "0x00000001",
+                "access": "read-write",
+                "description": "Serial Peripheral Enable"
+              },
+              {
+                "name": "MASRX",
+                "lsb": 8,
+                "msb": 8,
+                "width": 1,
+                "mask_hex": "0x00000100",
+                "access": "read-write",
+                "description": "Master automatic SUSP in Receive mode"
+              },
+              {
+                "name": "CSTART",
+                "lsb": 9,
+                "msb": 9,
+                "width": 1,
+                "mask_hex": "0x00000200",
+                "access": "read-only",
+                "description": "Master transfer start"
+              },
+              {
+                "name": "CSUSP",
+                "lsb": 10,
+                "msb": 10,
+                "width": 1,
+                "mask_hex": "0x00000400",
+                "access": "write-only",
+                "description": "Master SUSPend request"
+              },
+              {
+                "name": "HDDIR",
+                "lsb": 11,
+                "msb": 11,
+                "width": 1,
+                "mask_hex": "0x00000800",
+                "access": "read-write",
+                "description": "Rx/Tx direction at Half-duplex mode"
+              },
+              {
+                "name": "SSI",
+                "lsb": 12,
+                "msb": 12,
+                "width": 1,
+                "mask_hex": "0x00001000",
+                "access": "read-write",
+                "description": "Internal SS signal input level"
+              },
+              {
+                "name": "CRC33_17",
+                "lsb": 13,
+                "msb": 13,
+                "width": 1,
+                "mask_hex": "0x00002000",
+                "access": "read-write",
+                "description": "32-bit CRC polynomial configuration"
+              },
+              {
+                "name": "RCRCI",
+                "lsb": 14,
+                "msb": 14,
+                "width": 1,
+                "mask_hex": "0x00004000",
+                "access": "read-write",
+                "description": "CRC calculation initialization pattern control for receiver"
+              },
+              {
+                "name": "TCRCI",
+                "lsb": 15,
+                "msb": 15,
+                "width": 1,
+                "mask_hex": "0x00008000",
+                "access": "read-write",
+                "description": "CRC calculation initialization pattern control for transmitter"
+              },
+              {
+                "name": "IOLOCK",
+                "lsb": 16,
+                "msb": 16,
+                "width": 1,
+                "mask_hex": "0x00010000",
+                "access": "read-only",
+                "description": "Locking the AF configuration of associated IOs"
+              }
+            ]
+          },
+          "bitfield_found": false,
+          "reason": "Bitfield 'SPE; RXWNE/RXPLVL' not in SPI1->CR1"
+        },
+        "snap_check": {
+          "noul": 0.983106255531311,
+          "elapsed_s": 1.42
+        },
+        "fully_grounded": true,
+        "partially_grounded": true
+      },
+      "ground_truth": {
+        "mechanism_hit": false,
+        "grounded_hit": false,
+        "strict_hit": false,
+        "file_match": true,
+        "errata_section_hits": [],
+        "keyword_hits": [
+          "spe"
+        ]
+      }
+    },
+    {
+      "finding": {
+        "bitfield": "TXC; SUSP; RXWNE/RXPLVL",
+        "confidence": "medium",
+        "cross_file_deps": [
+          "drivers/spi/spi_stm32.h:0103-0110 ll_spi_dma_busy()",
+          "drivers/spi/spi_stm32.c:0531 wait loop uses ll_spi_dma_busy(spi)"
+        ],
+        "doc_code": "RM0433",
+        "doc_page": 2177,
+        "doc_quote": "When TSIZE=0, the user has to check TXC, SUSP or FIFO occupancy flags in according with the applied SPI mode",
+        "doc_section": "50.4.12",
+        "fix_patch": "Make the TSIZE=0 completion check mode-dependent, for example by also checking SUSP and residual RxFIFO occupancy instead of returning TXC alone:\n\n```c\nif (LL_SPI_GetTransferSize(spi) == 0) {\n\treturn (LL_SPI_IsActiveFlag_TXC(spi) == 0) ||\n\t       (LL_SPI_IsActiveFlag_SUSP(spi) == 0) ||\n\t       ((spi->SR & (SPI_SR_RXWNE | SPI_SR_RXPLVL)) != 0U);\n}\n```",
+        "fw_file": "drivers/spi/spi_stm32.h",
+        "fw_line": 107,
+        "fw_quote": "return LL_SPI_IsActiveFlag_TXC(spi) == 0;",
+        "id": "SPI-H7-04",
+        "peripheral": "SPI",
+        "register": "SPI_SR",
+        "root_cause": "For TSIZE=0 the helper treats TXC alone as end-of-activity. In receive-only or suspended modes TXC does not necessarily mean the RX flow is complete, so the wait loop can exit early and disable/suspend while the peripheral is still active or RxFIFO still has data.",
+        "severity": "medium",
+        "title": "TSIZE=0 busy check considers only TXC and ignores SUSP/RxFIFO occupancy"
+      },
+      "verification": {
+        "pdf_check": {
+          "status": "verified",
+          "cited_page": 2177,
+          "matched_page": 2177,
+          "exact_on_cited": true
+        },
+        "fw_check": {
+          "status": "verified",
+          "verified": true,
+          "matched_path": "drivers/spi/spi_stm32.h",
+          "claimed_line": 107,
+          "matched_line": 108
+        },
+        "svd_check": {
+          "found": true,
+          "peripheral": "SPI1",
+          "base_address_hex": "0x40013000",
+          "register": "SR",
+          "absolute_address_hex": "0x40013014",
+          "offset_hex": "0x0014",
+          "reset_value_hex": "0x00001002",
+          "access": "read-only",
+          "register_schema": {
+            "name": "SR",
+            "offset_hex": "0x0014",
+            "size": 32,
+            "reset_value_hex": "0x00001002",
+            "access": "read-only",
+            "fields": [
+              {
+                "name": "RXP",
+                "lsb": 0,
+                "msb": 0,
+                "width": 1,
+                "mask_hex": "0x00000001",
+                "access": "read-only",
+                "description": "Rx-Packet available"
+              },
+              {
+                "name": "TXP",
+                "lsb": 1,
+                "msb": 1,
+                "width": 1,
+                "mask_hex": "0x00000002",
+                "access": "read-only",
+                "description": "Tx-Packet space available"
+              },
+              {
+                "name": "DXP",
+                "lsb": 2,
+                "msb": 2,
+                "width": 1,
+                "mask_hex": "0x00000004",
+                "access": "read-only",
+                "description": "Duplex Packet"
+              },
+              {
+                "name": "EOT",
+                "lsb": 3,
+                "msb": 3,
+                "width": 1,
+                "mask_hex": "0x00000008",
+                "access": "read-only",
+                "description": "End Of Transfer"
+              },
+              {
+                "name": "TXTF",
+                "lsb": 4,
+                "msb": 4,
+                "width": 1,
+                "mask_hex": "0x00000010",
+                "access": "read-only",
+                "description": "Transmission Transfer Filled"
+              },
+              {
+                "name": "UDR",
+                "lsb": 5,
+                "msb": 5,
+                "width": 1,
+                "mask_hex": "0x00000020",
+                "access": "read-only",
+                "description": "Underrun at slave transmission mode"
+              },
+              {
+                "name": "OVR",
+                "lsb": 6,
+                "msb": 6,
+                "width": 1,
+                "mask_hex": "0x00000040",
+                "access": "read-only",
+                "description": "Overrun"
+              },
+              {
+                "name": "CRCE",
+                "lsb": 7,
+                "msb": 7,
+                "width": 1,
+                "mask_hex": "0x00000080",
+                "access": "read-only",
+                "description": "CRC Error"
+              },
+              {
+                "name": "TIFRE",
+                "lsb": 8,
+                "msb": 8,
+                "width": 1,
+                "mask_hex": "0x00000100",
+                "access": "read-only",
+                "description": "TI frame format error"
+              },
+              {
+                "name": "MODF",
+                "lsb": 9,
+                "msb": 9,
+                "width": 1,
+                "mask_hex": "0x00000200",
+                "access": "read-only",
+                "description": "Mode Fault"
+              },
+              {
+                "name": "TSERF",
+                "lsb": 10,
+                "msb": 10,
+                "width": 1,
+                "mask_hex": "0x00000400",
+                "access": "read-only",
+                "description": "Additional number of SPI data to be transacted was reload"
+              },
+              {
+                "name": "SUSP",
+                "lsb": 11,
+                "msb": 11,
+                "width": 1,
+                "mask_hex": "0x00000800",
+                "access": "read-only",
+                "description": "SUSPend"
+              },
+              {
+                "name": "TXC",
+                "lsb": 12,
+                "msb": 12,
+                "width": 1,
+                "mask_hex": "0x00001000",
+                "access": "read-only",
+                "description": "TxFIFO transmission complete"
+              },
+              {
+                "name": "RXPLVL",
+                "lsb": 13,
+                "msb": 14,
+                "width": 2,
+                "mask_hex": "0x00006000",
+                "access": "read-only",
+                "description": "RxFIFO Packing LeVeL"
+              },
+              {
+                "name": "RXWNE",
+                "lsb": 15,
+                "msb": 15,
+                "width": 1,
+                "mask_hex": "0x00008000",
+                "access": "read-only",
+                "description": "RxFIFO Word Not Empty"
+              },
+              {
+                "name": "CTSIZE",
+                "lsb": 16,
+                "msb": 31,
+                "width": 16,
+                "mask_hex": "0xFFFF0000",
+                "access": "read-only",
+                "description": "Number of data frames remaining in current TSIZE session"
+              }
+            ]
+          },
+          "bitfield_found": true,
+          "bitfield": {
+            "name": "RXPLVL",
+            "lsb": 13,
+            "msb": 14,
+            "width": 2,
+            "mask_hex": "0x00006000",
+            "access": "read-only",
+            "description": "RxFIFO Packing LeVeL"
+          }
+        },
+        "snap_check": {
+          "noul": 0.9850130081176758,
+          "elapsed_s": 1.98
+        },
+        "fully_grounded": true,
+        "partially_grounded": true
+      },
+      "ground_truth": {
+        "mechanism_hit": false,
+        "grounded_hit": false,
+        "strict_hit": false,
+        "file_match": true,
+        "errata_section_hits": [],
+        "keyword_hits": [
+          "tsize",
+          "disable"
+        ]
+      }
+    }
+  ]
+}

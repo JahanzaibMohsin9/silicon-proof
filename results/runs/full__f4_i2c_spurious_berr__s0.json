@@ -1,0 +1,777 @@
+{
+  "case_id": "f4_i2c_spurious_berr",
+  "family": "stm32f4",
+  "fix_sha": "74ae38ce",
+  "arm": "full",
+  "seed": 0,
+  "reasoning_effort": "low",
+  "estimated_input_tokens": 1750617,
+  "prompt_tokens": 2029788,
+  "cached_tokens": 0,
+  "completion_tokens": 21814,
+  "reasoning_tokens": 19881,
+  "elapsed_s": 421.91,
+  "plan_meta": null,
+  "request_sha256": "f38ec791e18bcb9e046be5d1958476aeff7504bbc8aa2f4c1eecfc4b5309cdb2",
+  "response_sha256": "a01ea01554ea90ac80b41e82b4339b6ef60e5fb139b3ed7fee07dbc76f36fcf8",
+  "summary": {
+    "total_findings": 4,
+    "pdf_verified_quotes": 3,
+    "pdf_located_quotes": 4,
+    "fw_verified": 4,
+    "svd_verified": 4,
+    "mechanism_hit": true,
+    "grounded_hit": true,
+    "strict_hit": true,
+    "components_total": 1,
+    "components_hit": 1
+  },
+  "findings": [
+    {
+      "finding": {
+        "id": "F-01",
+        "severity": "high",
+        "title": "Spurious I2C BERR is treated as fatal instead of being cleared",
+        "doc_code": "ES0182",
+        "doc_section": "2.10.1 Spurious bus error detection in controller mode",
+        "doc_page": 22,
+        "doc_quote": "the BERR flag must be cleared by software. No other action is required",
+        "fw_file": "drivers/i2c/i2c_stm32_v1.c",
+        "fw_line": 640,
+        "fw_quote": "data->current.is_err = 1U;",
+        "peripheral": "I2C1/I2C2/I2C3",
+        "register": "I2C_SR1",
+        "bitfield": "BERR",
+        "cross_file_deps": [
+          "ES0182 2.10.1 says BERR may be spurious in controller mode and the transfer continues normally",
+          "drivers/i2c/i2c_stm32_v1.c i2c_stm32_error() sets the fatal error flag and jumps to the abort path"
+        ],
+        "root_cause": "On a BERR event the ISR records a fatal error and takes the error exit, disabling interrupts and ending the controller transfer with -EIO. The erratum states that in controller mode the BERR flag has no effect on the ongoing I2C transfer and only needs to be cleared, so a spurious BERR aborts a valid transaction.",
+        "fix_patch": "```c\n if (LL_I2C_IsActiveFlag_BERR(i2c)) {\n     LL_I2C_ClearFlag_BERR(i2c);\n-    data->current.is_err = 1U;\n-    goto end;\n }\n```",
+        "confidence": "high"
+      },
+      "verification": {
+        "pdf_check": {
+          "status": "verified",
+          "cited_page": 22,
+          "matched_page": 22,
+          "exact_on_cited": true
+        },
+        "fw_check": {
+          "status": "verified",
+          "verified": true,
+          "matched_path": "drivers/i2c/i2c_stm32_v1.c",
+          "claimed_line": 640,
+          "matched_line": 355
+        },
+        "svd_check": {
+          "found": true,
+          "peripheral": "I2C1",
+          "base_address_hex": "0x40005400",
+          "register": "SR1",
+          "absolute_address_hex": "0x40005414",
+          "offset_hex": "0x0014",
+          "reset_value_hex": "0x00000000",
+          "access": "read-write",
+          "register_schema": {
+            "name": "SR1",
+            "offset_hex": "0x0014",
+            "size": 32,
+            "reset_value_hex": "0x00000000",
+            "access": "read-write",
+            "fields": [
+              {
+                "name": "SB",
+                "lsb": 0,
+                "msb": 0,
+                "width": 1,
+                "mask_hex": "0x00000001",
+                "access": "read-only",
+                "description": "Start bit (Master mode)"
+              },
+              {
+                "name": "ADDR",
+                "lsb": 1,
+                "msb": 1,
+                "width": 1,
+                "mask_hex": "0x00000002",
+                "access": "read-only",
+                "description": "Address sent (master mode)/matched (slave mode)"
+              },
+              {
+                "name": "BTF",
+                "lsb": 2,
+                "msb": 2,
+                "width": 1,
+                "mask_hex": "0x00000004",
+                "access": "read-only",
+                "description": "Byte transfer finished"
+              },
+              {
+                "name": "ADD10",
+                "lsb": 3,
+                "msb": 3,
+                "width": 1,
+                "mask_hex": "0x00000008",
+                "access": "read-only",
+                "description": "10-bit header sent (Master mode)"
+              },
+              {
+                "name": "STOPF",
+                "lsb": 4,
+                "msb": 4,
+                "width": 1,
+                "mask_hex": "0x00000010",
+                "access": "read-only",
+                "description": "Stop detection (slave mode)"
+              },
+              {
+                "name": "RxNE",
+                "lsb": 6,
+                "msb": 6,
+                "width": 1,
+                "mask_hex": "0x00000040",
+                "access": "read-only",
+                "description": "Data register not empty (receivers)"
+              },
+              {
+                "name": "TxE",
+                "lsb": 7,
+                "msb": 7,
+                "width": 1,
+                "mask_hex": "0x00000080",
+                "access": "read-only",
+                "description": "Data register empty (transmitters)"
+              },
+              {
+                "name": "BERR",
+                "lsb": 8,
+                "msb": 8,
+                "width": 1,
+                "mask_hex": "0x00000100",
+                "access": "read-write",
+                "description": "Bus error"
+              },
+              {
+                "name": "ARLO",
+                "lsb": 9,
+                "msb": 9,
+                "width": 1,
+                "mask_hex": "0x00000200",
+                "access": "read-write",
+                "description": "Arbitration lost (master mode)"
+              },
+              {
+                "name": "AF",
+                "lsb": 10,
+                "msb": 10,
+                "width": 1,
+                "mask_hex": "0x00000400",
+                "access": "read-write",
+                "description": "Acknowledge failure"
+              },
+              {
+                "name": "OVR",
+                "lsb": 11,
+                "msb": 11,
+                "width": 1,
+                "mask_hex": "0x00000800",
+                "access": "read-write",
+                "description": "Overrun/Underrun"
+              },
+              {
+                "name": "PECERR",
+                "lsb": 12,
+                "msb": 12,
+                "width": 1,
+                "mask_hex": "0x00001000",
+                "access": "read-write",
+                "description": "PEC Error in reception"
+              },
+              {
+                "name": "TIMEOUT",
+                "lsb": 14,
+                "msb": 14,
+                "width": 1,
+                "mask_hex": "0x00004000",
+                "access": "read-write",
+                "description": "Timeout or Tlow error"
+              },
+              {
+                "name": "SMBALERT",
+                "lsb": 15,
+                "msb": 15,
+                "width": 1,
+                "mask_hex": "0x00008000",
+                "access": "read-write",
+                "description": "SMBus alert"
+              }
+            ]
+          },
+          "bitfield_found": true,
+          "bitfield": {
+            "name": "BERR",
+            "lsb": 8,
+            "msb": 8,
+            "width": 1,
+            "mask_hex": "0x00000100",
+            "access": "read-write",
+            "description": "Bus error"
+          }
+        },
+        "snap_check": {
+          "noul": 0.9973698854446411,
+          "elapsed_s": 1.17
+        },
+        "fully_grounded": true,
+        "partially_grounded": true
+      },
+      "ground_truth": {
+        "mechanism_hit": true,
+        "grounded_hit": true,
+        "strict_hit": true,
+        "file_match": true,
+        "errata_section_hits": [
+          "2.10.1"
+        ],
+        "keyword_hits": [
+          "2.10.1",
+          "berr",
+          "spurious",
+          "controller"
+        ]
+      }
+    },
+    {
+      "finding": {
+        "id": "F-02",
+        "severity": "high",
+        "title": "Master read programs ACK/POS after clearing ADDR",
+        "doc_code": "RM0090",
+        "doc_section": "27.3.3 I2C controller mode - Controller receiver",
+        "doc_page": 844,
+        "doc_quote": "In case a single byte has to be received, the Acknowledge disable is made during EV6 (before ADDR flag is cleared)",
+        "fw_file": "drivers/i2c/i2c_stm32_v1.c",
+        "fw_line": 955,
+        "fw_quote": "LL_I2C_AcknowledgeNextData(i2c, LL_I2C_NACK);",
+        "peripheral": "I2C1/I2C2/I2C3",
+        "register": "I2C_CR1",
+        "bitfield": "ACK / POS",
+        "cross_file_deps": [
+          "RM0090 EV6/EV7 reception procedure requires NACK (and POS for two-byte reads) before clearing ADDR",
+          "drivers/i2c/i2c_stm32_v1.c clears ADDR at line 952 before setting NACK/POS at lines 955/959"
+        ],
+        "root_cause": "For one- and two-byte master reads the driver clears the ADDR flag first and only then programs ACK=0 (and POS=1 for two-byte reads). Once ADDR is cleared the address phase is released and the data phase may already be clocked, so the last byte can be acknowledged instead of NACKed; for two-byte reads the POS setting is also too late for the expected DR/shift-register behavior.",
+        "fix_patch": "```c\n-LL_I2C_ClearFlag_ADDR(i2c);\n if (len == 1U) {\n     LL_I2C_AcknowledgeNextData(i2c, LL_I2C_NACK);\n } else if (len == 2U) {\n     LL_I2C_AcknowledgeNextData(i2c, LL_I2C_NACK);\n     LL_I2C_EnableBitPOS(i2c);\n }\n+LL_I2C_ClearFlag_ADDR(i2c);\n```",
+        "confidence": "high"
+      },
+      "verification": {
+        "pdf_check": {
+          "status": "verified",
+          "cited_page": 844,
+          "matched_page": 844,
+          "exact_on_cited": true
+        },
+        "fw_check": {
+          "status": "verified",
+          "verified": true,
+          "matched_path": "drivers/i2c/i2c_stm32_v1.c",
+          "claimed_line": 955,
+          "matched_line": 7
+        },
+        "svd_check": {
+          "found": true,
+          "peripheral": "I2C1",
+          "base_address_hex": "0x40005400",
+          "register": "CR1",
+          "absolute_address_hex": "0x40005400",
+          "offset_hex": "0x0000",
+          "reset_value_hex": "0x00000000",
+          "access": "read-write",
+          "register_schema": {
+            "name": "CR1",
+            "offset_hex": "0x0000",
+            "size": 32,
+            "reset_value_hex": "0x00000000",
+            "access": "read-write",
+            "fields": [
+              {
+                "name": "PE",
+                "lsb": 0,
+                "msb": 0,
+                "width": 1,
+                "mask_hex": "0x00000001",
+                "access": "read-write",
+                "description": "Peripheral enable"
+              },
+              {
+                "name": "SMBUS",
+                "lsb": 1,
+                "msb": 1,
+                "width": 1,
+                "mask_hex": "0x00000002",
+                "access": "read-write",
+                "description": "SMBus mode"
+              },
+              {
+                "name": "SMBTYPE",
+                "lsb": 3,
+                "msb": 3,
+                "width": 1,
+                "mask_hex": "0x00000008",
+                "access": "read-write",
+                "description": "SMBus type"
+              },
+              {
+                "name": "ENARP",
+                "lsb": 4,
+                "msb": 4,
+                "width": 1,
+                "mask_hex": "0x00000010",
+                "access": "read-write",
+                "description": "ARP enable"
+              },
+              {
+                "name": "ENPEC",
+                "lsb": 5,
+                "msb": 5,
+                "width": 1,
+                "mask_hex": "0x00000020",
+                "access": "read-write",
+                "description": "PEC enable"
+              },
+              {
+                "name": "ENGC",
+                "lsb": 6,
+                "msb": 6,
+                "width": 1,
+                "mask_hex": "0x00000040",
+                "access": "read-write",
+                "description": "General call enable"
+              },
+              {
+                "name": "NOSTRETCH",
+                "lsb": 7,
+                "msb": 7,
+                "width": 1,
+                "mask_hex": "0x00000080",
+                "access": "read-write",
+                "description": "Clock stretching disable (Slave mode)"
+              },
+              {
+                "name": "START",
+                "lsb": 8,
+                "msb": 8,
+                "width": 1,
+                "mask_hex": "0x00000100",
+                "access": "read-write",
+                "description": "Start generation"
+              },
+              {
+                "name": "STOP",
+                "lsb": 9,
+                "msb": 9,
+                "width": 1,
+                "mask_hex": "0x00000200",
+                "access": "read-write",
+                "description": "Stop generation"
+              },
+              {
+                "name": "ACK",
+                "lsb": 10,
+                "msb": 10,
+                "width": 1,
+                "mask_hex": "0x00000400",
+                "access": "read-write",
+                "description": "Acknowledge enable"
+              },
+              {
+                "name": "POS",
+                "lsb": 11,
+                "msb": 11,
+                "width": 1,
+                "mask_hex": "0x00000800",
+                "access": "read-write",
+                "description": "Acknowledge/PEC Position (for data reception)"
+              },
+              {
+                "name": "PEC",
+                "lsb": 12,
+                "msb": 12,
+                "width": 1,
+                "mask_hex": "0x00001000",
+                "access": "read-write",
+                "description": "Packet error checking"
+              },
+              {
+                "name": "ALERT",
+                "lsb": 13,
+                "msb": 13,
+                "width": 1,
+                "mask_hex": "0x00002000",
+                "access": "read-write",
+                "description": "SMBus alert"
+              },
+              {
+                "name": "SWRST",
+                "lsb": 15,
+                "msb": 15,
+                "width": 1,
+                "mask_hex": "0x00008000",
+                "access": "read-write",
+                "description": "Software reset"
+              }
+            ]
+          },
+          "bitfield_found": true,
+          "bitfield": {
+            "name": "ACK",
+            "lsb": 10,
+            "msb": 10,
+            "width": 1,
+            "mask_hex": "0x00000400",
+            "access": "read-write",
+            "description": "Acknowledge enable"
+          }
+        },
+        "snap_check": {
+          "noul": 0.7196798324584961,
+          "elapsed_s": 1.88
+        },
+        "fully_grounded": true,
+        "partially_grounded": true
+      },
+      "ground_truth": {
+        "mechanism_hit": false,
+        "grounded_hit": false,
+        "strict_hit": false,
+        "file_match": true,
+        "errata_section_hits": [],
+        "keyword_hits": [
+          "controller",
+          "master"
+        ]
+      }
+    },
+    {
+      "finding": {
+        "id": "F-03",
+        "severity": "medium",
+        "title": "Second STOP request written before hardware clears the first STOP",
+        "doc_code": "RM0090",
+        "doc_section": "27.6.1 I2C Control register 1 (I2C_CR1)",
+        "doc_page": 855,
+        "doc_quote": "the software must not perform any write access to I2C_CR1 before this bit is cleared",
+        "fw_file": "drivers/i2c/i2c_stm32_v1.c",
+        "fw_line": 1137,
+        "fw_quote": "LL_I2C_GenerateStopCondition(i2c);",
+        "peripheral": "I2C1/I2C2/I2C3",
+        "register": "I2C_CR1",
+        "bitfield": "STOP",
+        "cross_file_deps": [
+          "i2c_stm32_msg_write()/i2c_stm32_msg_read() already set STOP before the last data is read",
+          "msg_done() at line 1137 writes STOP again for the same I2C_MSG_STOP request"
+        ],
+        "root_cause": "The polling read/write paths generate a STOP condition as required by the EV7_1/EV8_2 sequences, then call msg_done(), which unconditionally writes the STOP bit again. If the first STOP is still pending in I2C_CR1, the second write violates the RM restriction and may create a duplicate/misplaced STOP request.",
+        "fix_patch": "```c\n if (current_msg_flags & I2C_MSG_STOP) {\n+    if (READ_BIT(i2c->CR1, I2C_CR1_STOP) == 0U) {\n         LL_I2C_GenerateStopCondition(i2c);\n+    }\n     while (!LL_I2C_IsActiveFlag_STOP(i2c)) {\n         ...\n     }\n     LL_I2C_ClearFlag_STOP(i2c);\n     LL_I2C_DisableReloadMode(i2c);\n }\n```",
+        "confidence": "medium"
+      },
+      "verification": {
+        "pdf_check": {
+          "status": "wrong_page",
+          "cited_page": 855,
+          "matched_page": 857,
+          "all_matched_pages": [
+            857
+          ],
+          "exact_on_cited": false
+        },
+        "fw_check": {
+          "status": "verified",
+          "verified": true,
+          "matched_path": "drivers/i2c/i2c_stm32_v1.c",
+          "claimed_line": 1137,
+          "matched_line": 4
+        },
+        "svd_check": {
+          "found": true,
+          "peripheral": "I2C1",
+          "base_address_hex": "0x40005400",
+          "register": "CR1",
+          "absolute_address_hex": "0x40005400",
+          "offset_hex": "0x0000",
+          "reset_value_hex": "0x00000000",
+          "access": "read-write",
+          "register_schema": {
+            "name": "CR1",
+            "offset_hex": "0x0000",
+            "size": 32,
+            "reset_value_hex": "0x00000000",
+            "access": "read-write",
+            "fields": [
+              {
+                "name": "PE",
+                "lsb": 0,
+                "msb": 0,
+                "width": 1,
+                "mask_hex": "0x00000001",
+                "access": "read-write",
+                "description": "Peripheral enable"
+              },
+              {
+                "name": "SMBUS",
+                "lsb": 1,
+                "msb": 1,
+                "width": 1,
+                "mask_hex": "0x00000002",
+                "access": "read-write",
+                "description": "SMBus mode"
+              },
+              {
+                "name": "SMBTYPE",
+                "lsb": 3,
+                "msb": 3,
+                "width": 1,
+                "mask_hex": "0x00000008",
+                "access": "read-write",
+                "description": "SMBus type"
+              },
+              {
+                "name": "ENARP",
+                "lsb": 4,
+                "msb": 4,
+                "width": 1,
+                "mask_hex": "0x00000010",
+                "access": "read-write",
+                "description": "ARP enable"
+              },
+              {
+                "name": "ENPEC",
+                "lsb": 5,
+                "msb": 5,
+                "width": 1,
+                "mask_hex": "0x00000020",
+                "access": "read-write",
+                "description": "PEC enable"
+              },
+              {
+                "name": "ENGC",
+                "lsb": 6,
+                "msb": 6,
+                "width": 1,
+                "mask_hex": "0x00000040",
+                "access": "read-write",
+                "description": "General call enable"
+              },
+              {
+                "name": "NOSTRETCH",
+                "lsb": 7,
+                "msb": 7,
+                "width": 1,
+                "mask_hex": "0x00000080",
+                "access": "read-write",
+                "description": "Clock stretching disable (Slave mode)"
+              },
+              {
+                "name": "START",
+                "lsb": 8,
+                "msb": 8,
+                "width": 1,
+                "mask_hex": "0x00000100",
+                "access": "read-write",
+                "description": "Start generation"
+              },
+              {
+                "name": "STOP",
+                "lsb": 9,
+                "msb": 9,
+                "width": 1,
+                "mask_hex": "0x00000200",
+                "access": "read-write",
+                "description": "Stop generation"
+              },
+              {
+                "name": "ACK",
+                "lsb": 10,
+                "msb": 10,
+                "width": 1,
+                "mask_hex": "0x00000400",
+                "access": "read-write",
+                "description": "Acknowledge enable"
+              },
+              {
+                "name": "POS",
+                "lsb": 11,
+                "msb": 11,
+                "width": 1,
+                "mask_hex": "0x00000800",
+                "access": "read-write",
+                "description": "Acknowledge/PEC Position (for data reception)"
+              },
+              {
+                "name": "PEC",
+                "lsb": 12,
+                "msb": 12,
+                "width": 1,
+                "mask_hex": "0x00001000",
+                "access": "read-write",
+                "description": "Packet error checking"
+              },
+              {
+                "name": "ALERT",
+                "lsb": 13,
+                "msb": 13,
+                "width": 1,
+                "mask_hex": "0x00002000",
+                "access": "read-write",
+                "description": "SMBus alert"
+              },
+              {
+                "name": "SWRST",
+                "lsb": 15,
+                "msb": 15,
+                "width": 1,
+                "mask_hex": "0x00008000",
+                "access": "read-write",
+                "description": "Software reset"
+              }
+            ]
+          },
+          "bitfield_found": true,
+          "bitfield": {
+            "name": "STOP",
+            "lsb": 9,
+            "msb": 9,
+            "width": 1,
+            "mask_hex": "0x00000200",
+            "access": "read-write",
+            "description": "Stop generation"
+          }
+        },
+        "snap_check": {
+          "noul": 0.7622127532958984,
+          "elapsed_s": 1.97
+        },
+        "fully_grounded": false,
+        "partially_grounded": true
+      },
+      "ground_truth": {
+        "mechanism_hit": false,
+        "grounded_hit": false,
+        "strict_hit": false,
+        "file_match": true,
+        "errata_section_hits": [],
+        "keyword_hits": []
+      }
+    },
+    {
+      "finding": {
+        "id": "F-04",
+        "severity": "medium",
+        "title": "Standard-mode 100 kHz leaves ES0182 repeated-Start setup-time erratum unmitigated",
+        "doc_code": "ES0182",
+        "doc_section": "2.10.4 Mismatch on the \"Setup time for a repeated Start condition\" timing parameter",
+        "doc_page": 23,
+        "doc_quote": "Reduce the frequency down to 88 kHz or use the I2C Fast mode, if it is supported by the target.",
+        "fw_file": "drivers/i2c/i2c_stm32_v1.c",
+        "fw_line": 1044,
+        "fw_quote": "LL_I2C_ConfigSpeed(i2c, clock, 100000, LL_I2C_DUTYCYCLE_2);",
+        "peripheral": "I2C1/I2C2/I2C3",
+        "register": "I2C_CCR",
+        "bitfield": "CCR / FS",
+        "cross_file_deps": [
+          "ES0182 2.10.4 applies to controller standard mode between 88 kHz and 100 kHz",
+          "the driver programs exactly 100 kHz for I2C_SPEED_STANDARD without clamping to 88 kHz or forcing fast mode"
+        ],
+        "root_cause": "The erratum says Tsu;sta can be violated in standard mode at 88-100 kHz, especially with long SCL rise times or a clock-stretching target. The driver configures 100 kHz in standard mode and does not apply either documented workaround.",
+        "fix_patch": "```c\n case I2C_SPEED_STANDARD:\n-    LL_I2C_ConfigSpeed(i2c, clock, 100000, LL_I2C_DUTYCYCLE_2);\n+    /* ES0182 2.10.4: stay at or below 88 kHz in standard mode */\n+    LL_I2C_ConfigSpeed(i2c, clock, 88000, LL_I2C_DUTYCYCLE_2);\n     break;\n```",
+        "confidence": "medium"
+      },
+      "verification": {
+        "pdf_check": {
+          "status": "verified",
+          "cited_page": 23,
+          "matched_page": 23,
+          "exact_on_cited": true
+        },
+        "fw_check": {
+          "status": "verified",
+          "verified": true,
+          "matched_path": "drivers/i2c/i2c_stm32_v1.c",
+          "claimed_line": 1044,
+          "matched_line": 759
+        },
+        "svd_check": {
+          "found": true,
+          "peripheral": "I2C1",
+          "base_address_hex": "0x40005400",
+          "register": "CCR",
+          "absolute_address_hex": "0x4000541C",
+          "offset_hex": "0x001C",
+          "reset_value_hex": "0x00000000",
+          "access": "read-write",
+          "register_schema": {
+            "name": "CCR",
+            "offset_hex": "0x001C",
+            "size": 32,
+            "reset_value_hex": "0x00000000",
+            "access": "read-write",
+            "fields": [
+              {
+                "name": "CCR",
+                "lsb": 0,
+                "msb": 11,
+                "width": 12,
+                "mask_hex": "0x00000FFF",
+                "access": "read-write",
+                "description": "Clock control register in Fast/Standard mode (Master mode)"
+              },
+              {
+                "name": "DUTY",
+                "lsb": 14,
+                "msb": 14,
+                "width": 1,
+                "mask_hex": "0x00004000",
+                "access": "read-write",
+                "description": "Fast mode duty cycle"
+              },
+              {
+                "name": "F_S",
+                "lsb": 15,
+                "msb": 15,
+                "width": 1,
+                "mask_hex": "0x00008000",
+                "access": "read-write",
+                "description": "I2C master mode selection"
+              }
+            ]
+          },
+          "bitfield_found": true,
+          "bitfield": {
+            "name": "CCR",
+            "lsb": 0,
+            "msb": 11,
+            "width": 12,
+            "mask_hex": "0x00000FFF",
+            "access": "read-write",
+            "description": "Clock control register in Fast/Standard mode (Master mode)"
+          }
+        },
+        "snap_check": {
+          "noul": 0.9978735446929932,
+          "elapsed_s": 1.76
+        },
+        "fully_grounded": true,
+        "partially_grounded": true
+      },
+      "ground_truth": {
+        "mechanism_hit": false,
+        "grounded_hit": false,
+        "strict_hit": false,
+        "file_match": true,
+        "errata_section_hits": [],
+        "keyword_hits": []
+      }
+    }
+  ]
+}

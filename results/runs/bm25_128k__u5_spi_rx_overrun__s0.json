@@ -1,0 +1,422 @@
+{
+  "case_id": "u5_spi_rx_overrun",
+  "family": "stm32u5",
+  "fix_sha": "ae870244",
+  "arm": "bm25_128k",
+  "seed": 0,
+  "reasoning_effort": "low",
+  "estimated_input_tokens": 129897,
+  "prompt_tokens": 148919,
+  "cached_tokens": 148864,
+  "completion_tokens": 16066,
+  "reasoning_tokens": 13428,
+  "elapsed_s": 493.41,
+  "plan_meta": null,
+  "request_sha256": "020ad764a4a324832f9cd291a54d2625c2b61fc2f5a576819337784aa1096664",
+  "response_sha256": "81ef86715464c5dd69366461e96a643ae99ae329d58f94fb9d76524ab8252f5d",
+  "summary": {
+    "total_findings": 6,
+    "pdf_verified_quotes": 5,
+    "pdf_located_quotes": 5,
+    "fw_verified": 6,
+    "svd_verified": 1,
+    "mechanism_hit": false,
+    "grounded_hit": false,
+    "strict_hit": false,
+    "components_total": 1,
+    "components_hit": 0
+  },
+  "findings": [
+    {
+      "finding": {
+        "bitfield": "MODF / MODFC",
+        "confidence": "high",
+        "cross_file_deps": [
+          "drivers/spi/spi_stm32.c:1373 early return precedes drivers/spi/spi_stm32.c:1384 spi_stm32_get_err()",
+          "ES0499 2.23.5 additionally warns that MODF may fail to clear SPE in hardware"
+        ],
+        "doc_code": "RM0456",
+        "doc_page": 2944,
+        "doc_quote": "When MODF is set, SPE and IOLOCK bits of the SPI_CR1 register are reset and setting SPE again is blocked until MODF is cleared.",
+        "doc_section": "68.8.6 SPI status register (SPI_SR)",
+        "fix_patch": "In spi_stm32_isr(), handle MODF before the SPE check:\n```c\nif (LL_SPI_IsActiveFlag_MODF(spi)) {\n    ll_disable_spi(spi);          /* ES0499 2.23.5 workaround */\n    spi->IFCR = SPI_IFCR_MODFC;   /* W1C clear */\n}\nif (!LL_SPI_IsEnabled(spi)) {\n    return;\n}\n```",
+        "fw_file": "drivers/spi/spi_stm32.c",
+        "fw_line": 1373,
+        "fw_quote": "if (!LL_SPI_IsEnabled(spi)) {",
+        "id": "SPI-U5-01",
+        "peripheral": "SPI",
+        "register": "SPI_SR.MODF / SPI_IFCR.MODFC",
+        "root_cause": "A mode fault clears SPE in hardware. The ISR returns immediately when SPE is clear, so it never reaches spi_stm32_get_err() and never clears MODF. SPE then cannot be set again, leaving the SPI permanently disabled.",
+        "severity": "critical",
+        "title": "MODF is never cleared because ISR returns early when SPE is cleared"
+      },
+      "verification": {
+        "pdf_check": {
+          "status": "verified",
+          "cited_page": 2944,
+          "matched_page": 2944,
+          "exact_on_cited": true
+        },
+        "fw_check": {
+          "status": "verified",
+          "verified": true,
+          "matched_path": "drivers/spi/spi_stm32.c",
+          "claimed_line": 1373,
+          "matched_line": 53
+        },
+        "svd_check": {
+          "found": false,
+          "peripheral": "SPI1",
+          "reason": "Register 'SPI_SR.MODF / SPI_IFCR.MODFC' not in SPI1"
+        },
+        "snap_check": {
+          "noul": 0.9938018918037415,
+          "elapsed_s": 5.2
+        },
+        "fully_grounded": false,
+        "partially_grounded": true
+      },
+      "ground_truth": {
+        "mechanism_hit": false,
+        "grounded_hit": false,
+        "strict_hit": false,
+        "file_match": true,
+        "errata_section_hits": [],
+        "keyword_hits": [
+          "spi"
+        ]
+      }
+    },
+    {
+      "finding": {
+        "bitfield": "SPE",
+        "confidence": "high",
+        "cross_file_deps": [
+          "spi_stm32_release() can run immediately after transceive() completion without EOT/TXC or RxFIFO drain",
+          "ES0499 2.23.7 covers the related fast-disable output truncation"
+        ],
+        "doc_code": "RM0456",
+        "doc_page": 2924,
+        "doc_quote": "the clock is stopped even if the current frame transmission is not complete, and the content of the FIFOs is flushed and lost.",
+        "doc_section": "68.4.13 Disabling the SPI",
+        "fix_patch": "Before disabling in spi_stm32_release(), follow the master disable sequence:\n```c\nif (LL_SPI_GetMode(spi) == LL_SPI_MODE_MASTER &&\n    LL_SPI_IsActiveFlag_CSTART(spi)) {\n    while (!LL_SPI_IsActiveFlag_EOT(spi)) {\n    }\n}\nwhile (ll_rx_is_not_empty(spi)) {\n    (void)LL_SPI_ReceiveData8(spi); /* use DSIZE-width read */\n}\nk_busy_wait(1);\nll_disable_spi(spi);\n```",
+        "fw_file": "drivers/spi/spi_stm32.c",
+        "fw_line": 1661,
+        "fw_quote": "ll_disable_spi(cfg->spi);",
+        "id": "SPI-U5-02",
+        "peripheral": "SPI",
+        "register": "SPI_CR1.SPE",
+        "root_cause": "Release clears SPE unconditionally. If a master transfer is still finishing, the serial clock is cut and unread RxFIFO data is flushed, losing the last frame(s).",
+        "severity": "high",
+        "title": "spi_stm32_release() disables SPE without the required disable procedure"
+      },
+      "verification": {
+        "pdf_check": {
+          "status": "verified",
+          "cited_page": 2924,
+          "matched_page": 2924,
+          "exact_on_cited": true
+        },
+        "fw_check": {
+          "status": "verified",
+          "verified": true,
+          "matched_path": "drivers/spi/spi_stm32.c",
+          "claimed_line": 1661,
+          "matched_line": 341
+        },
+        "svd_check": {
+          "found": false,
+          "peripheral": "SPI1",
+          "reason": "Register 'SPI_CR1.SPE' not in SPI1"
+        },
+        "snap_check": {
+          "noul": 0.9643442630767822,
+          "elapsed_s": 3.36
+        },
+        "fully_grounded": false,
+        "partially_grounded": true
+      },
+      "ground_truth": {
+        "mechanism_hit": false,
+        "grounded_hit": false,
+        "strict_hit": false,
+        "file_match": true,
+        "errata_section_hits": [],
+        "keyword_hits": [
+          "spi"
+        ]
+      }
+    },
+    {
+      "finding": {
+        "bitfield": "RXDR[31:0] / DSIZE[4:0]",
+        "confidence": "high",
+        "cross_file_deps": [
+          "spi_stm32_configure() allows DSIZE > 8 bits; the ISR flush at line 1379 and transceive flush at line 2194 still use 8-bit reads"
+        ],
+        "doc_code": "RM0456",
+        "doc_page": 2948,
+        "doc_quote": "Read access of this register less than the configured data size is forbidden.",
+        "doc_section": "68.8.10 SPI receive data register (SPI_RXDR)",
+        "fix_patch": "Read RXDR with a width matching DSIZE, e.g.:\n```c\nuint32_t dsize = (spi->CFG1 & SPI_CFG1_DSIZE) >> SPI_CFG1_DSIZE_Pos;\nif (dsize <= 7) {\n    (void)LL_SPI_ReceiveData8(spi);\n} else if (dsize <= 15) {\n    (void)LL_SPI_ReceiveData16(spi);\n} else {\n    (void)LL_SPI_ReceiveData32(spi);\n}\n```\nApply at lines 1379 and 2194.",
+        "fw_file": "drivers/spi/spi_stm32.c",
+        "fw_line": 1379,
+        "fw_quote": "(void) LL_SPI_ReceiveData8(spi);",
+        "id": "SPI-U5-03",
+        "peripheral": "SPI",
+        "register": "SPI_RXDR",
+        "root_cause": "The RxFIFO flush path assumes 8-bit frames. For 16-bit or 32-bit DSIZE, an 8-bit read from RXDR is explicitly forbidden and can return spurious data or disturb FIFO handling.",
+        "severity": "high",
+        "title": "8-bit RXDR read used even when DSIZE is greater than 8 bits"
+      },
+      "verification": {
+        "pdf_check": {
+          "status": "verified",
+          "cited_page": 2948,
+          "matched_page": 2948,
+          "exact_on_cited": true
+        },
+        "fw_check": {
+          "status": "verified",
+          "verified": true,
+          "matched_path": "drivers/spi/spi_stm32.c",
+          "claimed_line": 1379,
+          "matched_line": 59
+        },
+        "svd_check": {
+          "found": true,
+          "peripheral": "SPI1",
+          "base_address_hex": "0x40013000",
+          "register": "SPI_RXDR",
+          "absolute_address_hex": "0x40013030",
+          "offset_hex": "0x0030",
+          "reset_value_hex": "0x00000000",
+          "access": "read-write",
+          "register_schema": {
+            "name": "SPI_RXDR",
+            "offset_hex": "0x0030",
+            "size": 32,
+            "reset_value_hex": "0x00000000",
+            "access": "read-write",
+            "fields": [
+              {
+                "name": "RXDR",
+                "lsb": 0,
+                "msb": 31,
+                "width": 32,
+                "mask_hex": "0xFFFFFFFF",
+                "access": "read-only",
+                "description": "receive data register The register serves as an interface with RxFIFO. When it is read, RxFIFO is accessed. Note: data is always right-aligned. Unused bits are read as zero when the register is read. Writing to the regis"
+              }
+            ]
+          },
+          "bitfield_found": true,
+          "bitfield": {
+            "name": "RXDR",
+            "lsb": 0,
+            "msb": 31,
+            "width": 32,
+            "mask_hex": "0xFFFFFFFF",
+            "access": "read-only",
+            "description": "receive data register The register serves as an interface with RxFIFO. When it is read, RxFIFO is accessed. Note: data is always right-aligned. Unused bits are read as zero when the register is read. Writing to the regis"
+          }
+        },
+        "snap_check": {
+          "noul": 0.9967247843742371,
+          "elapsed_s": 3.61
+        },
+        "fully_grounded": true,
+        "partially_grounded": true
+      },
+      "ground_truth": {
+        "mechanism_hit": false,
+        "grounded_hit": false,
+        "strict_hit": false,
+        "file_match": true,
+        "errata_section_hits": [],
+        "keyword_hits": [
+          "spi"
+        ]
+      }
+    },
+    {
+      "finding": {
+        "bitfield": "HDDIR",
+        "confidence": "high",
+        "cross_file_deps": [
+          "This early-return path is reachable when SPI was left enabled by SPI_HOLD_ON_CS or peripheral half-duplex TX",
+          "spi_stm32_set_transfer_direction() writes HDDIR based on write/read flags"
+        ],
+        "doc_code": "RM0456",
+        "doc_page": 2908,
+        "doc_quote": "Note that the SPI must be disabled when changing the direction of the communication.",
+        "doc_section": "68.4.4 Communications between one master and one slave",
+        "fix_patch": "Disable SPE before changing direction in the already-configured path:\n```c\nif (spi_context_configured(&data->ctx, config)) {\n    ll_disable_spi(spi);\n    spi_stm32_set_transfer_direction(dev, config, write, read);\n    return 0;\n}\n```",
+        "fw_file": "drivers/spi/spi_stm32.c",
+        "fw_line": 1480,
+        "fw_quote": "spi_stm32_set_transfer_direction(dev, config, write, read);",
+        "id": "SPI-U5-04",
+        "peripheral": "SPI",
+        "register": "SPI_CR1.HDDIR",
+        "root_cause": "When the same config is reused, spi_stm32_configure() returns after changing half-duplex direction without first disabling SPI. RM0456 requires SPE=0 while HDDIR is changed.",
+        "severity": "high",
+        "title": "Half-duplex direction changed while SPI may still be enabled"
+      },
+      "verification": {
+        "pdf_check": {
+          "status": "verified",
+          "cited_page": 2908,
+          "matched_page": 2908,
+          "exact_on_cited": true
+        },
+        "fw_check": {
+          "status": "verified",
+          "verified": true,
+          "matched_path": "drivers/spi/spi_stm32.c",
+          "claimed_line": 1480,
+          "matched_line": 160
+        },
+        "svd_check": {
+          "found": false,
+          "peripheral": "SPI1",
+          "reason": "Register 'SPI_CR1.HDDIR' not in SPI1"
+        },
+        "snap_check": {
+          "noul": 0.9757665991783142,
+          "elapsed_s": 12.36
+        },
+        "fully_grounded": false,
+        "partially_grounded": true
+      },
+      "ground_truth": {
+        "mechanism_hit": false,
+        "grounded_hit": false,
+        "strict_hit": false,
+        "file_match": true,
+        "errata_section_hits": [],
+        "keyword_hits": [
+          "spi"
+        ]
+      }
+    },
+    {
+      "finding": {
+        "bitfield": "TSIZE[15:0] / SSOE",
+        "confidence": "medium",
+        "cross_file_deps": [
+          "transceive() calls transceive_dma() at line 2204 before spi_stm32_set_transfer_size() at line 2209",
+          "spi_stm32_configure() may enable hardware NSS output through SSOE"
+        ],
+        "doc_code": "RM0456",
+        "doc_page": 2913,
+        "doc_quote": "the master must apply the proper TSIZE > 0 setting to control the NSS output correctly.",
+        "doc_section": "68.4.7 Slave select (NSS pin) management",
+        "fix_patch": "Program TSIZE before entering the DMA path:\n```c\n#ifdef CONFIG_SPI_STM32_DMA\nif (use_dma) {\n    ll_disable_int_dxp(spi);\n    ll_disable_int_eot(spi);\n    ret = spi_stm32_set_transfer_size(dev, config, tx_bufs, rx_bufs);\n    if (ret != 0) {\n        goto end;\n    }\n    ret = transceive_dma(dev, config);\n    goto end;\n}\n#endif\n```",
+        "fw_file": "drivers/spi/spi_stm32.c",
+        "fw_line": 2204,
+        "fw_quote": "ret = transceive_dma(dev, config);",
+        "id": "SPI-U5-05",
+        "peripheral": "SPI",
+        "register": "SPI_CR2.TSIZE",
+        "root_cause": "The DMA branch is taken before TSIZE is programmed. With hardware NSS output enabled, NSS is tied to CSTART/EOT and TSIZE must be valid; stale or zero TSIZE gives incorrect NSS behavior.",
+        "severity": "high",
+        "title": "DMA path skips TSIZE programming required for hardware NSS control"
+      },
+      "verification": {
+        "pdf_check": {
+          "status": "not_found",
+          "cited_page": 2913,
+          "matched_page": null,
+          "exact_on_cited": false
+        },
+        "fw_check": {
+          "status": "verified",
+          "verified": true,
+          "matched_path": "drivers/spi/spi_stm32.c",
+          "claimed_line": 2204,
+          "matched_line": 884
+        },
+        "svd_check": {
+          "found": false,
+          "peripheral": "SPI1",
+          "reason": "Register 'SPI_CR2.TSIZE' not in SPI1"
+        },
+        "snap_check": null,
+        "fully_grounded": false,
+        "partially_grounded": false
+      },
+      "ground_truth": {
+        "mechanism_hit": false,
+        "grounded_hit": false,
+        "strict_hit": false,
+        "file_match": true,
+        "errata_section_hits": [],
+        "keyword_hits": [
+          "dma",
+          "spi"
+        ]
+      }
+    },
+    {
+      "finding": {
+        "bitfield": "SPE / SCK, MOSI, NSS outputs",
+        "confidence": "high",
+        "cross_file_deps": [
+          "The half-duplex RX master branch in spi_stm32_isr() disables SPE as soon as the last byte is read",
+          "No EOT/TXC wait or post-EOT delay is applied before ll_disable_spi()"
+        ],
+        "doc_code": "ES0499",
+        "doc_page": 37,
+        "doc_quote": "the SPI disable occurring too fast may result in truncating the SPI output signals.",
+        "doc_section": "2.23.7 Truncation of SPI output signals after EOT event",
+        "fix_patch": "Do not disable SPE immediately in this branch. Let the normal completion path handle it, or wait for EOT and add a short delay:\n```c\nif (LL_SPI_IsActiveFlag_EOT(spi)) {\n    k_busy_wait(1);\n}\nll_disable_spi(spi);\n```",
+        "fw_file": "drivers/spi/spi_stm32.c",
+        "fw_line": 1405,
+        "fw_quote": "ll_disable_spi(spi);",
+        "id": "SPI-U5-06",
+        "peripheral": "SPI",
+        "register": "SPI_CR1.SPE",
+        "root_cause": "In half-duplex RX master mode the ISR disables SPI immediately after the last byte is received. With fast PCLK and slow SCK, disabling this soon after the last data bit can truncate the final SCK pulse or output signal, as described by ES0499 2.23.7.",
+        "severity": "high",
+        "title": "Immediate SPI disable in half-duplex RX ISR can truncate the last frame"
+      },
+      "verification": {
+        "pdf_check": {
+          "status": "verified",
+          "cited_page": 37,
+          "matched_page": 37,
+          "exact_on_cited": true
+        },
+        "fw_check": {
+          "status": "verified",
+          "verified": true,
+          "matched_path": "drivers/spi/spi_stm32.c",
+          "claimed_line": 1405,
+          "matched_line": 85
+        },
+        "svd_check": {
+          "found": false,
+          "peripheral": "SPI1",
+          "reason": "Register 'SPI_CR1.SPE' not in SPI1"
+        },
+        "snap_check": {
+          "noul": 0.9891350269317627,
+          "elapsed_s": 5.06
+        },
+        "fully_grounded": false,
+        "partially_grounded": true
+      },
+      "ground_truth": {
+        "mechanism_hit": false,
+        "grounded_hit": false,
+        "strict_hit": false,
+        "file_match": true,
+        "errata_section_hits": [],
+        "keyword_hits": [
+          "spi",
+          "rx"
+        ]
+      }
+    }
+  ]
+}

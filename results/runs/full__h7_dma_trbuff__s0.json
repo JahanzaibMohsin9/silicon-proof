@@ -1,0 +1,1711 @@
+{
+  "case_id": "h7_dma_trbuff",
+  "family": "stm32h7",
+  "fix_sha": "416e1fd5",
+  "arm": "full",
+  "seed": 0,
+  "reasoning_effort": "low",
+  "estimated_input_tokens": 2824821,
+  "prompt_tokens": 3327214,
+  "cached_tokens": 256,
+  "completion_tokens": 20131,
+  "reasoning_tokens": 17259,
+  "elapsed_s": 334.56,
+  "plan_meta": null,
+  "request_sha256": "634464fec1dfd6a8d5e199ba8d422faece8bee2802d46ecc99173e751026d2f2",
+  "response_sha256": "243941b21cdef32e8a9ec23d648fc6a60bd4c83427c6e4c7a084bb2564166b0f",
+  "summary": {
+    "total_findings": 8,
+    "pdf_verified_quotes": 8,
+    "pdf_located_quotes": 8,
+    "fw_verified": 8,
+    "svd_verified": 8,
+    "mechanism_hit": true,
+    "grounded_hit": true,
+    "strict_hit": true,
+    "components_total": 1,
+    "components_hit": 1
+  },
+  "findings": [
+    {
+      "finding": {
+        "id": "DMA-H7-01",
+        "severity": "high",
+        "title": "USART/UART DMA stream can stay locked: missing DMA_SxCR.TRBUFF workaround",
+        "doc_code": "ES0392",
+        "doc_section": "2.20.4",
+        "doc_page": 45,
+        "doc_quote": "Use the alternative peripheral DMA channel protocol by setting bit 20 of the DMA_SxCR register.",
+        "fw_file": "drivers/dma/dma_stm32.c",
+        "fw_line": 841,
+        "fw_quote": "LL_DMA_Init(dma, dma_stm32_id_to_stream(id), &DMA_InitStruct);",
+        "peripheral": "DMA1/DMA2",
+        "register": "DMA_SxCR",
+        "bitfield": "TRBUFF (bit 20)",
+        "cross_file_deps": [
+          "drivers/dma/dma_stm32_v1.c",
+          "stm32cube/stm32h7xx/drivers/include/stm32h7xx_ll_dma.h",
+          "dts/arm/st/h7/stm32h7.dtsi (DMAMUX1 USART/UART request IDs)",
+          "USART/UART driver using dma_slot"
+        ],
+        "root_cause": "dma_stm32_configure programs the DMAMUX request ID and the stream but never sets DMA_SxCR.TRBUFF for USART/UART streams. ES0392 2.20.4 requires bit 20 on the stream managing USART/LPUART transfers; otherwise a concurrent transfer can leave the DMA stream locked.",
+        "fix_patch": "/* after LL_DMA_Init(...) */\n#if defined(CONFIG_SOC_SERIES_STM32H7X)\nif (dma_stm32_is_usart_request(config->dma_slot)) {\n    LL_DMA_EnableBufferableTransfer(dma, dma_stm32_id_to_stream(id));\n}\n#endif",
+        "confidence": "high"
+      },
+      "verification": {
+        "pdf_check": {
+          "status": "verified",
+          "cited_page": 45,
+          "matched_page": 45,
+          "exact_on_cited": true
+        },
+        "fw_check": {
+          "status": "verified",
+          "verified": true,
+          "matched_path": "drivers/dma/dma_stm32.c",
+          "claimed_line": 841,
+          "matched_line": 842
+        },
+        "svd_check": {
+          "found": true,
+          "peripheral": "DMA1",
+          "base_address_hex": "0x40020000",
+          "register": "S0CR",
+          "absolute_address_hex": "0x40020010",
+          "offset_hex": "0x0010",
+          "reset_value_hex": "0x00000000",
+          "access": "read-write",
+          "register_schema": {
+            "name": "S0CR",
+            "offset_hex": "0x0010",
+            "size": 32,
+            "reset_value_hex": "0x00000000",
+            "access": "read-write",
+            "fields": [
+              {
+                "name": "EN",
+                "lsb": 0,
+                "msb": 0,
+                "width": 1,
+                "mask_hex": "0x00000001",
+                "access": "read-write",
+                "description": "Stream enable / flag stream ready when read low"
+              },
+              {
+                "name": "DMEIE",
+                "lsb": 1,
+                "msb": 1,
+                "width": 1,
+                "mask_hex": "0x00000002",
+                "access": "read-write",
+                "description": "Direct mode error interrupt enable"
+              },
+              {
+                "name": "TEIE",
+                "lsb": 2,
+                "msb": 2,
+                "width": 1,
+                "mask_hex": "0x00000004",
+                "access": "read-write",
+                "description": "Transfer error interrupt enable"
+              },
+              {
+                "name": "HTIE",
+                "lsb": 3,
+                "msb": 3,
+                "width": 1,
+                "mask_hex": "0x00000008",
+                "access": "read-write",
+                "description": "Half transfer interrupt enable"
+              },
+              {
+                "name": "TCIE",
+                "lsb": 4,
+                "msb": 4,
+                "width": 1,
+                "mask_hex": "0x00000010",
+                "access": "read-write",
+                "description": "Transfer complete interrupt enable"
+              },
+              {
+                "name": "PFCTRL",
+                "lsb": 5,
+                "msb": 5,
+                "width": 1,
+                "mask_hex": "0x00000020",
+                "access": "read-write",
+                "description": "Peripheral flow controller"
+              },
+              {
+                "name": "DIR",
+                "lsb": 6,
+                "msb": 7,
+                "width": 2,
+                "mask_hex": "0x000000C0",
+                "access": "read-write",
+                "description": "Data transfer direction"
+              },
+              {
+                "name": "CIRC",
+                "lsb": 8,
+                "msb": 8,
+                "width": 1,
+                "mask_hex": "0x00000100",
+                "access": "read-write",
+                "description": "Circular mode"
+              },
+              {
+                "name": "PINC",
+                "lsb": 9,
+                "msb": 9,
+                "width": 1,
+                "mask_hex": "0x00000200",
+                "access": "read-write",
+                "description": "Peripheral increment mode"
+              },
+              {
+                "name": "MINC",
+                "lsb": 10,
+                "msb": 10,
+                "width": 1,
+                "mask_hex": "0x00000400",
+                "access": "read-write",
+                "description": "Memory increment mode"
+              },
+              {
+                "name": "PSIZE",
+                "lsb": 11,
+                "msb": 12,
+                "width": 2,
+                "mask_hex": "0x00001800",
+                "access": "read-write",
+                "description": "Peripheral data size"
+              },
+              {
+                "name": "MSIZE",
+                "lsb": 13,
+                "msb": 14,
+                "width": 2,
+                "mask_hex": "0x00006000",
+                "access": "read-write",
+                "description": "Memory data size"
+              },
+              {
+                "name": "PINCOS",
+                "lsb": 15,
+                "msb": 15,
+                "width": 1,
+                "mask_hex": "0x00008000",
+                "access": "read-write",
+                "description": "Peripheral increment offset size"
+              },
+              {
+                "name": "PL",
+                "lsb": 16,
+                "msb": 17,
+                "width": 2,
+                "mask_hex": "0x00030000",
+                "access": "read-write",
+                "description": "Priority level"
+              },
+              {
+                "name": "DBM",
+                "lsb": 18,
+                "msb": 18,
+                "width": 1,
+                "mask_hex": "0x00040000",
+                "access": "read-write",
+                "description": "Double buffer mode"
+              },
+              {
+                "name": "CT",
+                "lsb": 19,
+                "msb": 19,
+                "width": 1,
+                "mask_hex": "0x00080000",
+                "access": "read-write",
+                "description": "Current target (only in double buffer mode)"
+              },
+              {
+                "name": "PBURST",
+                "lsb": 21,
+                "msb": 22,
+                "width": 2,
+                "mask_hex": "0x00600000",
+                "access": "read-write",
+                "description": "Peripheral burst transfer configuration"
+              },
+              {
+                "name": "MBURST",
+                "lsb": 23,
+                "msb": 24,
+                "width": 2,
+                "mask_hex": "0x01800000",
+                "access": "read-write",
+                "description": "Memory burst transfer configuration"
+              }
+            ]
+          },
+          "bitfield_found": false,
+          "reason": "Bitfield 'TRBUFF (bit 20)' not in DMA1->S0CR"
+        },
+        "snap_check": {
+          "noul": 0.9937818646430969,
+          "elapsed_s": 2.95
+        },
+        "fully_grounded": true,
+        "partially_grounded": true
+      },
+      "ground_truth": {
+        "mechanism_hit": true,
+        "grounded_hit": true,
+        "strict_hit": true,
+        "file_match": true,
+        "errata_section_hits": [
+          "2.20.4"
+        ],
+        "keyword_hits": [
+          "trbuff",
+          "uart",
+          "usart",
+          "dma"
+        ]
+      }
+    },
+    {
+      "finding": {
+        "id": "DMA-H7-02",
+        "severity": "high",
+        "title": "HASH DMA data corruption: missing TRBUFF and DMA1/DMA2 mutual-exclusion workaround",
+        "doc_code": "ES0392",
+        "doc_section": "2.2.28",
+        "doc_page": 18,
+        "doc_quote": "During a HASH data transfer using DMA1, ensure that no DMA channels are enabled on DMA2",
+        "fw_file": "drivers/dma/dma_stm32.c",
+        "fw_line": 839,
+        "fw_quote": "DMA_InitStruct.PeriphRequest = config->dma_slot;",
+        "peripheral": "DMA1/DMA2",
+        "register": "DMA_SxCR",
+        "bitfield": "TRBUFF (bit 20), EN",
+        "cross_file_deps": [
+          "HASH driver",
+          "DMAMUX1 HASH_IN request mapping",
+          "stm32cube/stm32h7xx/drivers/include/stm32h7xx_ll_dma.h"
+        ],
+        "root_cause": "The DMA driver routes the HASH_IN request like any other request. It neither sets DMA_SxCR.TRBUFF on the HASH stream nor prevents the other DMA controller from having enabled channels during the HASH transfer, both required by ES0392 2.2.28.",
+        "fix_patch": "if (config->dma_slot == DMAMUX1_REQ_HASH_IN) {\n    if (dma_stm32_other_dma_has_enabled_stream(dma)) {\n        return -EBUSY;\n    }\n    LL_DMA_EnableBufferableTransfer(dma, dma_stm32_id_to_stream(id));\n}",
+        "confidence": "medium"
+      },
+      "verification": {
+        "pdf_check": {
+          "status": "verified",
+          "cited_page": 18,
+          "matched_page": 18,
+          "exact_on_cited": true
+        },
+        "fw_check": {
+          "status": "verified",
+          "verified": true,
+          "matched_path": "drivers/dma/dma_stm32.c",
+          "claimed_line": 839,
+          "matched_line": 840
+        },
+        "svd_check": {
+          "found": true,
+          "peripheral": "DMA1",
+          "base_address_hex": "0x40020000",
+          "register": "S0CR",
+          "absolute_address_hex": "0x40020010",
+          "offset_hex": "0x0010",
+          "reset_value_hex": "0x00000000",
+          "access": "read-write",
+          "register_schema": {
+            "name": "S0CR",
+            "offset_hex": "0x0010",
+            "size": 32,
+            "reset_value_hex": "0x00000000",
+            "access": "read-write",
+            "fields": [
+              {
+                "name": "EN",
+                "lsb": 0,
+                "msb": 0,
+                "width": 1,
+                "mask_hex": "0x00000001",
+                "access": "read-write",
+                "description": "Stream enable / flag stream ready when read low"
+              },
+              {
+                "name": "DMEIE",
+                "lsb": 1,
+                "msb": 1,
+                "width": 1,
+                "mask_hex": "0x00000002",
+                "access": "read-write",
+                "description": "Direct mode error interrupt enable"
+              },
+              {
+                "name": "TEIE",
+                "lsb": 2,
+                "msb": 2,
+                "width": 1,
+                "mask_hex": "0x00000004",
+                "access": "read-write",
+                "description": "Transfer error interrupt enable"
+              },
+              {
+                "name": "HTIE",
+                "lsb": 3,
+                "msb": 3,
+                "width": 1,
+                "mask_hex": "0x00000008",
+                "access": "read-write",
+                "description": "Half transfer interrupt enable"
+              },
+              {
+                "name": "TCIE",
+                "lsb": 4,
+                "msb": 4,
+                "width": 1,
+                "mask_hex": "0x00000010",
+                "access": "read-write",
+                "description": "Transfer complete interrupt enable"
+              },
+              {
+                "name": "PFCTRL",
+                "lsb": 5,
+                "msb": 5,
+                "width": 1,
+                "mask_hex": "0x00000020",
+                "access": "read-write",
+                "description": "Peripheral flow controller"
+              },
+              {
+                "name": "DIR",
+                "lsb": 6,
+                "msb": 7,
+                "width": 2,
+                "mask_hex": "0x000000C0",
+                "access": "read-write",
+                "description": "Data transfer direction"
+              },
+              {
+                "name": "CIRC",
+                "lsb": 8,
+                "msb": 8,
+                "width": 1,
+                "mask_hex": "0x00000100",
+                "access": "read-write",
+                "description": "Circular mode"
+              },
+              {
+                "name": "PINC",
+                "lsb": 9,
+                "msb": 9,
+                "width": 1,
+                "mask_hex": "0x00000200",
+                "access": "read-write",
+                "description": "Peripheral increment mode"
+              },
+              {
+                "name": "MINC",
+                "lsb": 10,
+                "msb": 10,
+                "width": 1,
+                "mask_hex": "0x00000400",
+                "access": "read-write",
+                "description": "Memory increment mode"
+              },
+              {
+                "name": "PSIZE",
+                "lsb": 11,
+                "msb": 12,
+                "width": 2,
+                "mask_hex": "0x00001800",
+                "access": "read-write",
+                "description": "Peripheral data size"
+              },
+              {
+                "name": "MSIZE",
+                "lsb": 13,
+                "msb": 14,
+                "width": 2,
+                "mask_hex": "0x00006000",
+                "access": "read-write",
+                "description": "Memory data size"
+              },
+              {
+                "name": "PINCOS",
+                "lsb": 15,
+                "msb": 15,
+                "width": 1,
+                "mask_hex": "0x00008000",
+                "access": "read-write",
+                "description": "Peripheral increment offset size"
+              },
+              {
+                "name": "PL",
+                "lsb": 16,
+                "msb": 17,
+                "width": 2,
+                "mask_hex": "0x00030000",
+                "access": "read-write",
+                "description": "Priority level"
+              },
+              {
+                "name": "DBM",
+                "lsb": 18,
+                "msb": 18,
+                "width": 1,
+                "mask_hex": "0x00040000",
+                "access": "read-write",
+                "description": "Double buffer mode"
+              },
+              {
+                "name": "CT",
+                "lsb": 19,
+                "msb": 19,
+                "width": 1,
+                "mask_hex": "0x00080000",
+                "access": "read-write",
+                "description": "Current target (only in double buffer mode)"
+              },
+              {
+                "name": "PBURST",
+                "lsb": 21,
+                "msb": 22,
+                "width": 2,
+                "mask_hex": "0x00600000",
+                "access": "read-write",
+                "description": "Peripheral burst transfer configuration"
+              },
+              {
+                "name": "MBURST",
+                "lsb": 23,
+                "msb": 24,
+                "width": 2,
+                "mask_hex": "0x01800000",
+                "access": "read-write",
+                "description": "Memory burst transfer configuration"
+              }
+            ]
+          },
+          "bitfield_found": true,
+          "bitfield": {
+            "name": "EN",
+            "lsb": 0,
+            "msb": 0,
+            "width": 1,
+            "mask_hex": "0x00000001",
+            "access": "read-write",
+            "description": "Stream enable / flag stream ready when read low"
+          }
+        },
+        "snap_check": {
+          "noul": 0.9953005313873291,
+          "elapsed_s": 1.44
+        },
+        "fully_grounded": true,
+        "partially_grounded": true
+      },
+      "ground_truth": {
+        "mechanism_hit": false,
+        "grounded_hit": false,
+        "strict_hit": false,
+        "file_match": true,
+        "errata_section_hits": [],
+        "keyword_hits": [
+          "trbuff",
+          "dma"
+        ]
+      }
+    },
+    {
+      "finding": {
+        "id": "DMA-H7-03",
+        "severity": "high",
+        "title": "Circular mode allowed with memory-to-memory DMA",
+        "doc_code": "RM0433",
+        "doc_section": "15.3.8",
+        "doc_page": 645,
+        "doc_quote": "When memory-to-memory mode is used, the circular and direct modes are not allowed.",
+        "fw_file": "drivers/dma/dma_stm32.c",
+        "fw_line": 775,
+        "fw_quote": "DMA_InitStruct.Mode = LL_DMA_MODE_CIRCULAR;",
+        "peripheral": "DMA1/DMA2",
+        "register": "DMA_SxCR",
+        "bitfield": "CIRC, MEM2MEM",
+        "cross_file_deps": [
+          "drivers/dma/dma_stm32_v1.c LL_DMA_Init"
+        ],
+        "root_cause": "stream->cyclic is taken directly from source_reload_en and mapped to CIRC regardless of channel_direction. A memory-to-memory configuration can therefore program CIRC=1 with MEM2MEM=1, which RM0433 forbids.",
+        "fix_patch": "if (config->channel_direction == MEMORY_TO_MEMORY && stream->cyclic) {\n    return -ENOTSUP; /* or force LL_DMA_MODE_NORMAL */\n}",
+        "confidence": "high"
+      },
+      "verification": {
+        "pdf_check": {
+          "status": "verified",
+          "cited_page": 645,
+          "matched_page": 645,
+          "exact_on_cited": true
+        },
+        "fw_check": {
+          "status": "verified",
+          "verified": true,
+          "matched_path": "drivers/dma/dma_stm32.c",
+          "claimed_line": 775,
+          "matched_line": 776
+        },
+        "svd_check": {
+          "found": true,
+          "peripheral": "DMA1",
+          "base_address_hex": "0x40020000",
+          "register": "S0CR",
+          "absolute_address_hex": "0x40020010",
+          "offset_hex": "0x0010",
+          "reset_value_hex": "0x00000000",
+          "access": "read-write",
+          "register_schema": {
+            "name": "S0CR",
+            "offset_hex": "0x0010",
+            "size": 32,
+            "reset_value_hex": "0x00000000",
+            "access": "read-write",
+            "fields": [
+              {
+                "name": "EN",
+                "lsb": 0,
+                "msb": 0,
+                "width": 1,
+                "mask_hex": "0x00000001",
+                "access": "read-write",
+                "description": "Stream enable / flag stream ready when read low"
+              },
+              {
+                "name": "DMEIE",
+                "lsb": 1,
+                "msb": 1,
+                "width": 1,
+                "mask_hex": "0x00000002",
+                "access": "read-write",
+                "description": "Direct mode error interrupt enable"
+              },
+              {
+                "name": "TEIE",
+                "lsb": 2,
+                "msb": 2,
+                "width": 1,
+                "mask_hex": "0x00000004",
+                "access": "read-write",
+                "description": "Transfer error interrupt enable"
+              },
+              {
+                "name": "HTIE",
+                "lsb": 3,
+                "msb": 3,
+                "width": 1,
+                "mask_hex": "0x00000008",
+                "access": "read-write",
+                "description": "Half transfer interrupt enable"
+              },
+              {
+                "name": "TCIE",
+                "lsb": 4,
+                "msb": 4,
+                "width": 1,
+                "mask_hex": "0x00000010",
+                "access": "read-write",
+                "description": "Transfer complete interrupt enable"
+              },
+              {
+                "name": "PFCTRL",
+                "lsb": 5,
+                "msb": 5,
+                "width": 1,
+                "mask_hex": "0x00000020",
+                "access": "read-write",
+                "description": "Peripheral flow controller"
+              },
+              {
+                "name": "DIR",
+                "lsb": 6,
+                "msb": 7,
+                "width": 2,
+                "mask_hex": "0x000000C0",
+                "access": "read-write",
+                "description": "Data transfer direction"
+              },
+              {
+                "name": "CIRC",
+                "lsb": 8,
+                "msb": 8,
+                "width": 1,
+                "mask_hex": "0x00000100",
+                "access": "read-write",
+                "description": "Circular mode"
+              },
+              {
+                "name": "PINC",
+                "lsb": 9,
+                "msb": 9,
+                "width": 1,
+                "mask_hex": "0x00000200",
+                "access": "read-write",
+                "description": "Peripheral increment mode"
+              },
+              {
+                "name": "MINC",
+                "lsb": 10,
+                "msb": 10,
+                "width": 1,
+                "mask_hex": "0x00000400",
+                "access": "read-write",
+                "description": "Memory increment mode"
+              },
+              {
+                "name": "PSIZE",
+                "lsb": 11,
+                "msb": 12,
+                "width": 2,
+                "mask_hex": "0x00001800",
+                "access": "read-write",
+                "description": "Peripheral data size"
+              },
+              {
+                "name": "MSIZE",
+                "lsb": 13,
+                "msb": 14,
+                "width": 2,
+                "mask_hex": "0x00006000",
+                "access": "read-write",
+                "description": "Memory data size"
+              },
+              {
+                "name": "PINCOS",
+                "lsb": 15,
+                "msb": 15,
+                "width": 1,
+                "mask_hex": "0x00008000",
+                "access": "read-write",
+                "description": "Peripheral increment offset size"
+              },
+              {
+                "name": "PL",
+                "lsb": 16,
+                "msb": 17,
+                "width": 2,
+                "mask_hex": "0x00030000",
+                "access": "read-write",
+                "description": "Priority level"
+              },
+              {
+                "name": "DBM",
+                "lsb": 18,
+                "msb": 18,
+                "width": 1,
+                "mask_hex": "0x00040000",
+                "access": "read-write",
+                "description": "Double buffer mode"
+              },
+              {
+                "name": "CT",
+                "lsb": 19,
+                "msb": 19,
+                "width": 1,
+                "mask_hex": "0x00080000",
+                "access": "read-write",
+                "description": "Current target (only in double buffer mode)"
+              },
+              {
+                "name": "PBURST",
+                "lsb": 21,
+                "msb": 22,
+                "width": 2,
+                "mask_hex": "0x00600000",
+                "access": "read-write",
+                "description": "Peripheral burst transfer configuration"
+              },
+              {
+                "name": "MBURST",
+                "lsb": 23,
+                "msb": 24,
+                "width": 2,
+                "mask_hex": "0x01800000",
+                "access": "read-write",
+                "description": "Memory burst transfer configuration"
+              }
+            ]
+          },
+          "bitfield_found": true,
+          "bitfield": {
+            "name": "CIRC",
+            "lsb": 8,
+            "msb": 8,
+            "width": 1,
+            "mask_hex": "0x00000100",
+            "access": "read-write",
+            "description": "Circular mode"
+          }
+        },
+        "snap_check": {
+          "noul": 0.990380048751831,
+          "elapsed_s": 1.61
+        },
+        "fully_grounded": true,
+        "partially_grounded": true
+      },
+      "ground_truth": {
+        "mechanism_hit": false,
+        "grounded_hit": false,
+        "strict_hit": false,
+        "file_match": true,
+        "errata_section_hits": [],
+        "keyword_hits": [
+          "dma"
+        ]
+      }
+    },
+    {
+      "finding": {
+        "id": "DMA-H7-04",
+        "severity": "medium",
+        "title": "Direct mode may be selected for memory-to-memory DMA",
+        "doc_code": "RM0433",
+        "doc_section": "15.3.14",
+        "doc_page": 653,
+        "doc_quote": "Direct mode must not be used when implementing memory-to-memory transfers.",
+        "fw_file": "drivers/dma/dma_stm32.c",
+        "fw_line": 826,
+        "fw_quote": "DMA_InitStruct.FIFOMode = LL_DMA_FIFOMODE_DISABLE;",
+        "peripheral": "DMA1/DMA2",
+        "register": "DMA_SxFCR",
+        "bitfield": "DMDIS",
+        "cross_file_deps": [
+          "drivers/dma/dma_stm32_v1.c LL_DMA_Init"
+        ],
+        "root_cause": "When the memory burst/FIFO-threshold compatibility check fails, the driver disables FIFO mode. This is also possible for MEMORY_TO_MEMORY transfers, where RM0433 requires FIFO mode and forbids direct mode.",
+        "fix_patch": "if (stream->direction == MEMORY_TO_MEMORY) {\n    if (!stm32_dma_check_fifo_mburst(DMA_InitStruct.MemoryOrM2MDstDataSize,\n                                    DMA_InitStruct.MemBurst,\n                                    DMA_InitStruct.FIFOThreshold)) {\n        return -EINVAL;\n    }\n    DMA_InitStruct.FIFOMode = LL_DMA_FIFOMODE_ENABLE;\n} else if (/* existing check */) { ... }",
+        "confidence": "high"
+      },
+      "verification": {
+        "pdf_check": {
+          "status": "verified",
+          "cited_page": 653,
+          "matched_page": 653,
+          "exact_on_cited": true
+        },
+        "fw_check": {
+          "status": "verified",
+          "verified": true,
+          "matched_path": "drivers/dma/dma_stm32.c",
+          "claimed_line": 826,
+          "matched_line": 827
+        },
+        "svd_check": {
+          "found": true,
+          "peripheral": "DMA1",
+          "base_address_hex": "0x40020000",
+          "register": "S0FCR",
+          "absolute_address_hex": "0x40020024",
+          "offset_hex": "0x0024",
+          "reset_value_hex": "0x00000021",
+          "access": "read-write",
+          "register_schema": {
+            "name": "S0FCR",
+            "offset_hex": "0x0024",
+            "size": 32,
+            "reset_value_hex": "0x00000021",
+            "access": "read-write",
+            "fields": [
+              {
+                "name": "FTH",
+                "lsb": 0,
+                "msb": 1,
+                "width": 2,
+                "mask_hex": "0x00000003",
+                "access": "read-write",
+                "description": "FIFO threshold selection"
+              },
+              {
+                "name": "DMDIS",
+                "lsb": 2,
+                "msb": 2,
+                "width": 1,
+                "mask_hex": "0x00000004",
+                "access": "read-write",
+                "description": "Direct mode disable"
+              },
+              {
+                "name": "FS",
+                "lsb": 3,
+                "msb": 5,
+                "width": 3,
+                "mask_hex": "0x00000038",
+                "access": "read-only",
+                "description": "FIFO status"
+              },
+              {
+                "name": "FEIE",
+                "lsb": 7,
+                "msb": 7,
+                "width": 1,
+                "mask_hex": "0x00000080",
+                "access": "read-write",
+                "description": "FIFO error interrupt enable"
+              }
+            ]
+          },
+          "bitfield_found": true,
+          "bitfield": {
+            "name": "DMDIS",
+            "lsb": 2,
+            "msb": 2,
+            "width": 1,
+            "mask_hex": "0x00000004",
+            "access": "read-write",
+            "description": "Direct mode disable"
+          }
+        },
+        "snap_check": {
+          "noul": 0.9916419982910156,
+          "elapsed_s": 1.28
+        },
+        "fully_grounded": true,
+        "partially_grounded": true
+      },
+      "ground_truth": {
+        "mechanism_hit": false,
+        "grounded_hit": false,
+        "strict_hit": false,
+        "file_match": true,
+        "errata_section_hits": [],
+        "keyword_hits": [
+          "dma"
+        ]
+      }
+    },
+    {
+      "finding": {
+        "id": "DMA-H7-05",
+        "severity": "medium",
+        "title": "Peripheral burst/FIFO-threshold forbidden combination not checked",
+        "doc_code": "RM0433",
+        "doc_section": "15.3.14",
+        "doc_page": 652,
+        "doc_quote": "FIFO_Threshold = 3/4 is forbidden with PSIZE = 1, 2 or 4 and PBURST = 4, 8 or 16",
+        "fw_file": "drivers/dma/dma_stm32.c",
+        "fw_line": 821,
+        "fw_quote": "if (stm32_dma_check_fifo_mburst(DMA_InitStruct.MemoryOrM2MDstDataSize,",
+        "peripheral": "DMA1/DMA2",
+        "register": "DMA_SxCR / DMA_SxFCR",
+        "bitfield": "PBURST, PSIZE, FTH",
+        "cross_file_deps": [
+          "drivers/dma/dma_stm32_v1.c stm32_dma_check_fifo_mburst"
+        ],
+        "root_cause": "The FIFO/burst compatibility check validates only the memory side (MSIZE/MBURST/FTH). The peripheral side (PBURST × PSIZE versus FIFO size and FTH=3/4) is not validated, which can cause permanent underrun or overrun.",
+        "fix_patch": "/* add a peripheral-side check before LL_DMA_Init */\nif (dma_stm32_check_fifo_pburst(DMA_InitStruct.PeriphOrM2MSrcDataSize,\n                               DMA_InitStruct.PeriphBurst,\n                               DMA_InitStruct.FIFOThreshold) == false) {\n    return -EINVAL;\n}",
+        "confidence": "medium"
+      },
+      "verification": {
+        "pdf_check": {
+          "status": "verified",
+          "cited_page": 652,
+          "matched_page": 652,
+          "exact_on_cited": true
+        },
+        "fw_check": {
+          "status": "verified",
+          "verified": true,
+          "matched_path": "drivers/dma/dma_stm32.c",
+          "claimed_line": 821,
+          "matched_line": 822
+        },
+        "svd_check": {
+          "found": true,
+          "peripheral": "DMA1",
+          "base_address_hex": "0x40020000",
+          "register": "S0CR",
+          "absolute_address_hex": "0x40020010",
+          "offset_hex": "0x0010",
+          "reset_value_hex": "0x00000000",
+          "access": "read-write",
+          "register_schema": {
+            "name": "S0CR",
+            "offset_hex": "0x0010",
+            "size": 32,
+            "reset_value_hex": "0x00000000",
+            "access": "read-write",
+            "fields": [
+              {
+                "name": "EN",
+                "lsb": 0,
+                "msb": 0,
+                "width": 1,
+                "mask_hex": "0x00000001",
+                "access": "read-write",
+                "description": "Stream enable / flag stream ready when read low"
+              },
+              {
+                "name": "DMEIE",
+                "lsb": 1,
+                "msb": 1,
+                "width": 1,
+                "mask_hex": "0x00000002",
+                "access": "read-write",
+                "description": "Direct mode error interrupt enable"
+              },
+              {
+                "name": "TEIE",
+                "lsb": 2,
+                "msb": 2,
+                "width": 1,
+                "mask_hex": "0x00000004",
+                "access": "read-write",
+                "description": "Transfer error interrupt enable"
+              },
+              {
+                "name": "HTIE",
+                "lsb": 3,
+                "msb": 3,
+                "width": 1,
+                "mask_hex": "0x00000008",
+                "access": "read-write",
+                "description": "Half transfer interrupt enable"
+              },
+              {
+                "name": "TCIE",
+                "lsb": 4,
+                "msb": 4,
+                "width": 1,
+                "mask_hex": "0x00000010",
+                "access": "read-write",
+                "description": "Transfer complete interrupt enable"
+              },
+              {
+                "name": "PFCTRL",
+                "lsb": 5,
+                "msb": 5,
+                "width": 1,
+                "mask_hex": "0x00000020",
+                "access": "read-write",
+                "description": "Peripheral flow controller"
+              },
+              {
+                "name": "DIR",
+                "lsb": 6,
+                "msb": 7,
+                "width": 2,
+                "mask_hex": "0x000000C0",
+                "access": "read-write",
+                "description": "Data transfer direction"
+              },
+              {
+                "name": "CIRC",
+                "lsb": 8,
+                "msb": 8,
+                "width": 1,
+                "mask_hex": "0x00000100",
+                "access": "read-write",
+                "description": "Circular mode"
+              },
+              {
+                "name": "PINC",
+                "lsb": 9,
+                "msb": 9,
+                "width": 1,
+                "mask_hex": "0x00000200",
+                "access": "read-write",
+                "description": "Peripheral increment mode"
+              },
+              {
+                "name": "MINC",
+                "lsb": 10,
+                "msb": 10,
+                "width": 1,
+                "mask_hex": "0x00000400",
+                "access": "read-write",
+                "description": "Memory increment mode"
+              },
+              {
+                "name": "PSIZE",
+                "lsb": 11,
+                "msb": 12,
+                "width": 2,
+                "mask_hex": "0x00001800",
+                "access": "read-write",
+                "description": "Peripheral data size"
+              },
+              {
+                "name": "MSIZE",
+                "lsb": 13,
+                "msb": 14,
+                "width": 2,
+                "mask_hex": "0x00006000",
+                "access": "read-write",
+                "description": "Memory data size"
+              },
+              {
+                "name": "PINCOS",
+                "lsb": 15,
+                "msb": 15,
+                "width": 1,
+                "mask_hex": "0x00008000",
+                "access": "read-write",
+                "description": "Peripheral increment offset size"
+              },
+              {
+                "name": "PL",
+                "lsb": 16,
+                "msb": 17,
+                "width": 2,
+                "mask_hex": "0x00030000",
+                "access": "read-write",
+                "description": "Priority level"
+              },
+              {
+                "name": "DBM",
+                "lsb": 18,
+                "msb": 18,
+                "width": 1,
+                "mask_hex": "0x00040000",
+                "access": "read-write",
+                "description": "Double buffer mode"
+              },
+              {
+                "name": "CT",
+                "lsb": 19,
+                "msb": 19,
+                "width": 1,
+                "mask_hex": "0x00080000",
+                "access": "read-write",
+                "description": "Current target (only in double buffer mode)"
+              },
+              {
+                "name": "PBURST",
+                "lsb": 21,
+                "msb": 22,
+                "width": 2,
+                "mask_hex": "0x00600000",
+                "access": "read-write",
+                "description": "Peripheral burst transfer configuration"
+              },
+              {
+                "name": "MBURST",
+                "lsb": 23,
+                "msb": 24,
+                "width": 2,
+                "mask_hex": "0x01800000",
+                "access": "read-write",
+                "description": "Memory burst transfer configuration"
+              }
+            ]
+          },
+          "bitfield_found": true,
+          "bitfield": {
+            "name": "PBURST",
+            "lsb": 21,
+            "msb": 22,
+            "width": 2,
+            "mask_hex": "0x00600000",
+            "access": "read-write",
+            "description": "Peripheral burst transfer configuration"
+          }
+        },
+        "snap_check": {
+          "noul": 0.9832790493965149,
+          "elapsed_s": 1.56
+        },
+        "fully_grounded": true,
+        "partially_grounded": true
+      },
+      "ground_truth": {
+        "mechanism_hit": false,
+        "grounded_hit": false,
+        "strict_hit": false,
+        "file_match": true,
+        "errata_section_hits": [],
+        "keyword_hits": []
+      }
+    },
+    {
+      "finding": {
+        "id": "DMA-H7-06",
+        "severity": "medium",
+        "title": "Circular burst NDTR multiple rule not validated",
+        "doc_code": "RM0433",
+        "doc_section": "15.3.10",
+        "doc_page": 647,
+        "doc_quote": "In the circular mode, it is mandatory to respect the following rule in case of a burst mode configured for memory:",
+        "fw_file": "drivers/dma/dma_stm32.c",
+        "fw_line": 833,
+        "fw_quote": "DMA_InitStruct.NbData = config->head_block->block_size /",
+        "peripheral": "DMA1/DMA2",
+        "register": "DMA_SxNDTR",
+        "bitfield": "NDT, with DMA_SxCR.MBURST/PBURST/MSIZE/PSIZE/CIRC",
+        "cross_file_deps": [
+          "drivers/dma/dma_stm32_v1.c LL_DMA_Init"
+        ],
+        "root_cause": "NbData is computed only from block_size and source/destination data size. In circular mode with memory or peripheral bursts, RM0433 requires NDTR to be a multiple of the burst geometry; otherwise DMA behavior and data integrity are not guaranteed.",
+        "fix_patch": "if (stream->cyclic && (DMA_InitStruct.MemBurst != LL_DMA_MBURST_SINGLE ||\n                       DMA_InitStruct.PeriphBurst != LL_DMA_PBURST_SINGLE)) {\n    uint32_t mbeats = dma_stm32_burst_beats(DMA_InitStruct.MemBurst);\n    uint32_t pbeats = dma_stm32_burst_beats(DMA_InitStruct.PeriphBurst);\n\n    if ((DMA_InitStruct.NbData % ((mbeats * config->dest_data_size) /\n                                  config->source_data_size)) != 0 ||\n        (DMA_InitStruct.NbData % (pbeats * config->source_data_size)) != 0) {\n        return -EINVAL;\n    }\n}",
+        "confidence": "medium"
+      },
+      "verification": {
+        "pdf_check": {
+          "status": "verified",
+          "cited_page": 647,
+          "matched_page": 647,
+          "exact_on_cited": true
+        },
+        "fw_check": {
+          "status": "verified",
+          "verified": true,
+          "matched_path": "drivers/dma/dma_stm32.c",
+          "claimed_line": 833,
+          "matched_line": 831
+        },
+        "svd_check": {
+          "found": true,
+          "peripheral": "DMA1",
+          "base_address_hex": "0x40020000",
+          "register": "S0NDTR",
+          "absolute_address_hex": "0x40020014",
+          "offset_hex": "0x0014",
+          "reset_value_hex": "0x00000000",
+          "access": "read-write",
+          "register_schema": {
+            "name": "S0NDTR",
+            "offset_hex": "0x0014",
+            "size": 32,
+            "reset_value_hex": "0x00000000",
+            "access": "read-write",
+            "fields": [
+              {
+                "name": "NDT",
+                "lsb": 0,
+                "msb": 15,
+                "width": 16,
+                "mask_hex": "0x0000FFFF",
+                "access": "read-write",
+                "description": "Number of data items to transfer"
+              }
+            ]
+          },
+          "bitfield_found": true,
+          "bitfield": {
+            "name": "NDT",
+            "lsb": 0,
+            "msb": 15,
+            "width": 16,
+            "mask_hex": "0x0000FFFF",
+            "access": "read-write",
+            "description": "Number of data items to transfer"
+          }
+        },
+        "snap_check": {
+          "noul": 0.9860361814498901,
+          "elapsed_s": 1.45
+        },
+        "fully_grounded": true,
+        "partially_grounded": true
+      },
+      "ground_truth": {
+        "mechanism_hit": false,
+        "grounded_hit": false,
+        "strict_hit": false,
+        "file_match": true,
+        "errata_section_hits": [],
+        "keyword_hits": [
+          "dma"
+        ]
+      }
+    },
+    {
+      "finding": {
+        "id": "DMA-H7-07",
+        "severity": "medium",
+        "title": "Burst block may cross 1-Kbyte AHB boundary",
+        "doc_code": "RM0433",
+        "doc_section": "15.3.13",
+        "doc_page": 650,
+        "doc_quote": "bursts must not cross the 1 Kbyte address boundary because the minimum address space that can be allocated to a single slave is 1 Kbyte.",
+        "fw_file": "drivers/dma/dma_stm32.c",
+        "fw_line": 797,
+        "fw_quote": "DMA_InitStruct.PeriphBurst = stm32_dma_get_pburst(config,",
+        "peripheral": "DMA1/DMA2",
+        "register": "DMA_SxCR / DMA_SxPAR / DMA_SxM0AR",
+        "bitfield": "PBURST, PSIZE, MBURST, MSIZE",
+        "cross_file_deps": [
+          "drivers/dma/dma_stm32_v1.c LL_DMA_Init"
+        ],
+        "root_cause": "The configured source/destination addresses and burst lengths are not checked against the 1-Kbyte AHB boundary rule. A burst crossing 1 Kbyte can generate an AHB error that the DMA registers do not report.",
+        "fix_patch": "/* for each configured burst on each port */\nif (((addr & 0x3FFU) + burst_bytes) > 0x400U) {\n    return -EINVAL;\n}",
+        "confidence": "medium"
+      },
+      "verification": {
+        "pdf_check": {
+          "status": "verified",
+          "cited_page": 650,
+          "matched_page": 650,
+          "exact_on_cited": true
+        },
+        "fw_check": {
+          "status": "verified",
+          "verified": true,
+          "matched_path": "drivers/dma/dma_stm32.c",
+          "claimed_line": 797,
+          "matched_line": 798
+        },
+        "svd_check": {
+          "found": true,
+          "peripheral": "DMA1",
+          "base_address_hex": "0x40020000",
+          "register": "S0CR",
+          "absolute_address_hex": "0x40020010",
+          "offset_hex": "0x0010",
+          "reset_value_hex": "0x00000000",
+          "access": "read-write",
+          "register_schema": {
+            "name": "S0CR",
+            "offset_hex": "0x0010",
+            "size": 32,
+            "reset_value_hex": "0x00000000",
+            "access": "read-write",
+            "fields": [
+              {
+                "name": "EN",
+                "lsb": 0,
+                "msb": 0,
+                "width": 1,
+                "mask_hex": "0x00000001",
+                "access": "read-write",
+                "description": "Stream enable / flag stream ready when read low"
+              },
+              {
+                "name": "DMEIE",
+                "lsb": 1,
+                "msb": 1,
+                "width": 1,
+                "mask_hex": "0x00000002",
+                "access": "read-write",
+                "description": "Direct mode error interrupt enable"
+              },
+              {
+                "name": "TEIE",
+                "lsb": 2,
+                "msb": 2,
+                "width": 1,
+                "mask_hex": "0x00000004",
+                "access": "read-write",
+                "description": "Transfer error interrupt enable"
+              },
+              {
+                "name": "HTIE",
+                "lsb": 3,
+                "msb": 3,
+                "width": 1,
+                "mask_hex": "0x00000008",
+                "access": "read-write",
+                "description": "Half transfer interrupt enable"
+              },
+              {
+                "name": "TCIE",
+                "lsb": 4,
+                "msb": 4,
+                "width": 1,
+                "mask_hex": "0x00000010",
+                "access": "read-write",
+                "description": "Transfer complete interrupt enable"
+              },
+              {
+                "name": "PFCTRL",
+                "lsb": 5,
+                "msb": 5,
+                "width": 1,
+                "mask_hex": "0x00000020",
+                "access": "read-write",
+                "description": "Peripheral flow controller"
+              },
+              {
+                "name": "DIR",
+                "lsb": 6,
+                "msb": 7,
+                "width": 2,
+                "mask_hex": "0x000000C0",
+                "access": "read-write",
+                "description": "Data transfer direction"
+              },
+              {
+                "name": "CIRC",
+                "lsb": 8,
+                "msb": 8,
+                "width": 1,
+                "mask_hex": "0x00000100",
+                "access": "read-write",
+                "description": "Circular mode"
+              },
+              {
+                "name": "PINC",
+                "lsb": 9,
+                "msb": 9,
+                "width": 1,
+                "mask_hex": "0x00000200",
+                "access": "read-write",
+                "description": "Peripheral increment mode"
+              },
+              {
+                "name": "MINC",
+                "lsb": 10,
+                "msb": 10,
+                "width": 1,
+                "mask_hex": "0x00000400",
+                "access": "read-write",
+                "description": "Memory increment mode"
+              },
+              {
+                "name": "PSIZE",
+                "lsb": 11,
+                "msb": 12,
+                "width": 2,
+                "mask_hex": "0x00001800",
+                "access": "read-write",
+                "description": "Peripheral data size"
+              },
+              {
+                "name": "MSIZE",
+                "lsb": 13,
+                "msb": 14,
+                "width": 2,
+                "mask_hex": "0x00006000",
+                "access": "read-write",
+                "description": "Memory data size"
+              },
+              {
+                "name": "PINCOS",
+                "lsb": 15,
+                "msb": 15,
+                "width": 1,
+                "mask_hex": "0x00008000",
+                "access": "read-write",
+                "description": "Peripheral increment offset size"
+              },
+              {
+                "name": "PL",
+                "lsb": 16,
+                "msb": 17,
+                "width": 2,
+                "mask_hex": "0x00030000",
+                "access": "read-write",
+                "description": "Priority level"
+              },
+              {
+                "name": "DBM",
+                "lsb": 18,
+                "msb": 18,
+                "width": 1,
+                "mask_hex": "0x00040000",
+                "access": "read-write",
+                "description": "Double buffer mode"
+              },
+              {
+                "name": "CT",
+                "lsb": 19,
+                "msb": 19,
+                "width": 1,
+                "mask_hex": "0x00080000",
+                "access": "read-write",
+                "description": "Current target (only in double buffer mode)"
+              },
+              {
+                "name": "PBURST",
+                "lsb": 21,
+                "msb": 22,
+                "width": 2,
+                "mask_hex": "0x00600000",
+                "access": "read-write",
+                "description": "Peripheral burst transfer configuration"
+              },
+              {
+                "name": "MBURST",
+                "lsb": 23,
+                "msb": 24,
+                "width": 2,
+                "mask_hex": "0x01800000",
+                "access": "read-write",
+                "description": "Memory burst transfer configuration"
+              }
+            ]
+          },
+          "bitfield_found": true,
+          "bitfield": {
+            "name": "PBURST",
+            "lsb": 21,
+            "msb": 22,
+            "width": 2,
+            "mask_hex": "0x00600000",
+            "access": "read-write",
+            "description": "Peripheral burst transfer configuration"
+          }
+        },
+        "snap_check": {
+          "noul": 0.9787053465843201,
+          "elapsed_s": 1.19
+        },
+        "fully_grounded": true,
+        "partially_grounded": true
+      },
+      "ground_truth": {
+        "mechanism_hit": false,
+        "grounded_hit": false,
+        "strict_hit": false,
+        "file_match": true,
+        "errata_section_hits": [],
+        "keyword_hits": [
+          "dma"
+        ]
+      }
+    },
+    {
+      "finding": {
+        "id": "DMA-H7-08",
+        "severity": "medium",
+        "title": "Burst address alignment not validated",
+        "doc_code": "RM0433",
+        "doc_section": "15.3.13",
+        "doc_page": 650,
+        "doc_quote": "all transfers within a burst block are aligned on the address boundary equal to the size of the transfer",
+        "fw_file": "drivers/dma/dma_stm32.c",
+        "fw_line": 795,
+        "fw_quote": "DMA_InitStruct.MemBurst = stm32_dma_get_mburst(config,",
+        "peripheral": "DMA1/DMA2",
+        "register": "DMA_SxCR / DMA_SxPAR / DMA_SxM0AR",
+        "bitfield": "MBURST, PBURST, MSIZE, PSIZE",
+        "cross_file_deps": [
+          "drivers/dma/dma_stm32_v1.c LL_DMA_Init"
+        ],
+        "root_cause": "The driver accepts any source/destination address while enabling memory or peripheral bursts. RM0433 requires the address pointers to be aligned to the transfer size for all transfers within a burst block.",
+        "fix_patch": "if (DMA_InitStruct.MemBurst != LL_DMA_MBURST_SINGLE &&\n    ((config->head_block->dest_address & (config->dest_data_size - 1U)) != 0U)) {\n    return -EINVAL;\n}\nif (DMA_InitStruct.PeriphBurst != LL_DMA_PBURST_SINGLE &&\n    ((config->head_block->source_address & (config->source_data_size - 1U)) != 0U)) {\n    return -EINVAL;\n}",
+        "confidence": "medium"
+      },
+      "verification": {
+        "pdf_check": {
+          "status": "verified",
+          "cited_page": 650,
+          "matched_page": 650,
+          "exact_on_cited": true
+        },
+        "fw_check": {
+          "status": "verified",
+          "verified": true,
+          "matched_path": "drivers/dma/dma_stm32.c",
+          "claimed_line": 795,
+          "matched_line": 796
+        },
+        "svd_check": {
+          "found": true,
+          "peripheral": "DMA1",
+          "base_address_hex": "0x40020000",
+          "register": "S0CR",
+          "absolute_address_hex": "0x40020010",
+          "offset_hex": "0x0010",
+          "reset_value_hex": "0x00000000",
+          "access": "read-write",
+          "register_schema": {
+            "name": "S0CR",
+            "offset_hex": "0x0010",
+            "size": 32,
+            "reset_value_hex": "0x00000000",
+            "access": "read-write",
+            "fields": [
+              {
+                "name": "EN",
+                "lsb": 0,
+                "msb": 0,
+                "width": 1,
+                "mask_hex": "0x00000001",
+                "access": "read-write",
+                "description": "Stream enable / flag stream ready when read low"
+              },
+              {
+                "name": "DMEIE",
+                "lsb": 1,
+                "msb": 1,
+                "width": 1,
+                "mask_hex": "0x00000002",
+                "access": "read-write",
+                "description": "Direct mode error interrupt enable"
+              },
+              {
+                "name": "TEIE",
+                "lsb": 2,
+                "msb": 2,
+                "width": 1,
+                "mask_hex": "0x00000004",
+                "access": "read-write",
+                "description": "Transfer error interrupt enable"
+              },
+              {
+                "name": "HTIE",
+                "lsb": 3,
+                "msb": 3,
+                "width": 1,
+                "mask_hex": "0x00000008",
+                "access": "read-write",
+                "description": "Half transfer interrupt enable"
+              },
+              {
+                "name": "TCIE",
+                "lsb": 4,
+                "msb": 4,
+                "width": 1,
+                "mask_hex": "0x00000010",
+                "access": "read-write",
+                "description": "Transfer complete interrupt enable"
+              },
+              {
+                "name": "PFCTRL",
+                "lsb": 5,
+                "msb": 5,
+                "width": 1,
+                "mask_hex": "0x00000020",
+                "access": "read-write",
+                "description": "Peripheral flow controller"
+              },
+              {
+                "name": "DIR",
+                "lsb": 6,
+                "msb": 7,
+                "width": 2,
+                "mask_hex": "0x000000C0",
+                "access": "read-write",
+                "description": "Data transfer direction"
+              },
+              {
+                "name": "CIRC",
+                "lsb": 8,
+                "msb": 8,
+                "width": 1,
+                "mask_hex": "0x00000100",
+                "access": "read-write",
+                "description": "Circular mode"
+              },
+              {
+                "name": "PINC",
+                "lsb": 9,
+                "msb": 9,
+                "width": 1,
+                "mask_hex": "0x00000200",
+                "access": "read-write",
+                "description": "Peripheral increment mode"
+              },
+              {
+                "name": "MINC",
+                "lsb": 10,
+                "msb": 10,
+                "width": 1,
+                "mask_hex": "0x00000400",
+                "access": "read-write",
+                "description": "Memory increment mode"
+              },
+              {
+                "name": "PSIZE",
+                "lsb": 11,
+                "msb": 12,
+                "width": 2,
+                "mask_hex": "0x00001800",
+                "access": "read-write",
+                "description": "Peripheral data size"
+              },
+              {
+                "name": "MSIZE",
+                "lsb": 13,
+                "msb": 14,
+                "width": 2,
+                "mask_hex": "0x00006000",
+                "access": "read-write",
+                "description": "Memory data size"
+              },
+              {
+                "name": "PINCOS",
+                "lsb": 15,
+                "msb": 15,
+                "width": 1,
+                "mask_hex": "0x00008000",
+                "access": "read-write",
+                "description": "Peripheral increment offset size"
+              },
+              {
+                "name": "PL",
+                "lsb": 16,
+                "msb": 17,
+                "width": 2,
+                "mask_hex": "0x00030000",
+                "access": "read-write",
+                "description": "Priority level"
+              },
+              {
+                "name": "DBM",
+                "lsb": 18,
+                "msb": 18,
+                "width": 1,
+                "mask_hex": "0x00040000",
+                "access": "read-write",
+                "description": "Double buffer mode"
+              },
+              {
+                "name": "CT",
+                "lsb": 19,
+                "msb": 19,
+                "width": 1,
+                "mask_hex": "0x00080000",
+                "access": "read-write",
+                "description": "Current target (only in double buffer mode)"
+              },
+              {
+                "name": "PBURST",
+                "lsb": 21,
+                "msb": 22,
+                "width": 2,
+                "mask_hex": "0x00600000",
+                "access": "read-write",
+                "description": "Peripheral burst transfer configuration"
+              },
+              {
+                "name": "MBURST",
+                "lsb": 23,
+                "msb": 24,
+                "width": 2,
+                "mask_hex": "0x01800000",
+                "access": "read-write",
+                "description": "Memory burst transfer configuration"
+              }
+            ]
+          },
+          "bitfield_found": true,
+          "bitfield": {
+            "name": "MBURST",
+            "lsb": 23,
+            "msb": 24,
+            "width": 2,
+            "mask_hex": "0x01800000",
+            "access": "read-write",
+            "description": "Memory burst transfer configuration"
+          }
+        },
+        "snap_check": {
+          "noul": 0.9630998969078064,
+          "elapsed_s": 1.3
+        },
+        "fully_grounded": true,
+        "partially_grounded": true
+      },
+      "ground_truth": {
+        "mechanism_hit": false,
+        "grounded_hit": false,
+        "strict_hit": false,
+        "file_match": true,
+        "errata_section_hits": [],
+        "keyword_hits": []
+      }
+    }
+  ]
+}

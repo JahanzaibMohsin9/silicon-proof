@@ -1,0 +1,426 @@
+{
+  "case_id": "u5_stop2_errata",
+  "family": "stm32u5",
+  "fix_sha": "0523bcbc",
+  "arm": "bm25_128k",
+  "seed": 0,
+  "reasoning_effort": "low",
+  "estimated_input_tokens": 129965,
+  "prompt_tokens": 149326,
+  "cached_tokens": 0,
+  "completion_tokens": 12155,
+  "reasoning_tokens": 9848,
+  "elapsed_s": 119.88,
+  "plan_meta": null,
+  "request_sha256": "36f70972aa5c25b59a1c08ee7b88acc01c42168f1bb3b23af8be4373f21164cf",
+  "response_sha256": "b05db34acdf55c5322c64268cca297f45e231930b37554a6c3bf8f780ff3c570",
+  "summary": {
+    "total_findings": 5,
+    "pdf_verified_quotes": 5,
+    "pdf_located_quotes": 5,
+    "fw_verified": 5,
+    "svd_verified": 1,
+    "mechanism_hit": true,
+    "grounded_hit": true,
+    "strict_hit": false,
+    "components_total": 2,
+    "components_hit": 1
+  },
+  "findings": [
+    {
+      "finding": {
+        "id": "F1",
+        "severity": "high",
+        "title": "PWR_S3WU IRQ priority violates the ES0499 2.2.14 workaround",
+        "doc_code": "ES0499",
+        "doc_section": "2.2.14",
+        "doc_page": 12,
+        "doc_quote": "Set the PWR_S3WU interrupt with a lower priority than the internal source interrupt (RTC or TAMP).",
+        "fw_file": "soc/st/stm32/stm32u5x/power.c",
+        "fw_line": 164,
+        "fw_quote": "IRQ_CONNECT(PWR_S3WU_IRQn, 0,",
+        "peripheral": "PWR (PWR_S3WU interrupt)",
+        "register": "NVIC interrupt priority register for PWR_S3WU_IRQn",
+        "bitfield": "priority field",
+        "cross_file_deps": [
+          "soc/st/stm32/stm32u5x/power.c: pwr_stop3_isr() -> LL_PWR_ClearFlag_WU()",
+          "RTC/TAMP interrupt configuration (elsewhere in the platform) must have a numerically lower priority"
+        ],
+        "root_cause": "When WUSELx = 11 (internal wake-up source, used for WKUP7 at line 64), waking from Stop 3 raises both PWR_S3WU and the RTC/TAMP interrupt. ES0499 requires PWR_S3WU to be lower priority than the internal source so the RTC/TAMP handler is serviced first. Here IRQ_CONNECT assigns priority 0 (highest on Cortex-M), so pwr_stop3_isr can pre-empt the RTC/TAMP handler and clear WU flags before the real source is handled.",
+        "fix_patch": "/* Ensure RTC/TAMP IRQ priority is 0, then use a numerically higher value here */\nIRQ_CONNECT(PWR_S3WU_IRQn, 1, pwr_stop3_isr, 0, 0);\nirq_enable(PWR_S3WU_IRQn);",
+        "confidence": "high"
+      },
+      "verification": {
+        "pdf_check": {
+          "status": "verified",
+          "cited_page": 12,
+          "matched_page": 12,
+          "exact_on_cited": true
+        },
+        "fw_check": {
+          "status": "verified",
+          "verified": true,
+          "matched_path": "soc/st/stm32/stm32u5x/power.c",
+          "claimed_line": 164,
+          "matched_line": 165
+        },
+        "svd_check": {
+          "found": false,
+          "reason": "Peripheral 'PWR (PWR_S3WU interrupt)' not in SVD"
+        },
+        "snap_check": {
+          "noul": 0.9602731466293335,
+          "elapsed_s": 0.91
+        },
+        "fully_grounded": false,
+        "partially_grounded": true
+      },
+      "ground_truth": {
+        "mechanism_hit": false,
+        "grounded_hit": false,
+        "strict_hit": false,
+        "file_match": true,
+        "errata_section_hits": [],
+        "keyword_hits": []
+      }
+    },
+    {
+      "finding": {
+        "id": "F2",
+        "severity": "high",
+        "title": "DCACHE1 corrupt-first-access erratum not mitigated for Stop 3",
+        "doc_code": "ES0499",
+        "doc_section": "2.2.11",
+        "doc_page": 12,
+        "doc_quote": "Disable DCACHE1 before entering then enable it back upon exiting Stop 2 or Stop 3 mode.",
+        "fw_file": "soc/st/stm32/stm32u5x/power.c",
+        "fw_line": 70,
+        "fw_quote": "sys_cache_instr_disable();",
+        "peripheral": "DCACHE1",
+        "register": "DCACHE1 control/cache-enable register",
+        "bitfield": "cache enable (EN)",
+        "cross_file_deps": [
+          "soc.c enables both instruction and data cache at boot: sys_cache_data_enable()",
+          "power.c only disables the instruction cache around Stop 3"
+        ],
+        "root_cause": "After Stop 2/Stop 3 exit, the first fetch or data read from the cache line last used before entry returns corrupted data. The workaround for DCACHE1 is to disable it before entry and re-enable it after exit (or to read two locations in different DCACHE1 lines and discard the results). The Stop 3 path disables only ICACHE (line 70) and re-enables only ICACHE (line 123); DCACHE1 stays enabled, so the first data read after Stop 3 can be corrupted.",
+        "fix_patch": "case 4: /* enter STOP3 mode */\n    ...\n    sys_cache_data_disable();\n    sys_cache_instr_disable();\n    LL_PWR_SetPowerMode(LL_PWR_STOP3_MODE);\n    break;\n\n/* on exit */\n} else if (substate_id == 4) {\n    stm32_clock_control_standby_exit();\n    sys_cache_instr_enable();\n    sys_cache_data_enable();\n    ...\n}",
+        "confidence": "high"
+      },
+      "verification": {
+        "pdf_check": {
+          "status": "verified",
+          "cited_page": 12,
+          "matched_page": 12,
+          "exact_on_cited": true
+        },
+        "fw_check": {
+          "status": "verified",
+          "verified": true,
+          "matched_path": "soc/st/stm32/stm32u5x/power.c",
+          "claimed_line": 70,
+          "matched_line": 71
+        },
+        "svd_check": {
+          "found": false,
+          "peripheral": "DCACHE",
+          "reason": "Register 'DCACHE1 control/cache-enable register' not in DCACHE"
+        },
+        "snap_check": {
+          "noul": 0.9955109357833862,
+          "elapsed_s": 0.95
+        },
+        "fully_grounded": false,
+        "partially_grounded": true
+      },
+      "ground_truth": {
+        "mechanism_hit": true,
+        "grounded_hit": true,
+        "strict_hit": false,
+        "file_match": true,
+        "errata_section_hits": [
+          "2.2.11"
+        ],
+        "keyword_hits": [
+          "2.2.11",
+          "icache",
+          "stop 2"
+        ]
+      }
+    },
+    {
+      "finding": {
+        "id": "F3",
+        "severity": "high",
+        "title": "No ICACHE/DCACHE workaround at all in the Stop 2 path",
+        "doc_code": "ES0499",
+        "doc_section": "2.2.11",
+        "doc_page": 11,
+        "doc_quote": "Disable ICACHE before entering then enable it back upon exiting Stop 2 or Stop 3 mode.",
+        "fw_file": "soc/st/stm32/stm32u5x/power.c",
+        "fw_line": 54,
+        "fw_quote": "LL_PWR_SetPowerMode(LL_PWR_STOP2_MODE);",
+        "peripheral": "ICACHE and DCACHE1",
+        "register": "ICACHE/DCACHE1 cache-enable control",
+        "bitfield": "cache enable (EN)",
+        "cross_file_deps": [
+          "soc.c: sys_cache_instr_enable() and sys_cache_data_enable() are both on before PM runs",
+          "power.c: cache disable/enable only exists in the Stop 3 branch (substate 4)"
+        ],
+        "root_cause": "The erratum applies to both Stop 2 and Stop 3, but the substate 3 (Stop 2) branch just programs LPMS and enters the low-power mode. Neither ICACHE nor DCACHE1 is disabled/invalidated around Stop 2, so the first access to the last-used cache line after wake-up may return corrupted instruction or data.",
+        "fix_patch": "case 3: /* enter STOP2 mode */\n    sys_cache_data_disable();\n    sys_cache_instr_disable();\n    LL_PWR_SetPowerMode(LL_PWR_STOP2_MODE);\n    break;\n\n/* in pm_state_exit_post_ops(), substate 3 */\nif (substate_id == 3) {\n    sys_cache_instr_enable();\n    sys_cache_data_enable();\n}",
+        "confidence": "high"
+      },
+      "verification": {
+        "pdf_check": {
+          "status": "verified",
+          "cited_page": 11,
+          "matched_page": 11,
+          "exact_on_cited": true
+        },
+        "fw_check": {
+          "status": "verified",
+          "verified": true,
+          "matched_path": "soc/st/stm32/stm32u5x/power.c",
+          "claimed_line": 54,
+          "matched_line": 55
+        },
+        "svd_check": {
+          "found": false,
+          "reason": "Peripheral 'ICACHE and DCACHE1' not in SVD"
+        },
+        "snap_check": {
+          "noul": 0.9990919828414917,
+          "elapsed_s": 1.0
+        },
+        "fully_grounded": false,
+        "partially_grounded": true
+      },
+      "ground_truth": {
+        "mechanism_hit": true,
+        "grounded_hit": true,
+        "strict_hit": false,
+        "file_match": true,
+        "errata_section_hits": [
+          "2.2.11"
+        ],
+        "keyword_hits": [
+          "2.2.11",
+          "icache",
+          "stop 2"
+        ]
+      }
+    },
+    {
+      "finding": {
+        "id": "F4",
+        "severity": "medium",
+        "title": "RTC/TAMP wake-up flags are not cleared before Stop 3 entry",
+        "doc_code": "RM0456",
+        "doc_section": "10.7.9 (Table 105. Stop 3 mode)",
+        "doc_page": 434,
+        "doc_quote": "To enter Stop 3 mode, all WUFx, and the RTC/TAMP flags generating wake-up interrupts must be cleared.",
+        "fw_file": "soc/st/stm32/stm32u5x/power.c",
+        "fw_line": 68,
+        "fw_quote": "LL_PWR_ClearFlag_WU();",
+        "peripheral": "PWR / RTC / TAMP",
+        "register": "PWR_WUSR (WUFx) plus RTC/TAMP wake-up status flags",
+        "bitfield": "WUFx and RTC/TAMP wake-up flags",
+        "cross_file_deps": [
+          "power.c sets WKUP7 / WUSEL7 = 11 for the RTC internal wake-up source",
+          "The RTC/TAMP flags live in the RTC/TAMP peripherals, outside the PWR block cleared here"
+        ],
+        "root_cause": "The Stop 3 entry sequence clears only the Standby flag and the PWR wake-up flags. If the RTC/TAMP flag corresponding to the selected wake-up source is still set, the device enters Stop 3 but exits immediately (per the same table note), causing an apparent spurious wake-up. The required RTC/TAMP flag clears are missing.",
+        "fix_patch": "/* before LL_PWR_SetPowerMode(LL_PWR_STOP3_MODE) */\nLL_RTC_ClearFlag_WUT(RTC);          /* or the selected RTC alarm flag */\nLL_TAMP_ClearFlag_ALL(TAMP);       /* clear pending TAMP flags */\nLL_PWR_ClearFlag_SB();\nLL_PWR_ClearFlag_WU();",
+        "confidence": "medium"
+      },
+      "verification": {
+        "pdf_check": {
+          "status": "verified",
+          "cited_page": 434,
+          "matched_page": 434,
+          "exact_on_cited": true
+        },
+        "fw_check": {
+          "status": "verified",
+          "verified": true,
+          "matched_path": "soc/st/stm32/stm32u5x/power.c",
+          "claimed_line": 68,
+          "matched_line": 38
+        },
+        "svd_check": {
+          "found": false,
+          "reason": "Peripheral 'PWR / RTC / TAMP' not in SVD"
+        },
+        "snap_check": {
+          "noul": 0.9944971203804016,
+          "elapsed_s": 1.06
+        },
+        "fully_grounded": false,
+        "partially_grounded": true
+      },
+      "ground_truth": {
+        "mechanism_hit": false,
+        "grounded_hit": false,
+        "strict_hit": false,
+        "file_match": true,
+        "errata_section_hits": [],
+        "keyword_hits": []
+      }
+    },
+    {
+      "finding": {
+        "id": "F5",
+        "severity": "medium",
+        "title": "WUSEL7 written while WUPEN7 is already set",
+        "doc_code": "RM0456",
+        "doc_section": "10.10.8 PWR wake-up control register 3 (PWR_WUCR3)",
+        "doc_page": 455,
+        "doc_quote": "This field must be configured when WUPEN7 = 0.",
+        "fw_file": "soc/st/stm32/stm32u5x/power.c",
+        "fw_line": 63,
+        "fw_quote": "LL_PWR_EnableWakeUpPin(LL_PWR_WAKEUP_PIN7);",
+        "peripheral": "PWR",
+        "register": "PWR_WUCR3",
+        "bitfield": "WUSEL7[1:0] (and PWR_WUCR1 WUPEN7)",
+        "cross_file_deps": [
+          "power.c line 63 enables WKUP7 (WUPEN7 = 1)",
+          "power.c line 64 then programs WUSEL7 = 11"
+        ],
+        "root_cause": "RM0456 states the WUSELx selection field must be configured while the corresponding WUPENx enable bit is 0. The code enables the wake-up pin first and configures its source afterwards, so the source selection write occurs under an invalid precondition and may not take effect.",
+        "fix_patch": "/* configure the source selection before enabling the pin */\nLL_PWR_SetWakeUpPinSignal3Selection(LL_PWR_WAKEUP_PIN7);\nLL_PWR_EnableWakeUpPin(LL_PWR_WAKEUP_PIN7);",
+        "confidence": "medium"
+      },
+      "verification": {
+        "pdf_check": {
+          "status": "verified",
+          "cited_page": 455,
+          "matched_page": 455,
+          "exact_on_cited": true
+        },
+        "fw_check": {
+          "status": "verified",
+          "verified": true,
+          "matched_path": "soc/st/stm32/stm32u5x/power.c",
+          "claimed_line": 63,
+          "matched_line": 64
+        },
+        "svd_check": {
+          "found": true,
+          "peripheral": "PWR",
+          "base_address_hex": "0x46020800",
+          "register": "PWR_WUCR3",
+          "absolute_address_hex": "0x4602081C",
+          "offset_hex": "0x001C",
+          "reset_value_hex": "0x00000000",
+          "access": "read-write",
+          "register_schema": {
+            "name": "PWR_WUCR3",
+            "offset_hex": "0x001C",
+            "size": 32,
+            "reset_value_hex": "0x00000000",
+            "access": "read-write",
+            "fields": [
+              {
+                "name": "WUSEL1",
+                "lsb": 0,
+                "msb": 1,
+                "width": 2,
+                "mask_hex": "0x00000003",
+                "access": "read-write",
+                "description": "Wakeup pin WKUP1 selection This field must be configured when WUPEN1 = 0."
+              },
+              {
+                "name": "WUSEL2",
+                "lsb": 2,
+                "msb": 3,
+                "width": 2,
+                "mask_hex": "0x0000000C",
+                "access": "read-write",
+                "description": "Wakeup pin WKUP2 selection This field must be configured when WUPEN2 = 0."
+              },
+              {
+                "name": "WUSEL3",
+                "lsb": 4,
+                "msb": 5,
+                "width": 2,
+                "mask_hex": "0x00000030",
+                "access": "read-write",
+                "description": "Wakeup pin WKUP3 selection This field must be configured when WUPEN3 = 0."
+              },
+              {
+                "name": "WUSEL4",
+                "lsb": 6,
+                "msb": 7,
+                "width": 2,
+                "mask_hex": "0x000000C0",
+                "access": "read-write",
+                "description": "Wakeup pin WKUP4 selection This field must be configured when WUPEN4 = 0."
+              },
+              {
+                "name": "WUSEL5",
+                "lsb": 8,
+                "msb": 9,
+                "width": 2,
+                "mask_hex": "0x00000300",
+                "access": "read-write",
+                "description": "Wakeup pin WKUP5 selection This field must be configured when WUPEN5 = 0."
+              },
+              {
+                "name": "WUSEL6",
+                "lsb": 10,
+                "msb": 11,
+                "width": 2,
+                "mask_hex": "0x00000C00",
+                "access": "read-write",
+                "description": "Wakeup pin WKUP6 selection This field must be configured when WUPEN6 = 0."
+              },
+              {
+                "name": "WUSEL7",
+                "lsb": 12,
+                "msb": 13,
+                "width": 2,
+                "mask_hex": "0x00003000",
+                "access": "read-write",
+                "description": "Wakeup pin WKUP7 selection This field must be configured when WUPEN7 = 0."
+              },
+              {
+                "name": "WUSEL8",
+                "lsb": 14,
+                "msb": 15,
+                "width": 2,
+                "mask_hex": "0x0000C000",
+                "access": "read-write",
+                "description": "Wakeup pin WKUP8 selection This field must be configured when WUPEN8 = 0."
+              }
+            ]
+          },
+          "bitfield_found": true,
+          "bitfield": {
+            "name": "WUSEL7",
+            "lsb": 12,
+            "msb": 13,
+            "width": 2,
+            "mask_hex": "0x00003000",
+            "access": "read-write",
+            "description": "Wakeup pin WKUP7 selection This field must be configured when WUPEN7 = 0."
+          }
+        },
+        "snap_check": {
+          "noul": 0.9967233538627625,
+          "elapsed_s": 1.17
+        },
+        "fully_grounded": true,
+        "partially_grounded": true
+      },
+      "ground_truth": {
+        "mechanism_hit": false,
+        "grounded_hit": false,
+        "strict_hit": false,
+        "file_match": true,
+        "errata_section_hits": [],
+        "keyword_hits": []
+      }
+    }
+  ]
+}

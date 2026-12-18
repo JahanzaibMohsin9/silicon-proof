@@ -1,0 +1,783 @@
+{
+  "case_id": "u5_uart_rxdma_errata",
+  "family": "stm32u5",
+  "fix_sha": "0e3ccfe4",
+  "arm": "two_pass_agentic",
+  "seed": 0,
+  "reasoning_effort": "low",
+  "estimated_input_tokens": 194879,
+  "prompt_tokens": 225209,
+  "cached_tokens": 0,
+  "completion_tokens": 12947,
+  "reasoning_tokens": 9983,
+  "elapsed_s": 160.94,
+  "plan_meta": {
+    "prompt_tokens": 14849,
+    "completion_tokens": 211,
+    "elapsed_s": 3.84
+  },
+  "request_sha256": "5b5c84d2dbcb754d78749dc051971f5b28c1c1fe7a52eb4e38d6ac7471dfba39",
+  "response_sha256": "eb00b77255ac94c377ad7c8156485d910268585ceaea38d2a5d031f9a87b9a80",
+  "summary": {
+    "total_findings": 6,
+    "pdf_verified_quotes": 6,
+    "pdf_located_quotes": 6,
+    "fw_verified": 6,
+    "svd_verified": 3,
+    "mechanism_hit": false,
+    "grounded_hit": false,
+    "strict_hit": false,
+    "components_total": 1,
+    "components_hit": 0
+  },
+  "findings": [
+    {
+      "finding": {
+        "id": "UART-STM32U5-1",
+        "severity": "high",
+        "title": "TX DMA request enable (DMAT) is cleared and re-set between transfers without the ES0499 UE-toggle workaround",
+        "doc_code": "ES0499",
+        "doc_section": "2.21.2 USART does not generate DMA requests after setting/clearing DMAT bit",
+        "doc_page": 33,
+        "doc_quote": "If the DMA is used for data transmission (DMAT = 1 in USART_CR3 register), and the software clears DMAT bit",
+        "fw_file": "drivers/serial/uart_stm32.c",
+        "fw_line": 1561,
+        "fw_quote": "LL_USART_DisableDMAReq_TX(config->usart);",
+        "peripheral": "USARTx (also LPUART1, erratum 2.22.1)",
+        "register": "USART_CR3",
+        "bitfield": "DMAT",
+        "cross_file_deps": [
+          "drivers/serial/uart_stm32.c:uart_stm32_dma_tx_enable (lines 1850, 1856) re-sets DMAT for the next transfer",
+          "drivers/serial/uart_stm32.c:uart_stm32_async_init (line 2108) clears DMAT at init",
+          "ES0499 §2.21.2 workaround requires a UE 0->1 toggle after clearing DMAT"
+        ],
+        "root_cause": "uart_stm32_dma_tx_disable() clears CR3.DMAT at the end of every DMA transfer (and at init), and uart_stm32_async_tx() sets DMAT again for the next buffer. ES0499 §2.21.2 states that after such a clear/re-set sequence the USART no longer issues DMA requests, so subsequent TX buffers are silently never transferred. The recommended UE disable/re-enable sequence is absent from the file.",
+        "fix_patch": "```c\nstatic inline void uart_stm32_dma_tx_disable(const struct device *dev)\n{\n\tconst struct uart_stm32_config *config = dev->config;\n\n\tLL_USART_DisableDMAReq_TX(config->usart);\n\t/* ES0499 2.21.2: DMAT cleared -> must re-enable the peripheral via UE.\n\t * Only valid when not used as receiver.\n\t */\n\tLL_USART_Disable(config->usart);\n\tLL_USART_Enable(config->usart);\n}\n```\n(Alternative, and preferred when RX is active: never clear DMAT once set.)",
+        "confidence": "high"
+      },
+      "verification": {
+        "pdf_check": {
+          "status": "verified",
+          "cited_page": 33,
+          "matched_page": 33,
+          "exact_on_cited": true
+        },
+        "fw_check": {
+          "status": "verified",
+          "verified": true,
+          "matched_path": "drivers/serial/uart_stm32.c",
+          "claimed_line": 1561,
+          "matched_line": 6
+        },
+        "svd_check": {
+          "found": false,
+          "reason": "Peripheral 'USARTx (also LPUART1, erratum 2.22.1)' not in SVD"
+        },
+        "snap_check": {
+          "noul": 0.7963999509811401,
+          "elapsed_s": 2.92
+        },
+        "fully_grounded": false,
+        "partially_grounded": true
+      },
+      "ground_truth": {
+        "mechanism_hit": false,
+        "grounded_hit": false,
+        "strict_hit": false,
+        "file_match": true,
+        "errata_section_hits": [],
+        "keyword_hits": [
+          "ue",
+          "rx",
+          "dma",
+          "usart",
+          "cr3"
+        ]
+      }
+    },
+    {
+      "finding": {
+        "id": "UART-STM32U5-2",
+        "severity": "high",
+        "title": "Receiver-timeout value is range-checked against 32 bits, but RTOR.RTO is only 24 bits wide",
+        "doc_code": "RM0456",
+        "doc_section": "66.8.8 USART receiver timeout register (USART_RTOR)",
+        "doc_page": 2827,
+        "doc_quote": "Bits 23:0 RTO[23:0]: Receiver timeout value This bitfield gives the Receiver timeout value in terms of number of bit duration.",
+        "fw_file": "drivers/serial/uart_stm32.c",
+        "fw_line": 1887,
+        "fw_quote": "if (timeout_in_bits > UINT32_MAX) {",
+        "peripheral": "USARTx / LPUART1",
+        "register": "USART_RTOR",
+        "bitfield": "RTO[23:0]",
+        "cross_file_deps": [
+          "LL_USART_SetRxTimeout(usart, (uint32_t)timeout_in_bits) at line 1899 writes only RTO[23:0]",
+          "LL_USART_GetRxTimeout(usart) == 0 fallback check at line 1900 does not catch truncation (truncated value is non-zero)"
+        ],
+        "root_cause": "timeout_in_bits is a 64-bit product; the guard only rejects values above UINT32_MAX. RM0456 §66.8.8 defines RTO as a 24-bit field, so any value in [0x1000000, 0xFFFFFFFF] is silently truncated by LL_USART_SetRxTimeout(). The read-back check compares against 0 only, so the driver believes a hardware timeout was programmed and enables RTOIE, while the real timeout is up to 256x shorter than requested - premature UART_RX_BUF_RELEASED/timeout events.",
+        "fix_patch": "```c\n- if (timeout_in_bits > UINT32_MAX) {\n+ if (timeout_in_bits > USART_RTOR_RTO) {  /* 24-bit RTO field, RM0456 66.8.8 */\n \tgoto enable_idle_itr;\n }\n```",
+        "confidence": "high"
+      },
+      "verification": {
+        "pdf_check": {
+          "status": "verified",
+          "cited_page": 2827,
+          "matched_page": 2827,
+          "exact_on_cited": true
+        },
+        "fw_check": {
+          "status": "verified",
+          "verified": true,
+          "matched_path": "drivers/serial/uart_stm32.c",
+          "claimed_line": 1887,
+          "matched_line": 102
+        },
+        "svd_check": {
+          "found": false,
+          "reason": "Peripheral 'USARTx / LPUART1' not in SVD"
+        },
+        "snap_check": {
+          "noul": 0.986006498336792,
+          "elapsed_s": 1.91
+        },
+        "fully_grounded": false,
+        "partially_grounded": true
+      },
+      "ground_truth": {
+        "mechanism_hit": false,
+        "grounded_hit": false,
+        "strict_hit": false,
+        "file_match": true,
+        "errata_section_hits": [],
+        "keyword_hits": [
+          "usart"
+        ]
+      }
+    },
+    {
+      "finding": {
+        "id": "UART-STM32U5-3",
+        "severity": "medium",
+        "title": "UE is cleared without waiting for TC (transmission complete) during (re)configuration",
+        "doc_code": "RM0456",
+        "doc_section": "66.8.2 USART control register 1 [alternate] (USART_CR1) - UE bit",
+        "doc_page": 2809,
+        "doc_quote": "the software must wait for the TC bit in the USART_ISR to be set before resetting the UE bit",
+        "fw_file": "drivers/serial/uart_stm32.c",
+        "fw_line": 2298,
+        "fw_quote": "LL_USART_Disable(usart);",
+        "peripheral": "USARTx / LPUART1",
+        "register": "USART_CR1",
+        "bitfield": "UE (with USART_ISR.TC, USART_CR1.TE)",
+        "cross_file_deps": [
+          "uart_stm32_registers_configure() is called from uart_stm32_init (line 2435), from the PM resume path (line 2510) and from runtime uart_stm32_configure (api .configure, line 2228)",
+          "LL_USART_Disable() drops UE while TE may still be set and TC not yet asserted"
+        ],
+        "root_cause": "RM0456 §66.8.1/66.8.2 states UE may only be reset after TE has been reset and TC is set; otherwise the current frame is truncated and errors are generated on the line. uart_stm32_registers_configure() disables the peripheral unconditionally, so a runtime reconfiguration (or a resume while a transfer was pending) aborts an in-flight transmission.",
+        "fix_patch": "```c\n- LL_USART_Disable(usart);\n+ if (LL_USART_IsEnabled(usart)) {\n+ \tLL_USART_DisableIT_TX(usart);\n+ \twhile (!LL_USART_IsActiveFlag_TC(usart)) {\n+ \t}\n+ \tLL_USART_Disable(usart);\n+ }\n```",
+        "confidence": "medium"
+      },
+      "verification": {
+        "pdf_check": {
+          "status": "verified",
+          "cited_page": 2809,
+          "matched_page": 2809,
+          "exact_on_cited": true
+        },
+        "fw_check": {
+          "status": "verified",
+          "verified": true,
+          "matched_path": "drivers/serial/uart_stm32.c",
+          "claimed_line": 2298,
+          "matched_line": 513
+        },
+        "svd_check": {
+          "found": true,
+          "peripheral": "LPUART1",
+          "base_address_hex": "0x46002400",
+          "register": "CR1",
+          "absolute_address_hex": "0x46002400",
+          "offset_hex": "0x0000",
+          "reset_value_hex": "0x00000000",
+          "access": "read-write",
+          "register_schema": {
+            "name": "CR1",
+            "offset_hex": "0x0000",
+            "size": 32,
+            "reset_value_hex": "0x00000000",
+            "access": "read-write",
+            "fields": [
+              {
+                "name": "UE",
+                "lsb": 0,
+                "msb": 0,
+                "width": 1,
+                "mask_hex": "0x00000001",
+                "access": "read-write",
+                "description": "USART enable"
+              },
+              {
+                "name": "UESM",
+                "lsb": 1,
+                "msb": 1,
+                "width": 1,
+                "mask_hex": "0x00000002",
+                "access": "read-write",
+                "description": "USART enable in Stop mode"
+              },
+              {
+                "name": "RE",
+                "lsb": 2,
+                "msb": 2,
+                "width": 1,
+                "mask_hex": "0x00000004",
+                "access": "read-write",
+                "description": "Receiver enable"
+              },
+              {
+                "name": "TE",
+                "lsb": 3,
+                "msb": 3,
+                "width": 1,
+                "mask_hex": "0x00000008",
+                "access": "read-write",
+                "description": "Transmitter enable"
+              },
+              {
+                "name": "IDLEIE",
+                "lsb": 4,
+                "msb": 4,
+                "width": 1,
+                "mask_hex": "0x00000010",
+                "access": "read-write",
+                "description": "IDLE interrupt enable"
+              },
+              {
+                "name": "RXFNEIE",
+                "lsb": 5,
+                "msb": 5,
+                "width": 1,
+                "mask_hex": "0x00000020",
+                "access": "read-write",
+                "description": "RXFNEIE"
+              },
+              {
+                "name": "TCIE",
+                "lsb": 6,
+                "msb": 6,
+                "width": 1,
+                "mask_hex": "0x00000040",
+                "access": "read-write",
+                "description": "Transmission complete interrupt enable"
+              },
+              {
+                "name": "TXFNFIE",
+                "lsb": 7,
+                "msb": 7,
+                "width": 1,
+                "mask_hex": "0x00000080",
+                "access": "read-write",
+                "description": "TXFIFO not full interrupt enable"
+              },
+              {
+                "name": "PEIE",
+                "lsb": 8,
+                "msb": 8,
+                "width": 1,
+                "mask_hex": "0x00000100",
+                "access": "read-write",
+                "description": "PE interrupt enable"
+              },
+              {
+                "name": "PS",
+                "lsb": 9,
+                "msb": 9,
+                "width": 1,
+                "mask_hex": "0x00000200",
+                "access": "read-write",
+                "description": "Parity selection"
+              },
+              {
+                "name": "PCE",
+                "lsb": 10,
+                "msb": 10,
+                "width": 1,
+                "mask_hex": "0x00000400",
+                "access": "read-write",
+                "description": "Parity control enable"
+              },
+              {
+                "name": "WAKE",
+                "lsb": 11,
+                "msb": 11,
+                "width": 1,
+                "mask_hex": "0x00000800",
+                "access": "read-write",
+                "description": "Receiver wakeup method"
+              },
+              {
+                "name": "M0",
+                "lsb": 12,
+                "msb": 12,
+                "width": 1,
+                "mask_hex": "0x00001000",
+                "access": "read-write",
+                "description": "Word length"
+              },
+              {
+                "name": "MME",
+                "lsb": 13,
+                "msb": 13,
+                "width": 1,
+                "mask_hex": "0x00002000",
+                "access": "read-write",
+                "description": "Mute mode enable"
+              },
+              {
+                "name": "CMIE",
+                "lsb": 14,
+                "msb": 14,
+                "width": 1,
+                "mask_hex": "0x00004000",
+                "access": "read-write",
+                "description": "Character match interrupt enable"
+              },
+              {
+                "name": "DEDT",
+                "lsb": 16,
+                "msb": 20,
+                "width": 5,
+                "mask_hex": "0x001F0000",
+                "access": "read-write",
+                "description": "DEDT"
+              },
+              {
+                "name": "DEAT",
+                "lsb": 21,
+                "msb": 25,
+                "width": 5,
+                "mask_hex": "0x03E00000",
+                "access": "read-write",
+                "description": "DEAT"
+              },
+              {
+                "name": "M1",
+                "lsb": 28,
+                "msb": 28,
+                "width": 1,
+                "mask_hex": "0x10000000",
+                "access": "read-write",
+                "description": "Word length"
+              },
+              {
+                "name": "FIFOEN",
+                "lsb": 29,
+                "msb": 29,
+                "width": 1,
+                "mask_hex": "0x20000000",
+                "access": "read-write",
+                "description": "FIFOEN"
+              },
+              {
+                "name": "TXFEIE",
+                "lsb": 30,
+                "msb": 30,
+                "width": 1,
+                "mask_hex": "0x40000000",
+                "access": "read-write",
+                "description": "TXFEIE"
+              },
+              {
+                "name": "RXFFIE",
+                "lsb": 31,
+                "msb": 31,
+                "width": 1,
+                "mask_hex": "0x80000000",
+                "access": "read-write",
+                "description": "RXFFIE"
+              }
+            ]
+          },
+          "bitfield_found": true,
+          "bitfield": {
+            "name": "UE",
+            "lsb": 0,
+            "msb": 0,
+            "width": 1,
+            "mask_hex": "0x00000001",
+            "access": "read-write",
+            "description": "USART enable"
+          }
+        },
+        "snap_check": {
+          "noul": 0.98093181848526,
+          "elapsed_s": 1.75
+        },
+        "fully_grounded": true,
+        "partially_grounded": true
+      },
+      "ground_truth": {
+        "mechanism_hit": false,
+        "grounded_hit": false,
+        "strict_hit": false,
+        "file_match": true,
+        "errata_section_hits": [],
+        "keyword_hits": [
+          "ue",
+          "usart"
+        ]
+      }
+    },
+    {
+      "finding": {
+        "id": "UART-STM32U5-4",
+        "severity": "medium",
+        "title": "GPDMA abort sequence does not wait for SUSPF before stopping the channel",
+        "doc_code": "RM0456",
+        "doc_section": "17.4.4 GPDMA channel abort and restart",
+        "doc_page": 696,
+        "doc_quote": "Wait for the channel to be effectively in suspended state means wait for the completion of any ongoing GPDMA transfer over its master port.",
+        "fw_file": "drivers/serial/uart_stm32.c",
+        "fw_line": 2004,
+        "fw_quote": "dma_suspend(data->dma_tx.dma_dev, data->dma_tx.dma_channel);",
+        "peripheral": "GPDMA1",
+        "register": "GPDMA_CxCR",
+        "bitfield": "SUSP / (GPDMA_CxSR.SUSPF), EN",
+        "cross_file_deps": [
+          "uart_stm32_async_tx_abort() (lines 1997-2006) cancels the timeout work, reads status, suspends then stops the channel",
+          "No polling of GPDMA_CxSR.SUSPF before dma_stop()"
+        ],
+        "root_cause": "The documented abort/restart sequence requires SUSP=1, then polling SUSPF (or waiting for the suspend interrupt), then CxCR.RESET, then re-programming CxBR1/CxSAR/CxDAR. The driver issues dma_suspend() and immediately dma_stop(), so the channel may be torn down while a burst is still in flight on the master port, leaving stale peripheral requests or corrupted TX state for the next transfer.",
+        "fix_patch": "```c\n\tdma_suspend(data->dma_tx.dma_dev, data->dma_tx.dma_channel);\n+\tdo {\n+\t\tif (!dma_get_status(data->dma_tx.dma_dev, data->dma_tx.dma_channel, &stat)) {\n+\t\t\tbreak;\n+\t\t}\n+\t} while (!stat.suspended);\n\tdma_stop(data->dma_tx.dma_dev, data->dma_tx.dma_channel);\n```",
+        "confidence": "medium"
+      },
+      "verification": {
+        "pdf_check": {
+          "status": "verified",
+          "cited_page": 696,
+          "matched_page": 696,
+          "exact_on_cited": true
+        },
+        "fw_check": {
+          "status": "verified",
+          "verified": true,
+          "matched_path": "drivers/serial/uart_stm32.c",
+          "claimed_line": 2004,
+          "matched_line": 219
+        },
+        "svd_check": {
+          "found": true,
+          "peripheral": "GPDMA1",
+          "base_address_hex": "0x40020000",
+          "register": "GPDMA_C0CR",
+          "absolute_address_hex": "0x40020064",
+          "offset_hex": "0x0064",
+          "reset_value_hex": "0x00000000",
+          "access": "read-write",
+          "register_schema": {
+            "name": "GPDMA_C0CR",
+            "offset_hex": "0x0064",
+            "size": 32,
+            "reset_value_hex": "0x00000000",
+            "access": "read-write",
+            "fields": [
+              {
+                "name": "EN",
+                "lsb": 0,
+                "msb": 0,
+                "width": 1,
+                "mask_hex": "0x00000001",
+                "access": "read-write",
+                "description": "enable Writing 1 into the field RESET (bit 1) causes the hardware to de-assert this bit, whatever is written into this bit 0. Else: this bit is de-asserted by hardware when there is a transfer error (master bus error or "
+              },
+              {
+                "name": "RESET",
+                "lsb": 1,
+                "msb": 1,
+                "width": 1,
+                "mask_hex": "0x00000002",
+                "access": "write-only",
+                "description": "reset This bit is write only. Writing 0 has no impact. Writing 1 implies the reset of the following: the FIFO, the channel internal state, SUSP and EN bits (whatever is written receptively in bit 2 and bit 0). The reset "
+              },
+              {
+                "name": "SUSP",
+                "lsb": 2,
+                "msb": 2,
+                "width": 1,
+                "mask_hex": "0x00000004",
+                "access": "read-write",
+                "description": "suspend Writing 1 into the field RESET (bit 1) causes the hardware to de-assert this bit, whatever is written into this bit 2. Else: Software must write 1 in order to suspend an active channel i.e. a channel with an on-g"
+              },
+              {
+                "name": "TCIE",
+                "lsb": 8,
+                "msb": 8,
+                "width": 1,
+                "mask_hex": "0x00000100",
+                "access": "read-write",
+                "description": "transfer complete interrupt enable"
+              },
+              {
+                "name": "HTIE",
+                "lsb": 9,
+                "msb": 9,
+                "width": 1,
+                "mask_hex": "0x00000200",
+                "access": "read-write",
+                "description": "half transfer complete interrupt enable"
+              },
+              {
+                "name": "DTEIE",
+                "lsb": 10,
+                "msb": 10,
+                "width": 1,
+                "mask_hex": "0x00000400",
+                "access": "read-write",
+                "description": "data transfer error interrupt enable"
+              },
+              {
+                "name": "ULEIE",
+                "lsb": 11,
+                "msb": 11,
+                "width": 1,
+                "mask_hex": "0x00000800",
+                "access": "read-write",
+                "description": "update link transfer error interrupt enable"
+              },
+              {
+                "name": "USEIE",
+                "lsb": 12,
+                "msb": 12,
+                "width": 1,
+                "mask_hex": "0x00001000",
+                "access": "read-write",
+                "description": "user setting error interrupt enable"
+              },
+              {
+                "name": "SUSPIE",
+                "lsb": 13,
+                "msb": 13,
+                "width": 1,
+                "mask_hex": "0x00002000",
+                "access": "read-write",
+                "description": "completed suspension interrupt enable"
+              },
+              {
+                "name": "TOIE",
+                "lsb": 14,
+                "msb": 14,
+                "width": 1,
+                "mask_hex": "0x00004000",
+                "access": "read-write",
+                "description": "trigger overrun interrupt enable"
+              },
+              {
+                "name": "LSM",
+                "lsb": 16,
+                "msb": 16,
+                "width": 1,
+                "mask_hex": "0x00010000",
+                "access": "read-write",
+                "description": "Link step mode First the (possible 1D/repeated) block transfer is executed as defined by the current internal register file until GPDMA_CxBR1.BNDT[15:0] = 0 and GPDMA_CxBR1.BRC[10:0] = 0 if present. Secondly the next lin"
+              },
+              {
+                "name": "LAP",
+                "lsb": 17,
+                "msb": 17,
+                "width": 1,
+                "mask_hex": "0x00020000",
+                "access": "read-write",
+                "description": "linked-list allocated port This bit is used to allocate the master port for the update of the GPDMA linked-list registers from the memory. Note: This bit must be written when EN=0. This bit is read-only when EN=1."
+              },
+              {
+                "name": "PRIO",
+                "lsb": 22,
+                "msb": 23,
+                "width": 2,
+                "mask_hex": "0x00C00000",
+                "access": "read-write",
+                "description": "priority level of the channel x GPDMA transfer versus others Note: This bit must be written when EN = 0. This bit is read-only when EN = 1."
+              }
+            ]
+          },
+          "bitfield_found": true,
+          "bitfield": {
+            "name": "SUSP",
+            "lsb": 2,
+            "msb": 2,
+            "width": 1,
+            "mask_hex": "0x00000004",
+            "access": "read-write",
+            "description": "suspend Writing 1 into the field RESET (bit 1) causes the hardware to de-assert this bit, whatever is written into this bit 2. Else: Software must write 1 in order to suspend an active channel i.e. a channel with an on-g"
+          }
+        },
+        "snap_check": {
+          "noul": 0.986362636089325,
+          "elapsed_s": 1.5
+        },
+        "fully_grounded": true,
+        "partially_grounded": true
+      },
+      "ground_truth": {
+        "mechanism_hit": false,
+        "grounded_hit": false,
+        "strict_hit": false,
+        "file_match": true,
+        "errata_section_hits": [],
+        "keyword_hits": []
+      }
+    },
+    {
+      "finding": {
+        "id": "UART-STM32U5-5",
+        "severity": "medium",
+        "title": "RX DMA block size is a size_t but BNDT is 16 bits - large RX buffers are silently truncated",
+        "doc_code": "RM0456",
+        "doc_section": "17.4.13 GPDMA circular buffering with linked-list programming",
+        "doc_page": 726,
+        "doc_quote": "GPDMA automatically reloads the initially programmed GPDMA_CxBR1.BNDT[15:0] when a block transfer is completed",
+        "fw_file": "drivers/serial/uart_stm32.c",
+        "fw_line": 1950,
+        "fw_quote": "data->dma_rx.blk_cfg.block_size = buf_size;",
+        "peripheral": "GPDMA1 / LPDMA1",
+        "register": "GPDMA_CxBR1",
+        "bitfield": "BNDT[15:0]",
+        "cross_file_deps": [
+          "uart_stm32_async_rx_enable() stores buffer_length = buf_size (line 1943) and compares it against data->dma_rx.counter in uart_stm32_async_rx_timeout (line 2033)",
+          "No validation of buf_size against the 16-bit BNDT field"
+        ],
+        "root_cause": "GPDMA_CxBR1.BNDT is 16 bits, so a reception buffer larger than 65535 bytes can only be transferred partially, while the driver keeps the full length as buffer_length and uses it for the timeout/counter comparison. The DMA completes (or wraps) at the truncated size and the reported RX buffer bookkeeping no longer matches what the hardware wrote, leading to lost data or an out-of-range UART_RX_BUF_RELEASED length.",
+        "fix_patch": "```c\n+ if (buf_size > UINT16_MAX) {\n+ \tLOG_ERR(\"RX buffer too large for GPDMA BNDT[15:0]\");\n+ \treturn -EINVAL;\n+ }\n data->dma_rx.blk_cfg.block_size = buf_size;\n```",
+        "confidence": "medium"
+      },
+      "verification": {
+        "pdf_check": {
+          "status": "verified",
+          "cited_page": 726,
+          "matched_page": 726,
+          "exact_on_cited": true
+        },
+        "fw_check": {
+          "status": "verified",
+          "verified": true,
+          "matched_path": "drivers/serial/uart_stm32.c",
+          "claimed_line": 1950,
+          "matched_line": 165
+        },
+        "svd_check": {
+          "found": true,
+          "peripheral": "GPDMA1",
+          "base_address_hex": "0x40020000",
+          "register": "GPDMA_C0BR1",
+          "absolute_address_hex": "0x40020098",
+          "offset_hex": "0x0098",
+          "reset_value_hex": "0x00000000",
+          "access": "read-write",
+          "register_schema": {
+            "name": "GPDMA_C0BR1",
+            "offset_hex": "0x0098",
+            "size": 32,
+            "reset_value_hex": "0x00000000",
+            "access": "read-write",
+            "fields": [
+              {
+                "name": "BNDT",
+                "lsb": 0,
+                "msb": 15,
+                "width": 16,
+                "mask_hex": "0x0000FFFF",
+                "access": "read-write",
+                "description": "block number of data bytes to transfer from the source Block size transferred from the source. When the channel is enabled, this field becomes read-only and is decremented, indicating the remaining number of data items i"
+              }
+            ]
+          },
+          "bitfield_found": true,
+          "bitfield": {
+            "name": "BNDT",
+            "lsb": 0,
+            "msb": 15,
+            "width": 16,
+            "mask_hex": "0x0000FFFF",
+            "access": "read-write",
+            "description": "block number of data bytes to transfer from the source Block size transferred from the source. When the channel is enabled, this field becomes read-only and is decremented, indicating the remaining number of data items i"
+          }
+        },
+        "snap_check": {
+          "noul": 0.9278627038002014,
+          "elapsed_s": 1.56
+        },
+        "fully_grounded": true,
+        "partially_grounded": true
+      },
+      "ground_truth": {
+        "mechanism_hit": false,
+        "grounded_hit": false,
+        "strict_hit": false,
+        "file_match": true,
+        "errata_section_hits": [],
+        "keyword_hits": [
+          "rx",
+          "dma"
+        ]
+      }
+    },
+    {
+      "finding": {
+        "id": "UART-STM32U5-6",
+        "severity": "medium",
+        "title": "PM suspend gates the peripheral clock, defeating UART wake-up from Stop mode",
+        "doc_code": "RM0456",
+        "doc_section": "10.7.7 Stop 1 mode (mode-exit notes)",
+        "doc_page": 429,
+        "doc_quote": "All peripheral clocks must be enabled to allow this peripheral to generate a wake-up from Stop interrupt",
+        "fw_file": "drivers/serial/uart_stm32.c",
+        "fw_line": 2521,
+        "fw_quote": "err = clock_control_off(config->clock, (clock_control_subsys_t)&config->pclken[0]);",
+        "peripheral": "USARTx / LPUART1 (RCC clock gating)",
+        "register": "RCC_APBxENR / RCC_APBxSMENR (+ RCC_SRDAMR for LPUART1)",
+        "bitfield": "USARTxEN/USARTxSMEN (LPUART1AMEN)",
+        "cross_file_deps": [
+          "uart_stm32_pm_action(PM_DEVICE_ACTION_SUSPEND) (line 2518) clears the bus clock enable bit",
+          "uart_stm32_registers_configure() enables the wake-up path (UESM, WUFIE, AMEN at lines 2369-2387)",
+          "No check of pm_device_wakeup_is_enabled(dev)"
+        ],
+        "root_cause": "When the UART is armed as a wake-up source (wakeup_source in DT, UESM set), RM0456 requires [PERIPH]EN, [PERIPH]SMEN (and [PERIPH]AMEN for SmartRun-domain LPUART1) to stay set so the peripheral can request its clock and raise the wake-up interrupt from Stop. The suspend path unconditionally clears the EN bit, so the wake-up configured in registers_configure() cannot happen after the device is suspended.",
+        "fix_patch": "```c\n-\t\terr = clock_control_off(config->clock, (clock_control_subsys_t)&config->pclken[0]);\n+\t\tif (!pm_device_wakeup_is_enabled(dev)) {\n+\t\t\terr = clock_control_off(config->clock,\n+\t\t\t\t\t(clock_control_subsys_t)&config->pclken[0]);\n+\t\t}\n```",
+        "confidence": "medium"
+      },
+      "verification": {
+        "pdf_check": {
+          "status": "verified",
+          "cited_page": 429,
+          "matched_page": 429,
+          "exact_on_cited": true
+        },
+        "fw_check": {
+          "status": "verified",
+          "verified": true,
+          "matched_path": "drivers/serial/uart_stm32.c",
+          "claimed_line": 2521,
+          "matched_line": 736
+        },
+        "svd_check": {
+          "found": false,
+          "reason": "Peripheral 'USARTx / LPUART1 (RCC clock gating)' not in SVD"
+        },
+        "snap_check": {
+          "noul": 0.9930209517478943,
+          "elapsed_s": 1.2
+        },
+        "fully_grounded": false,
+        "partially_grounded": true
+      },
+      "ground_truth": {
+        "mechanism_hit": false,
+        "grounded_hit": false,
+        "strict_hit": false,
+        "file_match": true,
+        "errata_section_hits": [],
+        "keyword_hits": []
+      }
+    }
+  ]
+}

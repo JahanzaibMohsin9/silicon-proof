@@ -1,0 +1,90 @@
+{
+  "case_id": "h7_spi_txp_tsize",
+  "family": "stm32h7",
+  "fix_sha": "af71b820",
+  "arm": "full",
+  "seed": 0,
+  "reasoning_effort": "low",
+  "estimated_input_tokens": 2820736,
+  "prompt_tokens": 3322815,
+  "cached_tokens": 256,
+  "completion_tokens": 4236,
+  "reasoning_tokens": 3565,
+  "elapsed_s": 147.72,
+  "plan_meta": null,
+  "request_sha256": "ea94c166ff6ce10b086a9d56b62b13104aed309f695d3b0ee83c5d9cce839935",
+  "response_sha256": "1a7ebbc12bb0f869406e6ae781b7befde5d01506fa311e53f5ab4c5fdbf198ec",
+  "summary": {
+    "total_findings": 1,
+    "pdf_verified_quotes": 1,
+    "pdf_located_quotes": 1,
+    "fw_verified": 1,
+    "svd_verified": 0,
+    "mechanism_hit": false,
+    "grounded_hit": false,
+    "strict_hit": false,
+    "components_total": 2,
+    "components_hit": 0
+  },
+  "findings": [
+    {
+      "finding": {
+        "id": "SPI_RXDR_NARROW_READ",
+        "severity": "high",
+        "title": "8-bit RXDR flush violates SPI data-size access rule for 16/32-bit frames",
+        "doc_code": "RM0433",
+        "doc_section": "50.11.9 SPI/I2S receive data register (SPI_RXDR)",
+        "doc_page": 2228,
+        "doc_quote": "Read access of this register less than the configured data size is forbidden.",
+        "fw_file": "drivers/spi/spi_stm32.h",
+        "fw_line": 248,
+        "fw_quote": "(void) LL_SPI_ReceiveData8(spi);",
+        "peripheral": "SPI (SPI1-SPI6)",
+        "register": "SPI_RXDR",
+        "bitfield": "RXDR[31:0] / SPI_CFG1.DSIZE[4:0]",
+        "cross_file_deps": [
+          "drivers/spi/spi_stm32.c includes spi_stm32.h and uses the shared ll_disable_spi() teardown helper",
+          "drivers/spi/spi_stm32.h:ll_disable_spi() performs the RX FIFO flush before LL_SPI_Disable()"
+        ],
+        "root_cause": "ll_disable_spi() drains the RX FIFO with an unconditional 8-bit read of SPI_RXDR. When the SPI instance is configured for a frame size greater than 8 bits (DSIZE > 00111), this read is narrower than the configured data size. RM0433 §50.11.9 explicitly forbids such an access; the popped data/byte lanes are not defined by the normal frame semantics, so the flush can corrupt FIFO state or consume frames incorrectly instead of cleanly emptying the RX FIFO.",
+        "fix_patch": "static inline void ll_disable_spi(SPI_TypeDef *spi)\n{\n#if DT_HAS_COMPAT_STATUS_OKAY(st_stm32_spi_fifo)\n\tuint32_t dfs = (spi->CFG1 & SPI_CFG1_DSIZE) >> SPI_CFG1_DSIZE_Pos;\n\n\t/* Flush RX buffer with an access at least as wide as DSIZE. */\n\twhile (ll_rx_is_not_empty(spi)) {\n\t\tif (dfs <= 7U) {\n\t\t\t(void)LL_SPI_ReceiveData8(spi);\n\t\t} else if (dfs <= 15U) {\n\t\t\t(void)LL_SPI_ReceiveData16(spi);\n\t\t} else {\n\t\t\t(void)LL_SPI_ReceiveData32(spi);\n\t\t}\n\t}\n#endif /* DT_HAS_COMPAT_STATUS_OKAY(st_stm32_spi_fifo) */\n\n\tLL_SPI_Disable(spi);\n\n\twhile (LL_SPI_IsEnabled(spi)) {\n\t\t/* NOP */\n\t}\n}",
+        "confidence": "high"
+      },
+      "verification": {
+        "pdf_check": {
+          "status": "verified",
+          "cited_page": 2228,
+          "matched_page": 2228,
+          "exact_on_cited": true
+        },
+        "fw_check": {
+          "status": "verified",
+          "verified": true,
+          "matched_path": "drivers/spi/spi_stm32.h",
+          "claimed_line": 248,
+          "matched_line": 249
+        },
+        "svd_check": {
+          "found": false,
+          "reason": "Peripheral 'SPI (SPI1-SPI6)' not in SVD"
+        },
+        "snap_check": {
+          "noul": 0.9972975850105286,
+          "elapsed_s": 2.26
+        },
+        "fully_grounded": false,
+        "partially_grounded": true
+      },
+      "ground_truth": {
+        "mechanism_hit": false,
+        "grounded_hit": false,
+        "strict_hit": false,
+        "file_match": true,
+        "errata_section_hits": [],
+        "keyword_hits": [
+          "cfg1"
+        ]
+      }
+    }
+  ]
+}

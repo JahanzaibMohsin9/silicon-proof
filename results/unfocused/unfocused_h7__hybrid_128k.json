@@ -1,0 +1,206 @@
+{
+  "family": "stm32h7",
+  "arm": "hybrid_128k",
+  "prompt_tokens": 132406,
+  "cached_tokens": 0,
+  "completion_tokens": 5791,
+  "elapsed_s": 105.83,
+  "total_findings": 3,
+  "cases_total": 3,
+  "cases_recovered": [
+    "h7_spi_txp_tsize"
+  ],
+  "cases_strict": [],
+  "recall_count": 1,
+  "strict_count": 0,
+  "pdf_verified": 3,
+  "fw_verified": 3,
+  "findings": [
+    {
+      "finding": {
+        "bitfield": "SPI_CR1.SPE / SPI_IER.TXPIE / SPI_SR.TXP",
+        "confidence": "high",
+        "cross_file_deps": [
+          "drivers/spi/spi_stm32.h::ll_disable_spi() -> ES0392 2.22.4 (SPI TXP interrupt occurring while SPI disabled)"
+        ],
+        "doc_code": "ES0392",
+        "doc_page": 47,
+        "doc_quote": "Keep TXP and TXC (the latter if the TSIZE field contains zero value) interrupt disabled whenever the SPI peripheral is disabled.",
+        "doc_section": "2.22.4 TXP interrupt occurring while SPI disabled",
+        "fix_patch": "In ll_disable_spi(), before clearing SPE:\n#if DT_HAS_COMPAT_STATUS_OKAY(st_stm32h7_spi)\n\tLL_SPI_DisableIT_TXP(spi);\n\tif (LL_SPI_GetTransferSize(spi) == 0U) {\n\t\tLL_SPI_DisableIT_EOT(spi);\n\t}\n#endif\n\tLL_SPI_Disable(spi);\n\twhile (LL_SPI_IsEnabled(spi)) {\n\t\t/* NOP */\n\t}",
+        "fw_file": "drivers/spi/spi_stm32.h",
+        "fw_line": 252,
+        "fw_quote": "\tLL_SPI_Disable(spi);",
+        "id": "F1",
+        "peripheral": "SPI (STM32H7 SPI/I2S instance)",
+        "register": "SPI_CR1 / SPI_IER / SPI_SR",
+        "root_cause": "ll_disable_spi() clears SPE without first masking the TXP/EOT interrupt sources. On the H7 SPI, disabling the peripheral resets the FIFO occupancy logic, so TXP (and TXC when TSIZE=0) become set while the FIFOs are inaccessible; an already-enabled TXPIE/EOTIE then raises a spurious interrupt whose handler cannot clear the flag by writing TXDR, since the peripheral is disabled.",
+        "severity": "high",
+        "title": "SPI disable path leaves TXP/EOT interrupts enabled across SPE=0 (ES0392 2.22.4)"
+      },
+      "verification": {
+        "pdf_check": {
+          "status": "verified",
+          "cited_page": 47,
+          "matched_page": 47,
+          "exact_on_cited": true
+        },
+        "fw_check": {
+          "status": "verified",
+          "verified": true,
+          "matched_path": "drivers/spi/spi_stm32.h",
+          "claimed_line": 252,
+          "matched_line": 253
+        },
+        "svd_check": {
+          "found": false,
+          "reason": "Peripheral 'SPI (STM32H7 SPI/I2S instance)' not in SVD"
+        },
+        "snap_check": {
+          "noul": 0.9744955897331238,
+          "elapsed_s": 1.61
+        },
+        "fully_grounded": false,
+        "partially_grounded": true
+      },
+      "matched_cases": {
+        "h7_spi_txp_tsize": {
+          "mechanism_hit": true,
+          "grounded_hit": true,
+          "strict_hit": false,
+          "file_match": true,
+          "errata_section_hits": [
+            "2.22.4"
+          ],
+          "keyword_hits": [
+            "txp",
+            "eot",
+            "spe",
+            "tsize",
+            "disable"
+          ]
+        }
+      }
+    },
+    {
+      "finding": {
+        "bitfield": "SPI_CFG1.DSIZE / SPI_RXDR",
+        "confidence": "high",
+        "cross_file_deps": [
+          "drivers/spi/spi_stm32.h::ll_disable_spi() -> RM0433 50.4.13 data packing rules"
+        ],
+        "doc_code": "RM0433",
+        "doc_page": 2178,
+        "doc_quote": "The FIFO data access less than the configured data size is forbidden. One complete data frame has to be always accessed at minimum.",
+        "doc_section": "50.4.13 Data packing",
+        "fix_patch": "static inline uint32_t ll_rx_pop(SPI_TypeDef *spi)\n{\n\tuint32_t dsize = LL_SPI_GetDataSize(spi);\n\tif (dsize <= LL_SPI_DATAWIDTH_8BIT) {\n\t\treturn LL_SPI_ReceiveData8(spi);\n\t} else if (dsize <= LL_SPI_DATAWIDTH_16BIT) {\n\t\treturn LL_SPI_ReceiveData16(spi);\n\t}\n\treturn LL_SPI_ReceiveData32(spi);\n}\n...\nwhile (ll_rx_is_not_empty(spi)) {\n\t(void)ll_rx_pop(spi);\n}",
+        "fw_file": "drivers/spi/spi_stm32.h",
+        "fw_line": 248,
+        "fw_quote": "\t\t(void) LL_SPI_ReceiveData8(spi);",
+        "id": "F2",
+        "peripheral": "SPI (STM32H7 SPI/I2S instance)",
+        "register": "SPI_RXDR",
+        "root_cause": "The RxFIFO drain loop always performs 8-bit reads of SPI_RXDR. When the SPI is configured with DSIZE > 8 (16- or 32-bit frames, which the H7 SPI supports), an 8-bit pop is smaller than the configured frame size and is explicitly forbidden by the reference manual; it pops only part of a frame and leaves the FIFO misaligned for the next read.",
+        "severity": "medium",
+        "title": "RxFIFO drain uses 8-bit reads regardless of DSIZE"
+      },
+      "verification": {
+        "pdf_check": {
+          "status": "verified",
+          "cited_page": 2178,
+          "matched_page": 2178,
+          "exact_on_cited": true
+        },
+        "fw_check": {
+          "status": "verified",
+          "verified": true,
+          "matched_path": "drivers/spi/spi_stm32.h",
+          "claimed_line": 248,
+          "matched_line": 249
+        },
+        "svd_check": {
+          "found": false,
+          "reason": "Peripheral 'SPI (STM32H7 SPI/I2S instance)' not in SVD"
+        },
+        "snap_check": {
+          "noul": 0.9935131669044495,
+          "elapsed_s": 1.78
+        },
+        "fully_grounded": false,
+        "partially_grounded": true
+      },
+      "matched_cases": {
+        "h7_spi_txp_tsize": {
+          "mechanism_hit": false,
+          "grounded_hit": false,
+          "strict_hit": false,
+          "file_match": true,
+          "errata_section_hits": [],
+          "keyword_hits": []
+        }
+      }
+    },
+    {
+      "finding": {
+        "bitfield": "SPI_CR1.SPE / SPI_SR.RXP,RXWNE,RXPLVL",
+        "confidence": "medium",
+        "cross_file_deps": [
+          "drivers/spi/spi_stm32.h::ll_disable_spi() guard uses st_stm32_spi_fifo, while the H7 node compatible is st_stm32h7_spi (see same file lines 35, 91, 105, 141)",
+          "dts/arm/st/h7/stm32h730.dtsi -> st/h7/stm32h725.dtsi (H7 SPI nodes)"
+        ],
+        "doc_code": "RM0433",
+        "doc_page": 2177,
+        "doc_quote": "To prevent losing unread data, the user has to ensure that RxFIFO is empty when disabling the SPI, by reading all remaining data",
+        "doc_section": "50.4.12 Procedure for disabling the SPI",
+        "fix_patch": "#if DT_HAS_COMPAT_STATUS_OKAY(st_stm32h7_spi)\n\twhile (LL_SPI_GetRxDataLevel(spi) != 0U) { /* RXWNE/RXPLVL */\n\t\t(void)ll_rx_pop(spi);\n\t}\n#elif DT_HAS_COMPAT_STATUS_OKAY(st_stm32_spi_fifo)\n\twhile (ll_rx_is_not_empty(spi)) {\n\t\t(void)LL_SPI_ReceiveData8(spi);\n\t}\n#endif\n\tLL_SPI_Disable(spi);",
+        "fw_file": "drivers/spi/spi_stm32.h",
+        "fw_line": 245,
+        "fw_quote": "#if DT_HAS_COMPAT_STATUS_OKAY(st_stm32_spi_fifo)",
+        "id": "F3",
+        "peripheral": "SPI (STM32H7 SPI/I2S instance)",
+        "register": "SPI_CR1 / SPI_SR",
+        "root_cause": "The pre-disable RxFIFO drain is compiled only for the st_stm32_spi_fifo compatible, whereas the STM32H7 SPI nodes are described by st_stm32h7_spi (the same file uses st_stm32h7_spi for all H7-specific handling). On an H7 build the loop is therefore elided and SPE is cleared with data still in the RxFIFO, which the reference manual says is flushed on disable, i.e. silently lost.",
+        "severity": "medium",
+        "title": "RxFIFO not drained before SPI disable on H7 (guard matches wrong compatible)"
+      },
+      "verification": {
+        "pdf_check": {
+          "status": "verified",
+          "cited_page": 2177,
+          "matched_page": 2177,
+          "exact_on_cited": true
+        },
+        "fw_check": {
+          "status": "verified",
+          "verified": true,
+          "matched_path": "drivers/spi/spi_stm32.h",
+          "claimed_line": 245,
+          "matched_line": 246
+        },
+        "svd_check": {
+          "found": false,
+          "reason": "Peripheral 'SPI (STM32H7 SPI/I2S instance)' not in SVD"
+        },
+        "snap_check": {
+          "noul": 0.9918866753578186,
+          "elapsed_s": 1.73
+        },
+        "fully_grounded": false,
+        "partially_grounded": true
+      },
+      "matched_cases": {
+        "h7_spi_txp_tsize": {
+          "mechanism_hit": false,
+          "grounded_hit": false,
+          "strict_hit": false,
+          "file_match": true,
+          "errata_section_hits": [],
+          "keyword_hits": [
+            "spe",
+            "disable"
+          ]
+        }
+      }
+    }
+  ]
+}

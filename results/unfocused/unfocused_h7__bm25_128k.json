@@ -1,0 +1,298 @@
+{
+  "family": "stm32h7",
+  "arm": "bm25_128k",
+  "prompt_tokens": 132651,
+  "cached_tokens": 0,
+  "completion_tokens": 11933,
+  "elapsed_s": 148.72,
+  "total_findings": 3,
+  "cases_total": 3,
+  "cases_recovered": [],
+  "cases_strict": [],
+  "recall_count": 0,
+  "strict_count": 0,
+  "pdf_verified": 3,
+  "fw_verified": 3,
+  "findings": [
+    {
+      "finding": {
+        "id": "F1",
+        "severity": "high",
+        "title": "I2C reload mode used with NBYTES > 1 in receive path (last-received byte loss)",
+        "doc_code": "ES0392",
+        "doc_section": "2.19.5 Last-received byte loss in reload mode",
+        "doc_page": 42,
+        "doc_quote": "In controller mode or in target mode with SBC = 1, use the reload mode with NBYTES = 1.",
+        "fw_file": "drivers/i2c/i2c_stm32_v2.c",
+        "fw_line": 1029,
+        "fw_quote": "cr2 |= (255U << I2C_CR2_NBYTES_Pos) | I2C_CR2_RELOAD;",
+        "peripheral": "I2C (all instances)",
+        "register": "I2C_CR2",
+        "bitfield": "RELOAD (bit 24) + NBYTES[7:0]",
+        "cross_file_deps": [
+          "drivers/i2c/i2c_stm32_v2.c:1017-1033 (reload + NBYTES programming for chained and >255-byte messages)",
+          "drivers/i2c/i2c_stm32_v2.c:1046-1057 (RXIE/TXIE or DMA enable that determines how fast byte N-1 is read)",
+          "ES0392 §2.19.5 (applicable also to target mode with SBC = 1)"
+        ],
+        "root_cause": "ES0392 2.19.5 states that in controller/target receive with clock stretching, RELOAD = 1 and NBYTES = N > 1, the byte N can be inhibited from the shift register into the data register until byte N-1 is read, and for I2C instances with independent clock the last received byte is definitively lost if byte N-1 is read within four APB cycles before the TCR flag rises. The driver enters reload mode for every non-STOP chained message (line 1019) and for every message longer than 255 bytes (line 1029), with NBYTES set to msg->len (line 1032) or to 255, i.e. always N > 1. No workaround from the errata sheet is applied.",
+        "fix_patch": "```c\n@@ drivers/i2c/i2c_stm32_v2.c\n-\tif (msg->len > 255U) {\n-\t\tcr2 |= (255U << I2C_CR2_NBYTES_Pos) | I2C_CR2_RELOAD;\n+\tif (msg->len > 255U) {\n+\t\t/* ES0392 2.19.5: no reload with NBYTES > 1 in receive mode */\n+\t\tif ((msg->flags & I2C_MSG_RW_MASK) == I2C_MSG_READ) {\n+\t\t\tcr2 |= (1U << I2C_CR2_NBYTES_Pos) | I2C_CR2_RELOAD;\n+\t\t} else {\n+\t\t\tcr2 |= (255U << I2C_CR2_NBYTES_Pos) | I2C_CR2_RELOAD;\n+\t\t}\n```\n(Preferred for RX > 255 bytes: drop RELOAD, keep NBYTES <= 255 and chain chunks with repeated START as the errata sheet also allows. The same NBYTES = 1 restriction applies to the chained-message path at line 1019.)",
+        "confidence": "medium"
+      },
+      "verification": {
+        "pdf_check": {
+          "status": "verified",
+          "cited_page": 42,
+          "matched_page": 42,
+          "exact_on_cited": true
+        },
+        "fw_check": {
+          "status": "verified",
+          "verified": true,
+          "matched_path": "drivers/i2c/i2c_stm32_v2.c",
+          "claimed_line": 1029,
+          "matched_line": 153
+        },
+        "svd_check": {
+          "found": false,
+          "reason": "Peripheral 'I2C (all instances)' not in SVD"
+        },
+        "snap_check": {
+          "noul": 0.9788579344749451,
+          "elapsed_s": 0.99
+        },
+        "fully_grounded": false,
+        "partially_grounded": true
+      },
+      "matched_cases": {}
+    },
+    {
+      "finding": {
+        "id": "F2",
+        "severity": "medium",
+        "title": "SPI peripheral disabled before DMA requests/buffers are disabled",
+        "doc_code": "RM0433",
+        "doc_section": "50.4.14 Communication using DMA (direct memory addressing)",
+        "doc_page": 2180,
+        "doc_quote": "To close communication it is mandatory to follow these steps in order",
+        "fw_file": "drivers/spi/spi_stm32.c",
+        "fw_line": 1898,
+        "fw_quote": "LL_SPI_Disable(spi);",
+        "peripheral": "SPI",
+        "register": "SPI_CR1 (SPE) / SPI_CFG1 (TXDMAEN, RXDMAEN) / DMA_SxCR (EN)",
+        "bitfield": "SPE, TXDMAEN, RXDMAEN, EN",
+        "cross_file_deps": [
+          "drivers/spi/spi_stm32.c:1896-1911 (sync DMA close sequence)",
+          "drivers/spi/spi_stm32.c:1743-1751 (async path does DMA-request disable first, i.e. the correct order)",
+          "RM0433 §50.4.14, steps 1-3 of the close sequence"
+        ],
+        "root_cause": "RM0433 requires the close sequence: 1) disable DMA requests in the DMA registers, 2) disable the SPI using the disable procedure, 3) clear TXDMAEN/RXDMAEN. The synchronous DMA path does the opposite: it clears SPE (line 1898), then disables the DMA requests (lines 1901-1902) and only afterwards stops the DMA channels (lines 1904-1911). The async callback path at lines 1743-1751 already respects the order, so the two paths behave differently. With SPE = 0 the SPI FIFOs are flushed and the request lines are deasserted asynchronously, which can leave a pending DMA request/acknowledge pair and a FIFO error on the channel that is still enabled.",
+        "fix_patch": "```c\n@@ drivers/spi/spi_stm32.c\n-\t/* Keep SPE enabled for SPI_HOLD_ON_CS or Slave Half-Duplex TX */\n-\tif (!slave_hd_tx && !(config->operation & SPI_HOLD_ON_CS)) {\n-\t\tLL_SPI_Disable(spi);\n-\t}\n-\t/* The Config. Reg. on some mcus is write un-protected when SPI is disabled */\n \tLL_SPI_DisableDMAReq_TX(spi);\n \tLL_SPI_DisableDMAReq_RX(spi);\n+\t/* Keep SPE enabled for SPI_HOLD_ON_CS or Slave Half-Duplex TX */\n+\tif (!slave_hd_tx && !(config->operation & SPI_HOLD_ON_CS)) {\n+\t\tLL_SPI_Disable(spi);\n+\t}\n```",
+        "confidence": "medium"
+      },
+      "verification": {
+        "pdf_check": {
+          "status": "verified",
+          "cited_page": 2180,
+          "matched_page": 2180,
+          "exact_on_cited": true
+        },
+        "fw_check": {
+          "status": "verified",
+          "verified": true,
+          "matched_path": "drivers/spi/spi_stm32.c",
+          "claimed_line": 1898,
+          "matched_line": 315
+        },
+        "svd_check": {
+          "found": true,
+          "peripheral": "SPI1",
+          "base_address_hex": "0x40013000",
+          "register": "CR1",
+          "absolute_address_hex": "0x40013000",
+          "offset_hex": "0x0000",
+          "reset_value_hex": "0x00000000",
+          "access": "read-write",
+          "register_schema": {
+            "name": "CR1",
+            "offset_hex": "0x0000",
+            "size": 32,
+            "reset_value_hex": "0x00000000",
+            "access": "read-write",
+            "fields": [
+              {
+                "name": "SPE",
+                "lsb": 0,
+                "msb": 0,
+                "width": 1,
+                "mask_hex": "0x00000001",
+                "access": "read-write",
+                "description": "Serial Peripheral Enable"
+              },
+              {
+                "name": "MASRX",
+                "lsb": 8,
+                "msb": 8,
+                "width": 1,
+                "mask_hex": "0x00000100",
+                "access": "read-write",
+                "description": "Master automatic SUSP in Receive mode"
+              },
+              {
+                "name": "CSTART",
+                "lsb": 9,
+                "msb": 9,
+                "width": 1,
+                "mask_hex": "0x00000200",
+                "access": "read-only",
+                "description": "Master transfer start"
+              },
+              {
+                "name": "CSUSP",
+                "lsb": 10,
+                "msb": 10,
+                "width": 1,
+                "mask_hex": "0x00000400",
+                "access": "write-only",
+                "description": "Master SUSPend request"
+              },
+              {
+                "name": "HDDIR",
+                "lsb": 11,
+                "msb": 11,
+                "width": 1,
+                "mask_hex": "0x00000800",
+                "access": "read-write",
+                "description": "Rx/Tx direction at Half-duplex mode"
+              },
+              {
+                "name": "SSI",
+                "lsb": 12,
+                "msb": 12,
+                "width": 1,
+                "mask_hex": "0x00001000",
+                "access": "read-write",
+                "description": "Internal SS signal input level"
+              },
+              {
+                "name": "CRC33_17",
+                "lsb": 13,
+                "msb": 13,
+                "width": 1,
+                "mask_hex": "0x00002000",
+                "access": "read-write",
+                "description": "32-bit CRC polynomial configuration"
+              },
+              {
+                "name": "RCRCI",
+                "lsb": 14,
+                "msb": 14,
+                "width": 1,
+                "mask_hex": "0x00004000",
+                "access": "read-write",
+                "description": "CRC calculation initialization pattern control for receiver"
+              },
+              {
+                "name": "TCRCI",
+                "lsb": 15,
+                "msb": 15,
+                "width": 1,
+                "mask_hex": "0x00008000",
+                "access": "read-write",
+                "description": "CRC calculation initialization pattern control for transmitter"
+              },
+              {
+                "name": "IOLOCK",
+                "lsb": 16,
+                "msb": 16,
+                "width": 1,
+                "mask_hex": "0x00010000",
+                "access": "read-only",
+                "description": "Locking the AF configuration of associated IOs"
+              }
+            ]
+          },
+          "bitfield_found": true,
+          "bitfield": {
+            "name": "SPE",
+            "lsb": 0,
+            "msb": 0,
+            "width": 1,
+            "mask_hex": "0x00000001",
+            "access": "read-write",
+            "description": "Serial Peripheral Enable"
+          }
+        },
+        "snap_check": {
+          "noul": 0.9938637018203735,
+          "elapsed_s": 1.51
+        },
+        "fully_grounded": true,
+        "partially_grounded": true
+      },
+      "matched_cases": {
+        "h7_spi_txp_tsize": {
+          "mechanism_hit": false,
+          "grounded_hit": false,
+          "strict_hit": false,
+          "file_match": true,
+          "errata_section_hits": [],
+          "keyword_hits": [
+            "spe",
+            "disable"
+          ]
+        }
+      }
+    },
+    {
+      "finding": {
+        "id": "F3",
+        "severity": "medium",
+        "title": "No minimum I2C kernel clock check for the tSU;DAT sampling erratum",
+        "doc_code": "ES0392",
+        "doc_section": "2.19.3 Wrong data sampling when data setup time (tSU;DAT) is shorter than one I2C kernel clock period",
+        "doc_page": 41,
+        "doc_quote": "In Fast mode, if the transmitter minimum setup time is 100 ns, the I2CCLK frequency must be at least 10 MHz.",
+        "fw_file": "drivers/i2c/i2c_stm32_v2.c",
+        "fw_line": 1471,
+        "fw_quote": "if ((clock != 0U) && (i2c_freq != 0U)) {",
+        "peripheral": "I2C (all instances)",
+        "register": "I2C_TIMINGR",
+        "bitfield": "PRESC[3:0], SCLDEL[3:0], SDADEL[3:0], SCLH[7:0], SCLL[7:0]",
+        "cross_file_deps": [
+          "drivers/i2c/i2c_stm32_v2.c:1439-1497 (i2c_stm32_configure_timing: only checks clock != 0 and bus speed)",
+          "drivers/i2c/i2c_stm32_v2.c:1281-1344 / 1373-1437 (timing search; line 1322 bounds ti2cclk from above only, for tLOW)",
+          "DTS: I2C kernel clock source and frequency (pclken)"
+        ],
+        "root_cause": "ES0392 2.19.3 requires the I2C kernel clock period to be shorter than the transmitter minimum data setup time: >= 4 MHz (Standard), >= 10 MHz (Fast), >= 20 MHz (Fast-mode Plus). The H7 I2C driver computes PRESC/SCLDEL/SDADEL/SCLH/SCLL for whatever kernel clock the clock controller reports and never enforces or warns about this lower bound; the only ti2cclk constraint in the search is the upper bound of the tLOW condition at line 1322. A DT/clock configuration that selects a slow I2C kernel clock (for example 8 MHz in Fast mode) therefore silently operates outside the documented errata workaround and can sample a wrong target address, data byte or ACK.",
+        "fix_patch": "```c\n@@ drivers/i2c/i2c_stm32_v2.c : i2c_stm32_configure_timing()\n+\t/* ES0392 2.19.3: I2CCLK must be faster than the transmitter setup time */\n+\tuint32_t min_clk = (I2C_SPEED_GET(data->dev_config) == I2C_SPEED_FAST_PLUS) ? 20000000U :\n+\t\t\t   (I2C_SPEED_GET(data->dev_config) == I2C_SPEED_FAST) ? 10000000U : 4000000U;\n+\tif ((clock != 0U) && (clock < min_clk)) {\n+\t\tLOG_ERR(\"I2C kernel clock %u Hz below ES0392 2.19.3 minimum %u Hz\", clock, min_clk);\n+\t\treturn -EINVAL;\n+\t}\n```",
+        "confidence": "medium"
+      },
+      "verification": {
+        "pdf_check": {
+          "status": "verified",
+          "cited_page": 41,
+          "matched_page": 41,
+          "exact_on_cited": true
+        },
+        "fw_check": {
+          "status": "verified",
+          "verified": true,
+          "matched_path": "drivers/i2c/i2c_stm32_v2.c",
+          "claimed_line": 1471,
+          "matched_line": 595
+        },
+        "svd_check": {
+          "found": false,
+          "reason": "Peripheral 'I2C (all instances)' not in SVD"
+        },
+        "snap_check": {
+          "noul": 0.9871371984481812,
+          "elapsed_s": 1.05
+        },
+        "fully_grounded": false,
+        "partially_grounded": true
+      },
+      "matched_cases": {}
+    }
+  ]
+}

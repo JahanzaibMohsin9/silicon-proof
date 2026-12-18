@@ -1,0 +1,315 @@
+{
+  "case_id": "u5_uart_rxdma_errata",
+  "family": "stm32u5",
+  "fix_sha": "0e3ccfe4",
+  "arm": "full",
+  "seed": 0,
+  "reasoning_effort": "low",
+  "estimated_input_tokens": 3068841,
+  "prompt_tokens": 3606340,
+  "cached_tokens": 0,
+  "completion_tokens": 12532,
+  "reasoning_tokens": 11971,
+  "elapsed_s": 362.39,
+  "plan_meta": null,
+  "request_sha256": "1079826d952e3106a1187d60b370e6571bf4a1e764c636e9369611312cfaca09",
+  "response_sha256": "eb490ac763cf1a7e3bfe383f185021ff11fc48d09587864a0a3ad97a9efb9557",
+  "summary": {
+    "total_findings": 1,
+    "pdf_verified_quotes": 1,
+    "pdf_located_quotes": 1,
+    "fw_verified": 1,
+    "svd_verified": 1,
+    "mechanism_hit": false,
+    "grounded_hit": false,
+    "strict_hit": false,
+    "components_total": 1,
+    "components_hit": 0
+  },
+  "findings": [
+    {
+      "finding": {
+        "bitfield": "DMAT",
+        "confidence": "high",
+        "cross_file_deps": [
+          "drivers/serial/uart_stm32.c: uart_stm32_dma_tx_disable() / uart_stm32_dma_tx_enable() toggle USART_CR3.DMAT",
+          "ES0499 2.21.2 (USART) and ES0499 2.22.1 (LPUART)"
+        ],
+        "doc_code": "ES0499",
+        "doc_page": 33,
+        "doc_quote": "If the DMA is used for data transmission (DMAT = 1 in USART_CR3 register), and the software clears DMAT bit and sets it again",
+        "doc_section": "2.21.2",
+        "fix_patch": "static inline void uart_stm32_dma_tx_disable(const struct device *dev)\n{\n\tconst struct uart_stm32_config *config = dev->config;\n\tstruct uart_stm32_data *data = dev->data;\n\n\t/* ES0499 2.21.2 / 2.22.1: do not clear DMAT. Keep the request\n\t * enabled; the DMA channel itself is stopped separately.\n\t */\n\t/* LL_USART_DisableDMAReq_TX(config->usart); */\n\n\tdata->dma_tx.enabled = false;\n}",
+        "fw_file": "drivers/serial/uart_stm32.c",
+        "fw_line": 1561,
+        "fw_quote": "LL_USART_DisableDMAReq_TX(config->usart);",
+        "id": "UART-DMAT-TOGGLE",
+        "peripheral": "USART/LPUART",
+        "register": "USART_CR3",
+        "root_cause": "The TX DMA path clears DMAT at the end of a transfer and sets it again for the next transfer. Per ES0499, after DMAT is cleared and set again the peripheral may stop generating DMA requests, so the following TX transfer never progresses. The errata requires avoiding clearing DMAT, or re-initializing the peripheral through the UE bit if DMAT must be cleared (acceptable only when the receiver is not used).",
+        "severity": "high",
+        "title": "TX DMA request enable toggling violates USART/LPUART DMAT erratum"
+      },
+      "verification": {
+        "pdf_check": {
+          "status": "verified",
+          "cited_page": 33,
+          "matched_page": 33,
+          "exact_on_cited": true
+        },
+        "fw_check": {
+          "status": "verified",
+          "verified": true,
+          "matched_path": "drivers/serial/uart_stm32.c",
+          "claimed_line": 1561,
+          "matched_line": 6
+        },
+        "svd_check": {
+          "found": true,
+          "peripheral": "USART1",
+          "base_address_hex": "0x40013800",
+          "register": "CR3",
+          "absolute_address_hex": "0x40013808",
+          "offset_hex": "0x0008",
+          "reset_value_hex": "0x00000000",
+          "access": "read-write",
+          "register_schema": {
+            "name": "CR3",
+            "offset_hex": "0x0008",
+            "size": 32,
+            "reset_value_hex": "0x00000000",
+            "access": "read-write",
+            "fields": [
+              {
+                "name": "EIE",
+                "lsb": 0,
+                "msb": 0,
+                "width": 1,
+                "mask_hex": "0x00000001",
+                "access": "read-write",
+                "description": "Error interrupt enable"
+              },
+              {
+                "name": "IREN",
+                "lsb": 1,
+                "msb": 1,
+                "width": 1,
+                "mask_hex": "0x00000002",
+                "access": "read-write",
+                "description": "Ir mode enable"
+              },
+              {
+                "name": "IRLP",
+                "lsb": 2,
+                "msb": 2,
+                "width": 1,
+                "mask_hex": "0x00000004",
+                "access": "read-write",
+                "description": "Ir low-power"
+              },
+              {
+                "name": "HDSEL",
+                "lsb": 3,
+                "msb": 3,
+                "width": 1,
+                "mask_hex": "0x00000008",
+                "access": "read-write",
+                "description": "Half-duplex selection"
+              },
+              {
+                "name": "NACK",
+                "lsb": 4,
+                "msb": 4,
+                "width": 1,
+                "mask_hex": "0x00000010",
+                "access": "read-write",
+                "description": "Smartcard NACK enable"
+              },
+              {
+                "name": "SCEN",
+                "lsb": 5,
+                "msb": 5,
+                "width": 1,
+                "mask_hex": "0x00000020",
+                "access": "read-write",
+                "description": "Smartcard mode enable"
+              },
+              {
+                "name": "DMAR",
+                "lsb": 6,
+                "msb": 6,
+                "width": 1,
+                "mask_hex": "0x00000040",
+                "access": "read-write",
+                "description": "DMA enable receiver"
+              },
+              {
+                "name": "DMAT",
+                "lsb": 7,
+                "msb": 7,
+                "width": 1,
+                "mask_hex": "0x00000080",
+                "access": "read-write",
+                "description": "DMA enable transmitter"
+              },
+              {
+                "name": "RTSE",
+                "lsb": 8,
+                "msb": 8,
+                "width": 1,
+                "mask_hex": "0x00000100",
+                "access": "read-write",
+                "description": "RTS enable"
+              },
+              {
+                "name": "CTSE",
+                "lsb": 9,
+                "msb": 9,
+                "width": 1,
+                "mask_hex": "0x00000200",
+                "access": "read-write",
+                "description": "CTS enable"
+              },
+              {
+                "name": "CTSIE",
+                "lsb": 10,
+                "msb": 10,
+                "width": 1,
+                "mask_hex": "0x00000400",
+                "access": "read-write",
+                "description": "CTS interrupt enable"
+              },
+              {
+                "name": "ONEBIT",
+                "lsb": 11,
+                "msb": 11,
+                "width": 1,
+                "mask_hex": "0x00000800",
+                "access": "read-write",
+                "description": "One sample bit method enable"
+              },
+              {
+                "name": "OVRDIS",
+                "lsb": 12,
+                "msb": 12,
+                "width": 1,
+                "mask_hex": "0x00001000",
+                "access": "read-write",
+                "description": "Overrun Disable"
+              },
+              {
+                "name": "DDRE",
+                "lsb": 13,
+                "msb": 13,
+                "width": 1,
+                "mask_hex": "0x00002000",
+                "access": "read-write",
+                "description": "DMA Disable on Reception Error"
+              },
+              {
+                "name": "DEM",
+                "lsb": 14,
+                "msb": 14,
+                "width": 1,
+                "mask_hex": "0x00004000",
+                "access": "read-write",
+                "description": "Driver enable mode"
+              },
+              {
+                "name": "DEP",
+                "lsb": 15,
+                "msb": 15,
+                "width": 1,
+                "mask_hex": "0x00008000",
+                "access": "read-write",
+                "description": "Driver enable polarity selection"
+              },
+              {
+                "name": "SCARCNT",
+                "lsb": 17,
+                "msb": 19,
+                "width": 3,
+                "mask_hex": "0x000E0000",
+                "access": "read-write",
+                "description": "Smartcard auto-retry count"
+              },
+              {
+                "name": "TXFTIE",
+                "lsb": 23,
+                "msb": 23,
+                "width": 1,
+                "mask_hex": "0x00800000",
+                "access": "read-write",
+                "description": "TXFTIE"
+              },
+              {
+                "name": "TCBGTIE",
+                "lsb": 24,
+                "msb": 24,
+                "width": 1,
+                "mask_hex": "0x01000000",
+                "access": "read-write",
+                "description": "TCBGTIE"
+              },
+              {
+                "name": "RXFTCFG",
+                "lsb": 25,
+                "msb": 27,
+                "width": 3,
+                "mask_hex": "0x0E000000",
+                "access": "read-write",
+                "description": "RXFTCFG"
+              },
+              {
+                "name": "RXFTIE",
+                "lsb": 28,
+                "msb": 28,
+                "width": 1,
+                "mask_hex": "0x10000000",
+                "access": "read-write",
+                "description": "RXFTIE"
+              },
+              {
+                "name": "TXFTCFG",
+                "lsb": 29,
+                "msb": 31,
+                "width": 3,
+                "mask_hex": "0xE0000000",
+                "access": "read-write",
+                "description": "TXFTCFG"
+              }
+            ]
+          },
+          "bitfield_found": true,
+          "bitfield": {
+            "name": "DMAT",
+            "lsb": 7,
+            "msb": 7,
+            "width": 1,
+            "mask_hex": "0x00000080",
+            "access": "read-write",
+            "description": "DMA enable transmitter"
+          }
+        },
+        "snap_check": {
+          "noul": 0.6235049366950989,
+          "elapsed_s": 3.52
+        },
+        "fully_grounded": true,
+        "partially_grounded": true
+      },
+      "ground_truth": {
+        "mechanism_hit": false,
+        "grounded_hit": false,
+        "strict_hit": false,
+        "file_match": true,
+        "errata_section_hits": [],
+        "keyword_hits": [
+          "ue",
+          "dma",
+          "usart"
+        ]
+      }
+    }
+  ]
+}

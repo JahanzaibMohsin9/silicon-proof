@@ -1,0 +1,309 @@
+{
+  "case_id": "u5_epod_prescaler",
+  "family": "stm32u5",
+  "fix_sha": "803ad83f",
+  "arm": "hybrid_128k",
+  "seed": 0,
+  "reasoning_effort": "low",
+  "estimated_input_tokens": 129857,
+  "prompt_tokens": 149473,
+  "cached_tokens": 0,
+  "completion_tokens": 17584,
+  "reasoning_tokens": 15870,
+  "elapsed_s": 274.45,
+  "plan_meta": null,
+  "request_sha256": "129dd72116c4f370339d6da2c176b14215beb385875060cddc6f78d03c315ee1",
+  "response_sha256": "726303373ce285d548b824d3af1b9da061248a0793313554df4ca1b8cb7092fd",
+  "summary": {
+    "total_findings": 2,
+    "pdf_verified_quotes": 2,
+    "pdf_located_quotes": 2,
+    "fw_verified": 2,
+    "svd_verified": 2,
+    "mechanism_hit": false,
+    "grounded_hit": false,
+    "strict_hit": false,
+    "components_total": 1,
+    "components_hit": 0
+  },
+  "findings": [
+    {
+      "finding": {
+        "bitfield": "PLL1SRC[1:0] (also PLL1M[3:0], PLL1MBOOST[3:0], PLL1RGE[1:0])",
+        "confidence": "high",
+        "cross_file_deps": [
+          "drivers/clock_control/clock_stm32_ll_common.c:828-831 - the common STM32 LL RCC path disables the PLL and then waits: `while (LL_RCC_PLL_IsReady() != 0U) { /* Wait for PLL to be disabled */ }` before touching PLLCFGR.",
+          "drivers/clock_control/clock_stm32_ll_u5.c:583-584 - if PLL1 is the current SYSCLK, the driver switches to HSI first, but this does not wait for PLL1RDY to drop after PLL1ON is cleared at line 587."
+        ],
+        "doc_code": "RM0456",
+        "doc_page": 527,
+        "doc_quote": "It can be written only when the PLL1 is disabled.",
+        "doc_section": "11.8.9 RCC PLL1 configuration register (RCC_PLL1CFGR)",
+        "fix_patch": "--- a/drivers/clock_control/clock_stm32_ll_u5.c\n+++ b/drivers/clock_control/clock_stm32_ll_u5.c\n@@ -585,6 +585,10 @@\n \t}\n \n \tLL_RCC_PLL1_Disable();\n+\t/* PLL1CFGR fields can only be written once PLL1 is effectively off */\n+\twhile (LL_RCC_PLL1_IsReady() != 0U) {\n+\t}\n \n \t/* Configure PLL source : Can be HSE, HSI, MSIS */",
+        "fw_file": "drivers/clock_control/clock_stm32_ll_u5.c",
+        "fw_line": 587,
+        "fw_quote": "LL_RCC_PLL1_Disable();",
+        "id": "U5-RCC-PLL1-DISABLE-WAIT",
+        "peripheral": "RCC",
+        "register": "RCC_PLL1CFGR",
+        "root_cause": "PLL1ON is cleared by LL_RCC_PLL1_Disable(), but the PLL analog lock-loss takes several cycles before PLL1RDY falls. The driver immediately writes PLL1SRC, PLL1M, PLL1MBOOST and PLL1RGE in the following lines. Per RM0456 the PLL1CFGR fields are only writable while PLL1 is disabled; a write in the PLL1ON-to-PLL1RDY window is ignored by hardware, leaving PLL1 configured with the previous source/divider while the driver computes VCO range and output rates for the new values.",
+        "severity": "high",
+        "title": "PLL1CFGR is rewritten before the PLL1 disable has completed"
+      },
+      "verification": {
+        "pdf_check": {
+          "status": "verified",
+          "cited_page": 527,
+          "matched_page": 527,
+          "exact_on_cited": true
+        },
+        "fw_check": {
+          "status": "verified",
+          "verified": true,
+          "matched_path": "drivers/clock_control/clock_stm32_ll_u5.c",
+          "claimed_line": 587,
+          "matched_line": 588
+        },
+        "svd_check": {
+          "found": true,
+          "peripheral": "RCC",
+          "base_address_hex": "0x46020C00",
+          "register": "RCC_PLL1CFGR",
+          "absolute_address_hex": "0x46020C28",
+          "offset_hex": "0x0028",
+          "reset_value_hex": "0x00000000",
+          "access": "read-write",
+          "register_schema": {
+            "name": "RCC_PLL1CFGR",
+            "offset_hex": "0x0028",
+            "size": 32,
+            "reset_value_hex": "0x00000000",
+            "access": "read-write",
+            "fields": [
+              {
+                "name": "PLL1SRC",
+                "lsb": 0,
+                "msb": 1,
+                "width": 2,
+                "mask_hex": "0x00000003",
+                "access": "read-write",
+                "description": "PLL1 entry clock source This bitfield is set and cleared by software to select PLL1 clock source. It can be written only when the PLL1 is disabled. In order to save power, when no PLL1 is used, this bitfield value must b"
+              },
+              {
+                "name": "PLL1RGE",
+                "lsb": 2,
+                "msb": 3,
+                "width": 2,
+                "mask_hex": "0x0000000C",
+                "access": "read-write",
+                "description": "PLL1 input frequency range This bit is set and reset by software to select the proper reference frequency range used for PLL1. It must be written before enabling the PLL1. 00-01-10: PLL1 input (ref1_ck) clock range frequ"
+              },
+              {
+                "name": "PLL1FRACEN",
+                "lsb": 4,
+                "msb": 4,
+                "width": 1,
+                "mask_hex": "0x00000010",
+                "access": "read-write",
+                "description": "PLL1 fractional latch enable This bit is set and reset by software to latch the content of PLL1FRACN in the ΣΔ modulator. In order to latch the PLL1FRACN value into the ΣΔ modulator, PLL1FRACEN must be set to 0, then set"
+              },
+              {
+                "name": "PLL1M",
+                "lsb": 8,
+                "msb": 11,
+                "width": 4,
+                "mask_hex": "0x00000F00",
+                "access": "read-write",
+                "description": "Prescaler for PLL1 This bitfield is set and cleared by software to configure the prescaler of the PLL1. The VCO1 input frequency is PLL1 input clock frequency/PLL1M. This bit can be written only when the PLL1 is disabled"
+              },
+              {
+                "name": "PLL1MBOOST",
+                "lsb": 12,
+                "msb": 15,
+                "width": 4,
+                "mask_hex": "0x0000F000",
+                "access": "read-write",
+                "description": "Prescaler for EPOD booster input clock This bitfield is set and cleared by software to configure the prescaler of the PLL1, used for the EPOD booster. The EPOD booster input frequency is PLL1�input�clock�frequency/PLL1MB"
+              },
+              {
+                "name": "PLL1PEN",
+                "lsb": 16,
+                "msb": 16,
+                "width": 1,
+                "mask_hex": "0x00010000",
+                "access": "read-write",
+                "description": "PLL1 DIVP divider output enable This bit is set and reset by software to enable the pll1_p_ck output of the PLL1. To save power, PLL1PEN and PLL1P bits must be set to 0 when pll1_p_ck is not used."
+              },
+              {
+                "name": "PLL1QEN",
+                "lsb": 17,
+                "msb": 17,
+                "width": 1,
+                "mask_hex": "0x00020000",
+                "access": "read-write",
+                "description": "PLL1 DIVQ divider output enable This bit is set and reset by software to enable the pll1_q_ck output of the PLL1. To save power, PLL1QEN and PLL1Q bits must be set to 0 when pll1_q_ck is not used."
+              },
+              {
+                "name": "PLL1REN",
+                "lsb": 18,
+                "msb": 18,
+                "width": 1,
+                "mask_hex": "0x00040000",
+                "access": "read-write",
+                "description": "PLL1 DIVR divider output enable This bit is set and reset by software to enable the pll1_r_ck output of the PLL1. To save power, PLL1RENPLL2REN and PLL1R bits must be set to 0 when pll1_r_ck is not used. This bit can be "
+              }
+            ]
+          },
+          "bitfield_found": true,
+          "bitfield": {
+            "name": "PLL1SRC",
+            "lsb": 0,
+            "msb": 1,
+            "width": 2,
+            "mask_hex": "0x00000003",
+            "access": "read-write",
+            "description": "PLL1 entry clock source This bitfield is set and cleared by software to select PLL1 clock source. It can be written only when the PLL1 is disabled. In order to save power, when no PLL1 is used, this bitfield value must b"
+          }
+        },
+        "snap_check": {
+          "noul": 0.8641543388366699,
+          "elapsed_s": 0.91
+        },
+        "fully_grounded": true,
+        "partially_grounded": true
+      },
+      "ground_truth": {
+        "mechanism_hit": false,
+        "grounded_hit": false,
+        "strict_hit": false,
+        "file_match": true,
+        "errata_section_hits": [],
+        "keyword_hits": [
+          "pll"
+        ]
+      }
+    },
+    {
+      "finding": {
+        "bitfield": "VOS[1:0] (and BOOSTEN bit 18)",
+        "confidence": "medium",
+        "cross_file_deps": [
+          "drivers/clock_control/clock_stm32_ll_u5.c:916 - old_hclk_freq is already computed and is used only for flash-latency ordering.",
+          "drivers/clock_control/clock_stm32_ll_u5.c:584 / 564 - clock_switch_to_hsi() switches to 16 MHz and AHB /1 only later, inside set_up_plls().",
+          "drivers/clock_control/clock_stm32_ll_u5.c:938-941 - the AHB/APB prescalers are programmed only after the VOS change.",
+          "RM0456 p.498 Table 114 defines the maximum bus frequencies per voltage range (Range 4 = 25 MHz, Range 3 = 55 MHz, Range 2 = 110 MHz, Range 1 = 160 MHz)."
+        ],
+        "doc_code": "RM0456",
+        "doc_page": 411,
+        "doc_quote": "Reduce the system frequency to a value lower than range L maximum frequency.",
+        "doc_section": "10.5.4 Dynamic voltage scaling management",
+        "fix_patch": "--- a/drivers/clock_control/clock_stm32_ll_u5.c\n+++ b/drivers/clock_control/clock_stm32_ll_u5.c\n@@ -916,8 +916,14 @@\n \told_hclk_freq = __LL_RCC_CALC_HCLK_FREQ(get_startup_frequency(), LL_RCC_GetAHBPrescaler());\n \n-\t/* Set voltage regulator to comply with targeted system frequency */\n-\tset_regu_voltage(CONFIG_SYS_CLOCK_HW_CYCLES_PER_SEC, SELECTED_VOLTAGE_SCALE);\n+\t/* Raise the voltage scaling before increasing the frequency. When\n+\t * decreasing, VOS must be lowered only after the frequency is reduced\n+\t * (RM0456 10.5.4).\n+\t */\n+\tif (old_hclk_freq < CONFIG_SYS_CLOCK_HW_CYCLES_PER_SEC) {\n+\t\tset_regu_voltage(CONFIG_SYS_CLOCK_HW_CYCLES_PER_SEC, SELECTED_VOLTAGE_SCALE);\n+\t}\n \n \t/* Set flash latency */\n@@ -982,6 +988,9 @@\n \t/* If freq not increased, set flash latency after all clock setting */\n \tif (old_hclk_freq >= CONFIG_SYS_CLOCK_HW_CYCLES_PER_SEC) {\n \t\tLL_SetFlashLatency(CONFIG_SYS_CLOCK_HW_CYCLES_PER_SEC);\n+\t\t/* Frequency is now reduced: it is safe to lower the voltage range */\n+\t\tset_regu_voltage(CONFIG_SYS_CLOCK_HW_CYCLES_PER_SEC, SELECTED_VOLTAGE_SCALE);\n \t}\n \n \t/* Update CMSIS variable */",
+        "fw_file": "drivers/clock_control/clock_stm32_ll_u5.c",
+        "fw_line": 919,
+        "fw_quote": "set_regu_voltage(CONFIG_SYS_CLOCK_HW_CYCLES_PER_SEC, SELECTED_VOLTAGE_SCALE);",
+        "id": "U5-PWR-VOS-LOWER-BEFORE-FREQ",
+        "peripheral": "PWR",
+        "register": "PWR_VOSR",
+        "root_cause": "set_regu_voltage() unconditionally programs VOS from the target frequency at the beginning of init, before the system clock is switched or the prescalers are updated. On a chain-loaded image running above the target range maximum (the driver explicitly supports this by switching PLL1 to HSI), the voltage range is lowered while HCLK is still too high for that range, contrary to the documented P->L sequence. The same ordering also clears BOOSTEN (inside set_epod_booster) after VOS is programmed instead of before, although RM0456 requires BOOSTEN to be cleared before programming VOS when the new SYSCLK is <= 55 MHz.",
+        "severity": "medium",
+        "title": "Voltage scaling is lowered before the system frequency is reduced"
+      },
+      "verification": {
+        "pdf_check": {
+          "status": "verified",
+          "cited_page": 411,
+          "matched_page": 411,
+          "exact_on_cited": true
+        },
+        "fw_check": {
+          "status": "verified",
+          "verified": true,
+          "matched_path": "drivers/clock_control/clock_stm32_ll_u5.c",
+          "claimed_line": 919,
+          "matched_line": 920
+        },
+        "svd_check": {
+          "found": true,
+          "peripheral": "PWR",
+          "base_address_hex": "0x46020800",
+          "register": "PWR_VOSR",
+          "absolute_address_hex": "0x4602080C",
+          "offset_hex": "0x000C",
+          "reset_value_hex": "0x00008000",
+          "access": "read-write",
+          "register_schema": {
+            "name": "PWR_VOSR",
+            "offset_hex": "0x000C",
+            "size": 32,
+            "reset_value_hex": "0x00008000",
+            "access": "read-write",
+            "fields": [
+              {
+                "name": "BOOSTRDY",
+                "lsb": 14,
+                "msb": 14,
+                "width": 1,
+                "mask_hex": "0x00004000",
+                "access": "read-only",
+                "description": "EPOD booster ready This bit is set to 1 by hardware when the power booster startup time is reached. The system clock frequency can be switched higher than 50 MHz only after this bit is set."
+              },
+              {
+                "name": "VOSRDY",
+                "lsb": 15,
+                "msb": 15,
+                "width": 1,
+                "mask_hex": "0x00008000",
+                "access": "read-only",
+                "description": "Ready bit for VCORE voltage scaling output selection"
+              },
+              {
+                "name": "VOS",
+                "lsb": 16,
+                "msb": 17,
+                "width": 2,
+                "mask_hex": "0x00030000",
+                "access": "read-write",
+                "description": "Voltage scaling range selection This field is protected against non-secure access when SYSCLKSEC = 1 in RCC_SECCFGR. It is protected against unprivileged access when SYSCLKSEC = 1 in RCC_SECCFGR and SPRIV = 1 in PWR_PRIV"
+              },
+              {
+                "name": "BOOSTEN",
+                "lsb": 18,
+                "msb": 18,
+                "width": 1,
+                "mask_hex": "0x00040000",
+                "access": "read-write",
+                "description": "EPOD booster enable"
+              }
+            ]
+          },
+          "bitfield_found": true,
+          "bitfield": {
+            "name": "VOS",
+            "lsb": 16,
+            "msb": 17,
+            "width": 2,
+            "mask_hex": "0x00030000",
+            "access": "read-write",
+            "description": "Voltage scaling range selection This field is protected against non-secure access when SYSCLKSEC = 1 in RCC_SECCFGR. It is protected against unprivileged access when SYSCLKSEC = 1 in RCC_SECCFGR and SPRIV = 1 in PWR_PRIV"
+          }
+        },
+        "snap_check": {
+          "noul": 0.9839938879013062,
+          "elapsed_s": 0.88
+        },
+        "fully_grounded": true,
+        "partially_grounded": true
+      },
+      "ground_truth": {
+        "mechanism_hit": false,
+        "grounded_hit": false,
+        "strict_hit": false,
+        "file_match": true,
+        "errata_section_hits": [],
+        "keyword_hits": [
+          "boosten"
+        ]
+      }
+    }
+  ]
+}

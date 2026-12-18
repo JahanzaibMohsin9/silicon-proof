@@ -1,0 +1,1267 @@
+{
+  "case_id": "u5_spi_rx_overrun",
+  "family": "stm32u5",
+  "fix_sha": "ae870244",
+  "arm": "two_pass_agentic",
+  "seed": 0,
+  "reasoning_effort": "low",
+  "estimated_input_tokens": 194960,
+  "prompt_tokens": 225108,
+  "cached_tokens": 256,
+  "completion_tokens": 21642,
+  "reasoning_tokens": 18450,
+  "elapsed_s": 379.36,
+  "plan_meta": {
+    "prompt_tokens": 17827,
+    "completion_tokens": 486,
+    "elapsed_s": 7.33
+  },
+  "request_sha256": "37eef045e77e046b6d0c86f8d5f4dce23a21f3b1cd41f5437ff676534cb97fb2",
+  "response_sha256": "e8fec7addf0e59d0ca9fcb83b29cbfe7daaa27cb098caaf11ad9480a1404be01",
+  "summary": {
+    "total_findings": 7,
+    "pdf_verified_quotes": 7,
+    "pdf_located_quotes": 7,
+    "fw_verified": 7,
+    "svd_verified": 7,
+    "mechanism_hit": false,
+    "grounded_hit": false,
+    "strict_hit": false,
+    "components_total": 1,
+    "components_hit": 0
+  },
+  "findings": [
+    {
+      "finding": {
+        "bitfield": "MODF",
+        "confidence": "high",
+        "cross_file_deps": [
+          "drivers/spi/spi_stm32.c:spi_stm32_isr()",
+          "ES0499 §2.23.2/§2.23.5 (MODF cannot raise IRQ, SPE may stay set)",
+          "LL SPI headers: SPI_SR.MODF / SPI_IFCR.MODFC / SPI_CR1.SPE"
+        ],
+        "doc_code": "RM0456",
+        "doc_page": 2936,
+        "doc_quote": "SPE is cleared and cannot be set when MODF error flag is active.",
+        "doc_section": "68.8.1 SPI control register 1 (SPI_CR1)",
+        "fix_patch": "if (LL_SPI_IsActiveFlag_MODF(spi)) {\n\tLL_SPI_ClearFlag_MODF(spi);        /* MODFC = 1 */\n\tspi_stm32_complete(dev, -EIO);\n\treturn;\n}\nif (!LL_SPI_IsEnabled(spi)) {\n\treturn;\n}",
+        "fw_file": "drivers/spi/spi_stm32.c",
+        "fw_line": 1373,
+        "fw_quote": "if (!LL_SPI_IsEnabled(spi)) {",
+        "id": "SPI-MODF-DEADLOCK",
+        "peripheral": "SPI",
+        "register": "SPI_SR",
+        "root_cause": "A mode fault sets MODF and forces SPE=0 (RM0456 p.2936). The ISR returns immediately whenever SPE is 0, so MODF is never cleared, and since ES0499 §2.23.2 says MODF cannot even raise its interrupt and §2.23.5 says SPE may not be cleared, the driver can also silently hang in transceive: the fast path in spi_stm32_configure() returns without disabling/reconfiguring, LL_SPI_Enable() cannot set SPE while MODF is set, and the caller waits forever for completion. MODF must be polled/cleared (MODFC) before the enabled check.",
+        "severity": "high",
+        "title": "MODF error leaves SPI deadlocked: ISR bails out on SPE==0 without clearing MODF"
+      },
+      "verification": {
+        "pdf_check": {
+          "status": "verified",
+          "cited_page": 2936,
+          "matched_page": 2936,
+          "exact_on_cited": true
+        },
+        "fw_check": {
+          "status": "verified",
+          "verified": true,
+          "matched_path": "drivers/spi/spi_stm32.c",
+          "claimed_line": 1373,
+          "matched_line": 53
+        },
+        "svd_check": {
+          "found": true,
+          "peripheral": "SPI1",
+          "base_address_hex": "0x40013000",
+          "register": "SPI_SR",
+          "absolute_address_hex": "0x40013014",
+          "offset_hex": "0x0014",
+          "reset_value_hex": "0x00001002",
+          "access": "read-write",
+          "register_schema": {
+            "name": "SPI_SR",
+            "offset_hex": "0x0014",
+            "size": 32,
+            "reset_value_hex": "0x00001002",
+            "access": "read-write",
+            "fields": [
+              {
+                "name": "RXP",
+                "lsb": 0,
+                "msb": 0,
+                "width": 1,
+                "mask_hex": "0x00000001",
+                "access": "read-only",
+                "description": "Rx-Packet available RXP flag is changed by hardware. It monitors number of overall data currently available at RxFIFO if SPI is enabled. It has to be checked once a data packet is completely read out from RxFIFO."
+              },
+              {
+                "name": "TXP",
+                "lsb": 1,
+                "msb": 1,
+                "width": 1,
+                "mask_hex": "0x00000002",
+                "access": "read-only",
+                "description": "Tx-Packet space available TXP flag is changed by hardware. It monitors overall space currently available at TxFIFO no matter if SPI is enabled or not. It has to be checked once a complete data packet is stored at TxFIFO."
+              },
+              {
+                "name": "DXP",
+                "lsb": 2,
+                "msb": 2,
+                "width": 1,
+                "mask_hex": "0x00000004",
+                "access": "read-only",
+                "description": "duplex packet DXP flag is set whenever both TXP and RXP flags are set regardless SPI mode."
+              },
+              {
+                "name": "EOT",
+                "lsb": 3,
+                "msb": 3,
+                "width": 1,
+                "mask_hex": "0x00000008",
+                "access": "read-only",
+                "description": "end of transfer EOT is set by hardware as soon as a full transfer is complete, that is when TSIZE number of data have been transmitted and/or received on the SPI. EOT is cleared by software write 1 to EOTC bit at SPI_IFC"
+              },
+              {
+                "name": "TXTF",
+                "lsb": 4,
+                "msb": 4,
+                "width": 1,
+                "mask_hex": "0x00000010",
+                "access": "read-only",
+                "description": "transmission transfer filled TXTF is set by hardware as soon as all of the data packets in a transfer have been submitted for transmission by application software or DMA, that is when TSIZE number of data have been pushe"
+              },
+              {
+                "name": "UDR",
+                "lsb": 5,
+                "msb": 5,
+                "width": 1,
+                "mask_hex": "0x00000020",
+                "access": "read-only",
+                "description": "underrun at slave transmission mode This bit is cleared by writing 1 to UDRC bit at SPI_IFCR Note: UDR flag applies to Slave mode only"
+              },
+              {
+                "name": "OVR",
+                "lsb": 6,
+                "msb": 6,
+                "width": 1,
+                "mask_hex": "0x00000040",
+                "access": "read-only",
+                "description": "overrun This bit is cleared by writing 1 to OVRC bit at SPI_IFCR"
+              },
+              {
+                "name": "CRCE",
+                "lsb": 7,
+                "msb": 7,
+                "width": 1,
+                "mask_hex": "0x00000080",
+                "access": "read-only",
+                "description": "CRC error This bit is cleared by writing 1 to CRCEC bit at SPI_IFCR"
+              },
+              {
+                "name": "TIFRE",
+                "lsb": 8,
+                "msb": 8,
+                "width": 1,
+                "mask_hex": "0x00000100",
+                "access": "read-only",
+                "description": "TI frame format error This bit is cleared by writing 1 to TIFREC bit at SPI_IFCR"
+              },
+              {
+                "name": "MODF",
+                "lsb": 9,
+                "msb": 9,
+                "width": 1,
+                "mask_hex": "0x00000200",
+                "access": "read-only",
+                "description": "mode fault This bit is cleared by writing 1 to MODFC bit at SPI_IFCR"
+              },
+              {
+                "name": "SUSP",
+                "lsb": 11,
+                "msb": 11,
+                "width": 1,
+                "mask_hex": "0x00000800",
+                "access": "read-only",
+                "description": "suspension status In Master mode, SUSP is set by hardware either as soon as the current frame is completed after CSUSP request is done or at master automatic suspend receive mode (MASRX bit is set at SPI_CR1 register) on"
+              },
+              {
+                "name": "TXC",
+                "lsb": 12,
+                "msb": 12,
+                "width": 1,
+                "mask_hex": "0x00001000",
+                "access": "read-only",
+                "description": "TxFIFO transmission complete The flag behavior depends on TSIZE setting. When TSIZE=0 the TXC is changed by hardware exclusively and it raises each time the TxFIFO becomes empty and there is no activity on the bus. If TS"
+              },
+              {
+                "name": "RXPLVL",
+                "lsb": 13,
+                "msb": 14,
+                "width": 2,
+                "mask_hex": "0x00006000",
+                "access": "read-only",
+                "description": "RxFIFO packing level When RXWNE=0 and data size is set up to 16-bit, the value gives number of remaining data frames persisting at RxFIFO. Note: (*): Optional value when data size is set up to 8-bit only. When data size "
+              },
+              {
+                "name": "RXWNE",
+                "lsb": 15,
+                "msb": 15,
+                "width": 1,
+                "mask_hex": "0x00008000",
+                "access": "read-only",
+                "description": "RxFIFO word not empty Note: This bit value does not depend on DSIZE setting and keeps together with RXPLVL[1:0] information about RxFIFO occupancy by residual data."
+              },
+              {
+                "name": "CTSIZE",
+                "lsb": 16,
+                "msb": 31,
+                "width": 16,
+                "mask_hex": "0xFFFF0000",
+                "access": "read-only",
+                "description": "number of data frames remaining in current TSIZE session The value is not quite reliable when traffic is ongoing on bus or during autonomous operation at low-power mode. Note: CTSIZE[15:0] bits are not available at insta"
+              }
+            ]
+          },
+          "bitfield_found": true,
+          "bitfield": {
+            "name": "MODF",
+            "lsb": 9,
+            "msb": 9,
+            "width": 1,
+            "mask_hex": "0x00000200",
+            "access": "read-only",
+            "description": "mode fault This bit is cleared by writing 1 to MODFC bit at SPI_IFCR"
+          }
+        },
+        "snap_check": {
+          "noul": 0.9721001386642456,
+          "elapsed_s": 1.36
+        },
+        "fully_grounded": true,
+        "partially_grounded": true
+      },
+      "ground_truth": {
+        "mechanism_hit": false,
+        "grounded_hit": false,
+        "strict_hit": false,
+        "file_match": true,
+        "errata_section_hits": [],
+        "keyword_hits": [
+          "spi"
+        ]
+      }
+    },
+    {
+      "finding": {
+        "bitfield": "SPE (and TXDMAEN/RXDMAEN request handshake)",
+        "confidence": "high",
+        "cross_file_deps": [
+          "drivers/spi/spi_stm32.c:transceive_dma()",
+          "drivers/spi/spi_stm32.c:spi_dma_move_buffers()/spi_dma_move_tx_buffers()",
+          "GPDMA driver dma_config()/dma_start()"
+        ],
+        "doc_code": "RM0456",
+        "doc_page": 2926,
+        "doc_quote": "When starting communication using DMA, to prevent DMA channel management raising error events, these steps must be followed in order:",
+        "doc_section": "68.4.14 Communication using DMA (direct memory addressing)",
+        "fix_patch": "spi_dma_enable_requests(spi);\nspi_stm32_cs_control(dev, true);\n/* ... */\n\t\tret = spi_dma_move_buffers(dev, data->tx_len);\n\t\tif (ret == 0 && !LL_SPI_IsEnabled(spi)) {\n\t\t\tLL_SPI_Enable(spi);   /* SPE only after DMA channel is configured/started */\n\t\t}",
+        "fw_file": "drivers/spi/spi_stm32.c",
+        "fw_line": 2024,
+        "fw_quote": "LL_SPI_Enable(spi);",
+        "id": "SPI-DMA-ENABLE-ORDER",
+        "peripheral": "SPI",
+        "register": "SPI_CR1",
+        "root_cause": "transceive_dma() sets the peripheral DMA request bits and immediately sets SPE, while the DMA channels are only configured/started later inside spi_dma_move_*(). RM0456 §68.4.14 requires RXDMAEN, then the DMA channel requests, then TXDMAEN, and SPE last. Enabling SPE first lets the SPI issue requests to a channel that is not yet configured, which can raise DMA error events or lose the first frames.",
+        "severity": "high",
+        "title": "SPI enabled before the DMA channels are configured/started"
+      },
+      "verification": {
+        "pdf_check": {
+          "status": "verified",
+          "cited_page": 2926,
+          "matched_page": 2926,
+          "exact_on_cited": true
+        },
+        "fw_check": {
+          "status": "verified",
+          "verified": true,
+          "matched_path": "drivers/spi/spi_stm32.c",
+          "claimed_line": 2024,
+          "matched_line": 704
+        },
+        "svd_check": {
+          "found": true,
+          "peripheral": "SPI1",
+          "base_address_hex": "0x40013000",
+          "register": "SPI_CR1",
+          "absolute_address_hex": "0x40013000",
+          "offset_hex": "0x0000",
+          "reset_value_hex": "0x00000000",
+          "access": "read-write",
+          "register_schema": {
+            "name": "SPI_CR1",
+            "offset_hex": "0x0000",
+            "size": 32,
+            "reset_value_hex": "0x00000000",
+            "access": "read-write",
+            "fields": [
+              {
+                "name": "SPE",
+                "lsb": 0,
+                "msb": 0,
+                "width": 1,
+                "mask_hex": "0x00000001",
+                "access": "read-write",
+                "description": "serial peripheral enable This bit is set by and cleared by software. When SPE=1, SPI data transfer is enabled, SPI_CFG1 and SPI_CFG2 configuration registers, CRCPOLY, UDRDR, part of SPI_AUTOCR register and IOLOCK bit in "
+              },
+              {
+                "name": "MASRX",
+                "lsb": 8,
+                "msb": 8,
+                "width": 1,
+                "mask_hex": "0x00000100",
+                "access": "read-write",
+                "description": "master automatic suspension in Receive mode This bit is set and cleared by software to control continuous SPI transfer in master receiver mode and automatic management in order to avoid overrun condition. When SPI commun"
+              },
+              {
+                "name": "CSTART",
+                "lsb": 9,
+                "msb": 9,
+                "width": 1,
+                "mask_hex": "0x00000200",
+                "access": "read-write",
+                "description": "master transfer start This bit can be set by software if SPI is enabled only to start an SPI communication. it is cleared by hardware when end of transfer (EOT) flag is set or when a transaction suspend request is accept"
+              },
+              {
+                "name": "CSUSP",
+                "lsb": 10,
+                "msb": 10,
+                "width": 1,
+                "mask_hex": "0x00000400",
+                "access": "write-only",
+                "description": "master SUSPend request This bit reads as zero. In Master mode, when this bit is set by software, the CSTART bit is reset at the end of the current frame and SPI communication is suspended. The user has to check SUSP flag"
+              },
+              {
+                "name": "HDDIR",
+                "lsb": 11,
+                "msb": 11,
+                "width": 1,
+                "mask_hex": "0x00000800",
+                "access": "read-write",
+                "description": "Rx/Tx direction at Half-duplex mode In Half-Duplex configuration the HDDIR bit establishes the Rx/Tx direction of the data transfer. This bit is ignored in Full-Duplex or any Simplex configuration."
+              },
+              {
+                "name": "SSI",
+                "lsb": 12,
+                "msb": 12,
+                "width": 1,
+                "mask_hex": "0x00001000",
+                "access": "read-write",
+                "description": "internal SS signal input level This bit has an effect only when the SSM bit is set. The value of this bit is forced onto the peripheral SS input internally and the I/O value of the SS pin is ignored."
+              },
+              {
+                "name": "CRC33_17",
+                "lsb": 13,
+                "msb": 13,
+                "width": 1,
+                "mask_hex": "0x00002000",
+                "access": "read-write",
+                "description": "32-bit CRC polynomial configuration"
+              },
+              {
+                "name": "RCRCINI",
+                "lsb": 14,
+                "msb": 14,
+                "width": 1,
+                "mask_hex": "0x00004000",
+                "access": "read-write",
+                "description": "CRC calculation initialization pattern control for receiver"
+              },
+              {
+                "name": "TCRCINI",
+                "lsb": 15,
+                "msb": 15,
+                "width": 1,
+                "mask_hex": "0x00008000",
+                "access": "read-write",
+                "description": "CRC calculation initialization pattern control for transmitter"
+              },
+              {
+                "name": "IOLOCK",
+                "lsb": 16,
+                "msb": 16,
+                "width": 1,
+                "mask_hex": "0x00010000",
+                "access": "read-write",
+                "description": "locking the AF configuration of associated IOs This bit is set by software and cleared by hardware whenever the SPE bit is changed from 1 to 0. When this bit is set, SPI_CFG2 register content cannot be modified. This bit"
+              }
+            ]
+          },
+          "bitfield_found": true,
+          "bitfield": {
+            "name": "SPE",
+            "lsb": 0,
+            "msb": 0,
+            "width": 1,
+            "mask_hex": "0x00000001",
+            "access": "read-write",
+            "description": "serial peripheral enable This bit is set by and cleared by software. When SPE=1, SPI data transfer is enabled, SPI_CFG1 and SPI_CFG2 configuration registers, CRCPOLY, UDRDR, part of SPI_AUTOCR register and IOLOCK bit in "
+          }
+        },
+        "snap_check": {
+          "noul": 0.9787051677703857,
+          "elapsed_s": 0.97
+        },
+        "fully_grounded": true,
+        "partially_grounded": true
+      },
+      "ground_truth": {
+        "mechanism_hit": false,
+        "grounded_hit": false,
+        "strict_hit": false,
+        "file_match": true,
+        "errata_section_hits": [],
+        "keyword_hits": [
+          "dma",
+          "spi"
+        ]
+      }
+    },
+    {
+      "finding": {
+        "bitfield": "TXDMAEN/RXDMAEN",
+        "confidence": "high",
+        "cross_file_deps": [
+          "drivers/spi/spi_stm32.c:dma_callback_async()",
+          "GPDMA driver dma_stop()",
+          "SPI DMA request handshake"
+        ],
+        "doc_code": "RM0456",
+        "doc_page": 2926,
+        "doc_quote": "To close communication, it is mandatory to follow these steps in order:",
+        "doc_section": "68.4.14 Communication using DMA (direct memory addressing)",
+        "fix_patch": "if (dma_stop(data->dma_rx.dma_dev, data->dma_rx.channel)) {\n\tLOG_ERR(\"Rx dma_stop failed\");\n}\nif (dma_stop(data->dma_tx.dma_dev, data->dma_tx.channel)) {\n\tLOG_ERR(\"Tx dma_stop failed\");\n}\nLL_SPI_DisableDMAReq_TX(spi);\nLL_SPI_DisableDMAReq_RX(spi);",
+        "fw_file": "drivers/spi/spi_stm32.c",
+        "fw_line": 1933,
+        "fw_quote": "LL_SPI_DisableDMAReq_TX(spi);",
+        "id": "SPI-DMA-CLOSE-ORDER",
+        "peripheral": "SPI",
+        "register": "SPI_CFG1",
+        "root_cause": "On completion the callback clears the peripheral DMA request enables first and only afterwards calls dma_stop() on the channels. The RM prescribes the opposite order (stop the DMA requests in the DMA controller, disable the SPI, then clear TXDMAEN/RXDMAEN). Clearing the enable while the other channel can still be transferring breaks the SPI/DMA handshake and may leave a pending DMA request or a half-serviced transfer.",
+        "severity": "high",
+        "title": "DMA close sequence reversed: TXDMAEN/RXDMAEN cleared before the DMA channels are stopped"
+      },
+      "verification": {
+        "pdf_check": {
+          "status": "verified",
+          "cited_page": 2926,
+          "matched_page": 2926,
+          "exact_on_cited": true
+        },
+        "fw_check": {
+          "status": "verified",
+          "verified": true,
+          "matched_path": "drivers/spi/spi_stm32.c",
+          "claimed_line": 1933,
+          "matched_line": 613
+        },
+        "svd_check": {
+          "found": true,
+          "peripheral": "SPI1",
+          "base_address_hex": "0x40013000",
+          "register": "SPI_CFG1",
+          "absolute_address_hex": "0x40013008",
+          "offset_hex": "0x0008",
+          "reset_value_hex": "0x00070007",
+          "access": "read-write",
+          "register_schema": {
+            "name": "SPI_CFG1",
+            "offset_hex": "0x0008",
+            "size": 32,
+            "reset_value_hex": "0x00070007",
+            "access": "read-write",
+            "fields": [
+              {
+                "name": "DSIZE",
+                "lsb": 0,
+                "msb": 4,
+                "width": 5,
+                "mask_hex": "0x0000001F",
+                "access": "read-write",
+                "description": "number of bits in at single SPI data frame ..... Note: Maximum data size can be limited up to 16-bits at some instances. At instances with limited set of features, DSIZE2:0] bits are reserved and must be kept at reset st"
+              },
+              {
+                "name": "FTHLV",
+                "lsb": 5,
+                "msb": 8,
+                "width": 4,
+                "mask_hex": "0x000001E0",
+                "access": "read-write",
+                "description": "FIFO threshold level Defines number of data frames at single data packet. Size of the packet should not exceed 1/2 of FIFO space. SPI interface is more efficient if configured packet sizes are aligned with data register "
+              },
+              {
+                "name": "UDRCFG",
+                "lsb": 9,
+                "msb": 9,
+                "width": 1,
+                "mask_hex": "0x00000200",
+                "access": "read-write",
+                "description": "behavior of slave transmitter at underrun condition For more details see underrun condition."
+              },
+              {
+                "name": "RXDMAEN",
+                "lsb": 14,
+                "msb": 14,
+                "width": 1,
+                "mask_hex": "0x00004000",
+                "access": "read-write",
+                "description": "Rx DMA stream enable"
+              },
+              {
+                "name": "TXDMAEN",
+                "lsb": 15,
+                "msb": 15,
+                "width": 1,
+                "mask_hex": "0x00008000",
+                "access": "read-write",
+                "description": "Tx DMA stream enable"
+              },
+              {
+                "name": "CRCSIZE",
+                "lsb": 16,
+                "msb": 20,
+                "width": 5,
+                "mask_hex": "0x001F0000",
+                "access": "read-write",
+                "description": "length of CRC frame to be transacted and compared Most significant bits are taken into account from polynomial calculation when CRC result is transacted or compared. The length of the polynomial is not affected by this s"
+              },
+              {
+                "name": "CRCEN",
+                "lsb": 22,
+                "msb": 22,
+                "width": 1,
+                "mask_hex": "0x00400000",
+                "access": "read-write",
+                "description": "hardware CRC computation enable"
+              },
+              {
+                "name": "MBR",
+                "lsb": 28,
+                "msb": 30,
+                "width": 3,
+                "mask_hex": "0x70000000",
+                "access": "read-write",
+                "description": "master baud rate prescaler setting Note: MBR setting is considered at slave working at TI mode, too (see mode)."
+              },
+              {
+                "name": "BPASS",
+                "lsb": 31,
+                "msb": 31,
+                "width": 1,
+                "mask_hex": "0x80000000",
+                "access": "read-write",
+                "description": "bypass of the prescaler at master baud rate clock generator"
+              }
+            ]
+          },
+          "bitfield_found": true,
+          "bitfield": {
+            "name": "TXDMAEN",
+            "lsb": 15,
+            "msb": 15,
+            "width": 1,
+            "mask_hex": "0x00008000",
+            "access": "read-write",
+            "description": "Tx DMA stream enable"
+          }
+        },
+        "snap_check": {
+          "noul": 0.9212056994438171,
+          "elapsed_s": 1.16
+        },
+        "fully_grounded": true,
+        "partially_grounded": true
+      },
+      "ground_truth": {
+        "mechanism_hit": false,
+        "grounded_hit": false,
+        "strict_hit": false,
+        "file_match": true,
+        "errata_section_hits": [],
+        "keyword_hits": [
+          "dma",
+          "spi",
+          "rx"
+        ]
+      }
+    },
+    {
+      "finding": {
+        "bitfield": "SP[2:0]",
+        "confidence": "high",
+        "cross_file_deps": [
+          "drivers/spi/spi_stm32.c:spi_stm32_configure()",
+          "LL_SPI_SetStandard() in stm32 LL headers",
+          "SPI_CFG2 is protected while SPE=1"
+        ],
+        "doc_code": "RM0456",
+        "doc_page": 2940,
+        "doc_quote": "The content of this register is write-protected when SPI is enabled or the IOLOCK bit is set in the SPI_CR1 register.",
+        "doc_section": "68.8.4 SPI configuration register 2 (SPI_CFG2)",
+        "fix_patch": "/* configure the frame format Motorola (default) or TI */\nll_disable_spi(spi);          /* SPI_CFG2 writable only with SPE = 0 */\nif ((config->operation & SPI_FRAME_FORMAT_TI) == SPI_FRAME_FORMAT_TI) {\n\tLL_SPI_SetStandard(spi, LL_SPI_PROTOCOL_TI);\n} else {\n\tLL_SPI_SetStandard(spi, LL_SPI_PROTOCOL_MOTOROLA);\n}",
+        "fw_file": "drivers/spi/spi_stm32.c",
+        "fw_line": 1500,
+        "fw_quote": "LL_SPI_SetStandard(spi, LL_SPI_PROTOCOL_MOTOROLA);",
+        "id": "SPI-CFG2-WRITE-PROTECT",
+        "peripheral": "SPI",
+        "register": "SPI_CFG2",
+        "root_cause": "The serial-protocol field lives in SPI_CFG2, which is write-protected while SPE=1. spi_stm32_configure() writes SP[2:0] at the top of the function, but calls ll_disable_spi() only later (line 1540). If the peripheral is still enabled from a previous transfer (SPI_HOLD_ON_CS, peripheral half-duplex TX, or no release), the protocol change is silently ignored and the transfer runs with the old format.",
+        "severity": "high",
+        "title": "SPI protocol (Motorola/TI) written to SPI_CFG2 while SPI may still be enabled"
+      },
+      "verification": {
+        "pdf_check": {
+          "status": "verified",
+          "cited_page": 2940,
+          "matched_page": 2940,
+          "exact_on_cited": true
+        },
+        "fw_check": {
+          "status": "verified",
+          "verified": true,
+          "matched_path": "drivers/spi/spi_stm32.c",
+          "claimed_line": 1500,
+          "matched_line": 180
+        },
+        "svd_check": {
+          "found": true,
+          "peripheral": "SPI1",
+          "base_address_hex": "0x40013000",
+          "register": "SPI_CFG2",
+          "absolute_address_hex": "0x4001300C",
+          "offset_hex": "0x000C",
+          "reset_value_hex": "0x00000000",
+          "access": "read-write",
+          "register_schema": {
+            "name": "SPI_CFG2",
+            "offset_hex": "0x000C",
+            "size": 32,
+            "reset_value_hex": "0x00000000",
+            "access": "read-write",
+            "fields": [
+              {
+                "name": "MSSI",
+                "lsb": 0,
+                "msb": 3,
+                "width": 4,
+                "mask_hex": "0x0000000F",
+                "access": "read-write",
+                "description": "Master SS Idleness Specifies an extra delay, expressed in number of SPI clock cycle periods, inserted additionally between active edge of SS opening a session and the beginning of the first data frame of the session in M"
+              },
+              {
+                "name": "MIDI",
+                "lsb": 4,
+                "msb": 7,
+                "width": 4,
+                "mask_hex": "0x000000F0",
+                "access": "read-write",
+                "description": "master Inter-Data Idleness Specifies minimum time delay (expressed in SPI clock cycles periods) inserted between two consecutive data frames in Master mode. ... Note: This feature is not supported in TI mode."
+              },
+              {
+                "name": "RDIOM",
+                "lsb": 13,
+                "msb": 13,
+                "width": 1,
+                "mask_hex": "0x00002000",
+                "access": "read-write",
+                "description": "RDY signal input/output management Note: When DSIZE at the SPI_CFG1 register is configured shorter than 8-bit, the RDIOM bit has to be kept at zero."
+              },
+              {
+                "name": "RDIOP",
+                "lsb": 14,
+                "msb": 14,
+                "width": 1,
+                "mask_hex": "0x00004000",
+                "access": "read-write",
+                "description": "RDY signal input/output polarity"
+              },
+              {
+                "name": "IOSWP",
+                "lsb": 15,
+                "msb": 15,
+                "width": 1,
+                "mask_hex": "0x00008000",
+                "access": "read-write",
+                "description": "swap functionality of MISO and MOSI pins When this bit is set, the function of MISO and MOSI pins alternate functions are inverted. Original MISO pin becomes MOSI and original MOSI pin becomes MISO."
+              },
+              {
+                "name": "COMM",
+                "lsb": 17,
+                "msb": 18,
+                "width": 2,
+                "mask_hex": "0x00060000",
+                "access": "read-write",
+                "description": "SPI Communication Mode"
+              },
+              {
+                "name": "SP",
+                "lsb": 19,
+                "msb": 21,
+                "width": 3,
+                "mask_hex": "0x00380000",
+                "access": "read-write",
+                "description": "serial protocol others: reserved, must not be used"
+              },
+              {
+                "name": "MASTER",
+                "lsb": 22,
+                "msb": 22,
+                "width": 1,
+                "mask_hex": "0x00400000",
+                "access": "read-write",
+                "description": "SPI Master"
+              },
+              {
+                "name": "LSBFRST",
+                "lsb": 23,
+                "msb": 23,
+                "width": 1,
+                "mask_hex": "0x00800000",
+                "access": "read-write",
+                "description": "data frame format"
+              },
+              {
+                "name": "CPHA",
+                "lsb": 24,
+                "msb": 24,
+                "width": 1,
+                "mask_hex": "0x01000000",
+                "access": "read-write",
+                "description": "clock phase"
+              },
+              {
+                "name": "CPOL",
+                "lsb": 25,
+                "msb": 25,
+                "width": 1,
+                "mask_hex": "0x02000000",
+                "access": "read-write",
+                "description": "clock polarity"
+              },
+              {
+                "name": "SSM",
+                "lsb": 26,
+                "msb": 26,
+                "width": 1,
+                "mask_hex": "0x04000000",
+                "access": "read-write",
+                "description": "software management of SS signal input When master uses hardware SS output (SSM=0 and SSOE=1) the SS signal input is forced to not active state internally to prevent master mode fault error."
+              },
+              {
+                "name": "SSIOP",
+                "lsb": 28,
+                "msb": 28,
+                "width": 1,
+                "mask_hex": "0x10000000",
+                "access": "read-write",
+                "description": "SS input/output polarity"
+              },
+              {
+                "name": "SSOE",
+                "lsb": 29,
+                "msb": 29,
+                "width": 1,
+                "mask_hex": "0x20000000",
+                "access": "read-write",
+                "description": "SS output enable This bit is taken into account in Master mode only"
+              },
+              {
+                "name": "SSOM",
+                "lsb": 30,
+                "msb": 30,
+                "width": 1,
+                "mask_hex": "0x40000000",
+                "access": "read-write",
+                "description": "SS output management in Master mode This bit is taken into account in Master mode when SSOE is enabled. It allows the SS output to be configured between two consecutive data transfers."
+              },
+              {
+                "name": "AFCNTR",
+                "lsb": 31,
+                "msb": 31,
+                "width": 1,
+                "mask_hex": "0x80000000",
+                "access": "read-write",
+                "description": "alternate function GPIOs control This bit is taken into account when SPE=0 only When SPI has to be disabled temporary for a specific configuration reason (e.g. CRC reset, CPHA or HDDIR change) setting this bit prevents a"
+              }
+            ]
+          },
+          "bitfield_found": true,
+          "bitfield": {
+            "name": "SP",
+            "lsb": 19,
+            "msb": 21,
+            "width": 3,
+            "mask_hex": "0x00380000",
+            "access": "read-write",
+            "description": "serial protocol others: reserved, must not be used"
+          }
+        },
+        "snap_check": {
+          "noul": 0.9934905767440796,
+          "elapsed_s": 1.28
+        },
+        "fully_grounded": true,
+        "partially_grounded": true
+      },
+      "ground_truth": {
+        "mechanism_hit": false,
+        "grounded_hit": false,
+        "strict_hit": false,
+        "file_match": true,
+        "errata_section_hits": [],
+        "keyword_hits": [
+          "spi"
+        ]
+      }
+    },
+    {
+      "finding": {
+        "bitfield": "HDDIR",
+        "confidence": "medium",
+        "cross_file_deps": [
+          "drivers/spi/spi_stm32.c:spi_stm32_configure() fast path",
+          "drivers/spi/spi_stm32.c:spi_stm32_set_transfer_direction()",
+          "SPI_CR1 HDDIR"
+        ],
+        "doc_code": "RM0456",
+        "doc_page": 2908,
+        "doc_quote": "Note that the SPI must be disabled when changing the direction of the communication.",
+        "doc_section": "68.4.4 Communications between one master and one slave (half-duplex)",
+        "fix_patch": "if (spi_context_configured(&data->ctx, config)) {\n\tbool was_enabled = LL_SPI_IsEnabled(spi);\n\tll_disable_spi(spi);\n\tspi_stm32_set_transfer_direction(dev, config, write, read);\n\tif (was_enabled) {\n\t\tLL_SPI_Enable(spi);\n\t}\n\treturn 0;\n}",
+        "fw_file": "drivers/spi/spi_stm32.c",
+        "fw_line": 1480,
+        "fw_quote": "spi_stm32_set_transfer_direction(dev, config, write, read);",
+        "id": "SPI-HDDIR-WHILE-ENABLED",
+        "peripheral": "SPI",
+        "register": "SPI_CR1",
+        "root_cause": "When the same spi_config is reused, configure() returns via the fast path and rewrites HDDIR (half-duplex Tx/Rx) with SPE still set. RM0456 requires the SPI to be disabled while the communication direction is changed; the later code in transceive_dma() (lines 2063-2066) does it correctly, the fast path does not. The direction may then not take effect and the transfer can run in the wrong direction.",
+        "severity": "medium",
+        "title": "Half-duplex direction (HDDIR) changed while SPI is enabled"
+      },
+      "verification": {
+        "pdf_check": {
+          "status": "verified",
+          "cited_page": 2908,
+          "matched_page": 2908,
+          "exact_on_cited": true
+        },
+        "fw_check": {
+          "status": "verified",
+          "verified": true,
+          "matched_path": "drivers/spi/spi_stm32.c",
+          "claimed_line": 1480,
+          "matched_line": 160
+        },
+        "svd_check": {
+          "found": true,
+          "peripheral": "SPI1",
+          "base_address_hex": "0x40013000",
+          "register": "SPI_CR1",
+          "absolute_address_hex": "0x40013000",
+          "offset_hex": "0x0000",
+          "reset_value_hex": "0x00000000",
+          "access": "read-write",
+          "register_schema": {
+            "name": "SPI_CR1",
+            "offset_hex": "0x0000",
+            "size": 32,
+            "reset_value_hex": "0x00000000",
+            "access": "read-write",
+            "fields": [
+              {
+                "name": "SPE",
+                "lsb": 0,
+                "msb": 0,
+                "width": 1,
+                "mask_hex": "0x00000001",
+                "access": "read-write",
+                "description": "serial peripheral enable This bit is set by and cleared by software. When SPE=1, SPI data transfer is enabled, SPI_CFG1 and SPI_CFG2 configuration registers, CRCPOLY, UDRDR, part of SPI_AUTOCR register and IOLOCK bit in "
+              },
+              {
+                "name": "MASRX",
+                "lsb": 8,
+                "msb": 8,
+                "width": 1,
+                "mask_hex": "0x00000100",
+                "access": "read-write",
+                "description": "master automatic suspension in Receive mode This bit is set and cleared by software to control continuous SPI transfer in master receiver mode and automatic management in order to avoid overrun condition. When SPI commun"
+              },
+              {
+                "name": "CSTART",
+                "lsb": 9,
+                "msb": 9,
+                "width": 1,
+                "mask_hex": "0x00000200",
+                "access": "read-write",
+                "description": "master transfer start This bit can be set by software if SPI is enabled only to start an SPI communication. it is cleared by hardware when end of transfer (EOT) flag is set or when a transaction suspend request is accept"
+              },
+              {
+                "name": "CSUSP",
+                "lsb": 10,
+                "msb": 10,
+                "width": 1,
+                "mask_hex": "0x00000400",
+                "access": "write-only",
+                "description": "master SUSPend request This bit reads as zero. In Master mode, when this bit is set by software, the CSTART bit is reset at the end of the current frame and SPI communication is suspended. The user has to check SUSP flag"
+              },
+              {
+                "name": "HDDIR",
+                "lsb": 11,
+                "msb": 11,
+                "width": 1,
+                "mask_hex": "0x00000800",
+                "access": "read-write",
+                "description": "Rx/Tx direction at Half-duplex mode In Half-Duplex configuration the HDDIR bit establishes the Rx/Tx direction of the data transfer. This bit is ignored in Full-Duplex or any Simplex configuration."
+              },
+              {
+                "name": "SSI",
+                "lsb": 12,
+                "msb": 12,
+                "width": 1,
+                "mask_hex": "0x00001000",
+                "access": "read-write",
+                "description": "internal SS signal input level This bit has an effect only when the SSM bit is set. The value of this bit is forced onto the peripheral SS input internally and the I/O value of the SS pin is ignored."
+              },
+              {
+                "name": "CRC33_17",
+                "lsb": 13,
+                "msb": 13,
+                "width": 1,
+                "mask_hex": "0x00002000",
+                "access": "read-write",
+                "description": "32-bit CRC polynomial configuration"
+              },
+              {
+                "name": "RCRCINI",
+                "lsb": 14,
+                "msb": 14,
+                "width": 1,
+                "mask_hex": "0x00004000",
+                "access": "read-write",
+                "description": "CRC calculation initialization pattern control for receiver"
+              },
+              {
+                "name": "TCRCINI",
+                "lsb": 15,
+                "msb": 15,
+                "width": 1,
+                "mask_hex": "0x00008000",
+                "access": "read-write",
+                "description": "CRC calculation initialization pattern control for transmitter"
+              },
+              {
+                "name": "IOLOCK",
+                "lsb": 16,
+                "msb": 16,
+                "width": 1,
+                "mask_hex": "0x00010000",
+                "access": "read-write",
+                "description": "locking the AF configuration of associated IOs This bit is set by software and cleared by hardware whenever the SPE bit is changed from 1 to 0. When this bit is set, SPI_CFG2 register content cannot be modified. This bit"
+              }
+            ]
+          },
+          "bitfield_found": true,
+          "bitfield": {
+            "name": "HDDIR",
+            "lsb": 11,
+            "msb": 11,
+            "width": 1,
+            "mask_hex": "0x00000800",
+            "access": "read-write",
+            "description": "Rx/Tx direction at Half-duplex mode In Half-Duplex configuration the HDDIR bit establishes the Rx/Tx direction of the data transfer. This bit is ignored in Full-Duplex or any Simplex configuration."
+          }
+        },
+        "snap_check": {
+          "noul": 0.9903131723403931,
+          "elapsed_s": 1.06
+        },
+        "fully_grounded": true,
+        "partially_grounded": true
+      },
+      "ground_truth": {
+        "mechanism_hit": false,
+        "grounded_hit": false,
+        "strict_hit": false,
+        "file_match": true,
+        "errata_section_hits": [],
+        "keyword_hits": [
+          "spi",
+          "rx"
+        ]
+      }
+    },
+    {
+      "finding": {
+        "bitfield": "RXDR[31:0] (vs DSIZE[4:0])",
+        "confidence": "high",
+        "cross_file_deps": [
+          "drivers/spi/spi_stm32.c:transceive() RX flush loop",
+          "drivers/spi/spi_stm32.c:spi_stm32_isr()",
+          "spi_stm32_configure() data-width setting"
+        ],
+        "doc_code": "RM0456",
+        "doc_page": 2948,
+        "doc_quote": "Read access of this register less than the configured data size is forbidden.",
+        "doc_section": "68.8.10 SPI receive data register (SPI_RXDR)",
+        "fix_patch": "static void spi_stm32_flush_rx(SPI_TypeDef *spi, uint8_t dfs)\n{\n\twhile (ll_rx_is_not_empty(spi)) {\n\t\t(void)((dfs == 1) ? LL_SPI_ReceiveData8(spi) :\n\t\t       (dfs == 2) ? LL_SPI_ReceiveData16(spi) : LL_SPI_ReceiveData32(spi));\n\t}\n}\n/* ... */\nspi_stm32_flush_rx(spi, bits2bytes(data->ctx.config->operation));",
+        "fw_file": "drivers/spi/spi_stm32.c",
+        "fw_line": 2194,
+        "fw_quote": "(void) LL_SPI_ReceiveData8(spi);",
+        "id": "SPI-RXDR-SHORT-READ",
+        "peripheral": "SPI",
+        "register": "SPI_RXDR",
+        "root_cause": "The Rx flush (and the identical single read in the ISR, line 1379) always performs an 8-bit read of SPI_RXDR, while DSIZE can be configured to 9..32 bits. The RM explicitly forbids accesses smaller than the configured data size; such a read can return spurious data and misalign the FIFO packing for the following frames.",
+        "severity": "medium",
+        "title": "8-bit read of SPI_RXDR when DSIZE can be larger than 8 bits"
+      },
+      "verification": {
+        "pdf_check": {
+          "status": "verified",
+          "cited_page": 2948,
+          "matched_page": 2948,
+          "exact_on_cited": true
+        },
+        "fw_check": {
+          "status": "verified",
+          "verified": true,
+          "matched_path": "drivers/spi/spi_stm32.c",
+          "claimed_line": 2194,
+          "matched_line": 59
+        },
+        "svd_check": {
+          "found": true,
+          "peripheral": "SPI1",
+          "base_address_hex": "0x40013000",
+          "register": "SPI_RXDR",
+          "absolute_address_hex": "0x40013030",
+          "offset_hex": "0x0030",
+          "reset_value_hex": "0x00000000",
+          "access": "read-write",
+          "register_schema": {
+            "name": "SPI_RXDR",
+            "offset_hex": "0x0030",
+            "size": 32,
+            "reset_value_hex": "0x00000000",
+            "access": "read-write",
+            "fields": [
+              {
+                "name": "RXDR",
+                "lsb": 0,
+                "msb": 31,
+                "width": 32,
+                "mask_hex": "0xFFFFFFFF",
+                "access": "read-only",
+                "description": "receive data register The register serves as an interface with RxFIFO. When it is read, RxFIFO is accessed. Note: data is always right-aligned. Unused bits are read as zero when the register is read. Writing to the regis"
+              }
+            ]
+          },
+          "bitfield_found": true,
+          "bitfield": {
+            "name": "RXDR",
+            "lsb": 0,
+            "msb": 31,
+            "width": 32,
+            "mask_hex": "0xFFFFFFFF",
+            "access": "read-only",
+            "description": "receive data register The register serves as an interface with RxFIFO. When it is read, RxFIFO is accessed. Note: data is always right-aligned. Unused bits are read as zero when the register is read. Writing to the regis"
+          }
+        },
+        "snap_check": {
+          "noul": 0.9965969920158386,
+          "elapsed_s": 1.89
+        },
+        "fully_grounded": true,
+        "partially_grounded": true
+      },
+      "ground_truth": {
+        "mechanism_hit": false,
+        "grounded_hit": false,
+        "strict_hit": false,
+        "file_match": true,
+        "errata_section_hits": [],
+        "keyword_hits": [
+          "spi",
+          "rx"
+        ]
+      }
+    },
+    {
+      "finding": {
+        "bitfield": "FTHLV[3:0]",
+        "confidence": "medium",
+        "cross_file_deps": [
+          "drivers/spi/spi_stm32.c:spi_stm32_configure()",
+          "drivers/spi/spi_stm32.c:SPI_STM32_CHECK_FIFO() build assert",
+          "devicetree st_fifo_threshold / fifo_size properties"
+        ],
+        "doc_code": "RM0456",
+        "doc_page": 2920,
+        "doc_quote": "The data packet occupancy must not exceed half of the FIFO size",
+        "doc_section": "68.4.12 SPI data transmission and reception procedures",
+        "fix_patch": "data->fifo_threshold = CLAMP(cfg->fifo_byte_threshold / dfs, 1,\n\t\t\t     MAX(1, (cfg->fifo_size / dfs) / 2));\n/* and tighten the compile-time check: */\n#define SPI_STM32_CHECK_FIFO(id) \\\n\tBUILD_ASSERT(DT_INST_PROP(id, st_fifo_threshold) <= (DT_INST_PROP(id, fifo_size) / 2), \\\n\t\t     \"FIFO threshold must not exceed half of the FIFO size\");",
+        "fw_file": "drivers/spi/spi_stm32.c",
+        "fw_line": 1625,
+        "fw_quote": "data->fifo_threshold = MAX(1, cfg->fifo_byte_threshold / dfs);",
+        "id": "SPI-FIFO-THRESHOLD-HALF",
+        "peripheral": "SPI",
+        "register": "SPI_CFG1",
+        "root_cause": "The threshold is derived from the DT byte threshold divided by the frame size, with only a lower clamp of 1. The devicetree guard (line 2476) checks st_fifo_threshold <= fifo_size, so a threshold equal to the whole 16-byte FIFO is accepted, although the RM requires a data packet no larger than half of the FIFO. With FTHLV=16 the TX/RX packet service can overrun/underrun the FIFO.",
+        "severity": "medium",
+        "title": "FIFO packet threshold not limited to half of the FIFO depth"
+      },
+      "verification": {
+        "pdf_check": {
+          "status": "verified",
+          "cited_page": 2920,
+          "matched_page": 2920,
+          "exact_on_cited": true
+        },
+        "fw_check": {
+          "status": "verified",
+          "verified": true,
+          "matched_path": "drivers/spi/spi_stm32.c",
+          "claimed_line": 1625,
+          "matched_line": 305
+        },
+        "svd_check": {
+          "found": true,
+          "peripheral": "SPI1",
+          "base_address_hex": "0x40013000",
+          "register": "SPI_CFG1",
+          "absolute_address_hex": "0x40013008",
+          "offset_hex": "0x0008",
+          "reset_value_hex": "0x00070007",
+          "access": "read-write",
+          "register_schema": {
+            "name": "SPI_CFG1",
+            "offset_hex": "0x0008",
+            "size": 32,
+            "reset_value_hex": "0x00070007",
+            "access": "read-write",
+            "fields": [
+              {
+                "name": "DSIZE",
+                "lsb": 0,
+                "msb": 4,
+                "width": 5,
+                "mask_hex": "0x0000001F",
+                "access": "read-write",
+                "description": "number of bits in at single SPI data frame ..... Note: Maximum data size can be limited up to 16-bits at some instances. At instances with limited set of features, DSIZE2:0] bits are reserved and must be kept at reset st"
+              },
+              {
+                "name": "FTHLV",
+                "lsb": 5,
+                "msb": 8,
+                "width": 4,
+                "mask_hex": "0x000001E0",
+                "access": "read-write",
+                "description": "FIFO threshold level Defines number of data frames at single data packet. Size of the packet should not exceed 1/2 of FIFO space. SPI interface is more efficient if configured packet sizes are aligned with data register "
+              },
+              {
+                "name": "UDRCFG",
+                "lsb": 9,
+                "msb": 9,
+                "width": 1,
+                "mask_hex": "0x00000200",
+                "access": "read-write",
+                "description": "behavior of slave transmitter at underrun condition For more details see underrun condition."
+              },
+              {
+                "name": "RXDMAEN",
+                "lsb": 14,
+                "msb": 14,
+                "width": 1,
+                "mask_hex": "0x00004000",
+                "access": "read-write",
+                "description": "Rx DMA stream enable"
+              },
+              {
+                "name": "TXDMAEN",
+                "lsb": 15,
+                "msb": 15,
+                "width": 1,
+                "mask_hex": "0x00008000",
+                "access": "read-write",
+                "description": "Tx DMA stream enable"
+              },
+              {
+                "name": "CRCSIZE",
+                "lsb": 16,
+                "msb": 20,
+                "width": 5,
+                "mask_hex": "0x001F0000",
+                "access": "read-write",
+                "description": "length of CRC frame to be transacted and compared Most significant bits are taken into account from polynomial calculation when CRC result is transacted or compared. The length of the polynomial is not affected by this s"
+              },
+              {
+                "name": "CRCEN",
+                "lsb": 22,
+                "msb": 22,
+                "width": 1,
+                "mask_hex": "0x00400000",
+                "access": "read-write",
+                "description": "hardware CRC computation enable"
+              },
+              {
+                "name": "MBR",
+                "lsb": 28,
+                "msb": 30,
+                "width": 3,
+                "mask_hex": "0x70000000",
+                "access": "read-write",
+                "description": "master baud rate prescaler setting Note: MBR setting is considered at slave working at TI mode, too (see mode)."
+              },
+              {
+                "name": "BPASS",
+                "lsb": 31,
+                "msb": 31,
+                "width": 1,
+                "mask_hex": "0x80000000",
+                "access": "read-write",
+                "description": "bypass of the prescaler at master baud rate clock generator"
+              }
+            ]
+          },
+          "bitfield_found": true,
+          "bitfield": {
+            "name": "FTHLV",
+            "lsb": 5,
+            "msb": 8,
+            "width": 4,
+            "mask_hex": "0x000001E0",
+            "access": "read-write",
+            "description": "FIFO threshold level Defines number of data frames at single data packet. Size of the packet should not exceed 1/2 of FIFO space. SPI interface is more efficient if configured packet sizes are aligned with data register "
+          }
+        },
+        "snap_check": {
+          "noul": 0.9680874943733215,
+          "elapsed_s": 1.5
+        },
+        "fully_grounded": true,
+        "partially_grounded": true
+      },
+      "ground_truth": {
+        "mechanism_hit": false,
+        "grounded_hit": false,
+        "strict_hit": false,
+        "file_match": true,
+        "errata_section_hits": [],
+        "keyword_hits": [
+          "overrun",
+          "spi",
+          "rx"
+        ]
+      }
+    }
+  ]
+}

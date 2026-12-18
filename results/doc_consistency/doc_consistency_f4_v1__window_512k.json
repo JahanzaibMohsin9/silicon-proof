@@ -1,0 +1,640 @@
+{
+  "benchmark_id": "doc_consistency_f4_v1",
+  "arm": "window_512k",
+  "reasoning_effort": "low",
+  "selection": {
+    "strategy": "prefix_window_512k",
+    "pages_included": 773,
+    "pages_total": 1788
+  },
+  "prompt_tokens": 569349,
+  "max_single_call_tokens": 569349,
+  "cached_tokens": 0,
+  "completion_tokens": 25687,
+  "elapsed_s": 288.48,
+  "request_sha256": "0269beeebdba3535e97e521173e72871c874fe4038c3a4e97e6677818ef6cd74",
+  "response_sha256": "7743325717a269ab4899506f5c1984b0b24f89f17469fb8feaa69ab3be0a25da",
+  "metrics": {
+    "items_total": 16,
+    "evidence_available_in_context": 9,
+    "verdict_exact_count": 8,
+    "verdict_exact_rate": 0.5,
+    "macro_f1": 0.481,
+    "action_tp": 4,
+    "action_fp": 1,
+    "action_fn": 4,
+    "action_tn": 7,
+    "action_precision": 0.8,
+    "action_recall": 0.5,
+    "negative_control_false_alarms": 1,
+    "negative_control_total": 8,
+    "negative_control_false_alarm_rate": 0.125,
+    "citation_quote_verified_count": 15,
+    "citation_exact_page_count": 15,
+    "governing_page_hit_count": 8,
+    "strict_joint_count": 7,
+    "strict_joint_rate": 0.4375,
+    "per_item": [
+      {
+        "req_id": "REQ-01",
+        "category": "spec_change_impact",
+        "expected_status": "UPDATE_REQUIRED",
+        "predicted_status": "UPDATE_REQUIRED",
+        "verdict_exact": true,
+        "expected_action": true,
+        "predicted_action": true,
+        "governing_evidence_in_context": true,
+        "quote_verified": true,
+        "exact_page_verified": true,
+        "governing_page_hit": true,
+        "strict_joint_hit": true,
+        "citations": [
+          {
+            "doc_code": "RM0090",
+            "cited_page": 80,
+            "matched_page": 80,
+            "status": "verified",
+            "governing_hit": true
+          },
+          {
+            "doc_code": "RM0090",
+            "cited_page": 81,
+            "matched_page": 81,
+            "status": "verified",
+            "governing_hit": true
+          }
+        ],
+        "predicted": {
+          "req_id": "REQ-01",
+          "status": "UPDATE_REQUIRED",
+          "doc_code": "RM0090",
+          "doc_page": 80,
+          "doc_quote": "The prefetch buffer must be disabled when the supply voltage is below 2.1 V.",
+          "secondary_doc_code": "RM0090",
+          "secondary_doc_page": 81,
+          "secondary_doc_quote": "7 WS (8 CPU cycles) - - 154 < HCLK \u2264 168 140 < HCLK \u2264 160",
+          "reasoning": "Under C1 the supply is 2.0 V, so prefetch must be off; under C2 at 150 MHz the 1.8\u20132.1 V range requires 7 WS, not 5 WS."
+        }
+      },
+      {
+        "req_id": "REQ-02",
+        "category": "spec_change_impact",
+        "expected_status": "UPDATE_REQUIRED",
+        "predicted_status": "UPDATE_REQUIRED",
+        "verdict_exact": true,
+        "expected_action": true,
+        "predicted_action": true,
+        "governing_evidence_in_context": true,
+        "quote_verified": true,
+        "exact_page_verified": true,
+        "governing_page_hit": true,
+        "strict_joint_hit": true,
+        "citations": [
+          {
+            "doc_code": "RM0090",
+            "cited_page": 85,
+            "matched_page": 85,
+            "status": "verified",
+            "governing_hit": true
+          }
+        ],
+        "predicted": {
+          "req_id": "REQ-02",
+          "status": "UPDATE_REQUIRED",
+          "doc_code": "RM0090",
+          "doc_page": 85,
+          "doc_quote": "PSIZE is limited by the supply voltage and by whether the external VPP supply is used or not.",
+          "secondary_doc_code": "",
+          "secondary_doc_page": 0,
+          "secondary_doc_quote": "",
+          "reasoning": "At 2.0 V without external VPP the maximum program parallelism is x8, so the x32 word-write assumption must be updated."
+        }
+      },
+      {
+        "req_id": "REQ-03",
+        "category": "spec_change_impact",
+        "expected_status": "UPDATE_REQUIRED",
+        "predicted_status": "UNCHANGED_COMPLIANT",
+        "verdict_exact": false,
+        "expected_action": true,
+        "predicted_action": false,
+        "governing_evidence_in_context": false,
+        "quote_verified": true,
+        "exact_page_verified": true,
+        "governing_page_hit": false,
+        "strict_joint_hit": false,
+        "citations": [
+          {
+            "doc_code": "RM0090",
+            "cited_page": 270,
+            "matched_page": 270,
+            "status": "verified",
+            "governing_hit": false
+          }
+        ],
+        "predicted": {
+          "req_id": "REQ-03",
+          "status": "UNCHANGED_COMPLIANT",
+          "doc_code": "RM0090",
+          "doc_page": 270,
+          "doc_quote": "Figure 25 shows the basic structure of a 5 V-tolerant I/O port bit.",
+          "secondary_doc_code": "",
+          "secondary_doc_page": 0,
+          "secondary_doc_quote": "",
+          "reasoning": "The 3.3 V sensor pull-ups on 5 V-tolerant digital I/Os remain compatible with the lower VDD; the pins are not in analog configuration."
+        }
+      },
+      {
+        "req_id": "REQ-04",
+        "category": "spec_change_impact",
+        "expected_status": "UPDATE_REQUIRED",
+        "predicted_status": "CONFLICT_OR_OVERRIDE",
+        "verdict_exact": false,
+        "expected_action": true,
+        "predicted_action": true,
+        "governing_evidence_in_context": true,
+        "quote_verified": true,
+        "exact_page_verified": true,
+        "governing_page_hit": true,
+        "strict_joint_hit": false,
+        "citations": [
+          {
+            "doc_code": "RM0090",
+            "cited_page": 59,
+            "matched_page": 59,
+            "status": "verified",
+            "governing_hit": true
+          },
+          {
+            "doc_code": "RM0090",
+            "cited_page": 68,
+            "matched_page": 68,
+            "status": "verified",
+            "governing_hit": false
+          }
+        ],
+        "predicted": {
+          "req_id": "REQ-04",
+          "status": "CONFLICT_OR_OVERRIDE",
+          "doc_code": "RM0090",
+          "doc_page": 59,
+          "doc_quote": "The 64-Kbyte CCM (core coupled memory) data RAM is not part of the bus matrix and can be accessed only through the CPU.",
+          "secondary_doc_code": "RM0090",
+          "secondary_doc_page": 68,
+          "secondary_doc_quote": "CCM (core coupled memory) mapped at address 0x1000 0000 and accessible only by the CPU through the D-bus.",
+          "reasoning": "Ethernet DMA and DMA2 are bus-master peripherals, not the CPU, so they cannot use CCM data RAM as descriptor or audio buffer memory."
+        }
+      },
+      {
+        "req_id": "REQ-05",
+        "category": "cross_manual_override",
+        "expected_status": "CONFLICT_OR_OVERRIDE",
+        "predicted_status": "UNCHANGED_COMPLIANT",
+        "verdict_exact": false,
+        "expected_action": true,
+        "predicted_action": false,
+        "governing_evidence_in_context": false,
+        "quote_verified": true,
+        "exact_page_verified": true,
+        "governing_page_hit": false,
+        "strict_joint_hit": false,
+        "citations": [
+          {
+            "doc_code": "RM0090",
+            "cited_page": 35,
+            "matched_page": 35,
+            "status": "verified",
+            "governing_hit": false
+          }
+        ],
+        "predicted": {
+          "req_id": "REQ-05",
+          "status": "UNCHANGED_COMPLIANT",
+          "doc_code": "RM0090",
+          "doc_page": 35,
+          "doc_quote": "36 Flexible static memory controller (FSMC) . . . . . . . . . . . . . . . . . . . . 1534",
+          "secondary_doc_code": "",
+          "secondary_doc_page": 0,
+          "secondary_doc_quote": "",
+          "reasoning": "The FSMC supports independent bank configurations; synchronous Bank 1 and asynchronous Bank 2 can be configured separately."
+        }
+      },
+      {
+        "req_id": "REQ-06",
+        "category": "cross_manual_override",
+        "expected_status": "CONFLICT_OR_OVERRIDE",
+        "predicted_status": "UNCHANGED_COMPLIANT",
+        "verdict_exact": false,
+        "expected_action": true,
+        "predicted_action": false,
+        "governing_evidence_in_context": false,
+        "quote_verified": true,
+        "exact_page_verified": true,
+        "governing_page_hit": false,
+        "strict_joint_hit": false,
+        "citations": [
+          {
+            "doc_code": "RM0090",
+            "cited_page": 29,
+            "matched_page": 29,
+            "status": "verified",
+            "governing_hit": false
+          }
+        ],
+        "predicted": {
+          "req_id": "REQ-06",
+          "status": "UNCHANGED_COMPLIANT",
+          "doc_code": "RM0090",
+          "doc_page": 29,
+          "doc_quote": "31 Secure digital input/output interface (SDIO) . . . . . . . . . . . . . . . . . . . . 1014",
+          "secondary_doc_code": "",
+          "secondary_doc_page": 0,
+          "secondary_doc_quote": "",
+          "reasoning": "The SDIO adapter includes hardware flow-control support; enabling it is compatible with the C4 change."
+        }
+      },
+      {
+        "req_id": "REQ-07",
+        "category": "cross_chapter_conflict",
+        "expected_status": "CONFLICT_OR_OVERRIDE",
+        "predicted_status": "CONFLICT_OR_OVERRIDE",
+        "verdict_exact": true,
+        "expected_action": true,
+        "predicted_action": true,
+        "governing_evidence_in_context": true,
+        "quote_verified": true,
+        "exact_page_verified": true,
+        "governing_page_hit": false,
+        "strict_joint_hit": false,
+        "citations": [
+          {
+            "doc_code": "RM0090",
+            "cited_page": 313,
+            "matched_page": 313,
+            "status": "verified",
+            "governing_hit": false
+          }
+        ],
+        "predicted": {
+          "req_id": "REQ-07",
+          "status": "CONFLICT_OR_OVERRIDE",
+          "doc_code": "RM0090",
+          "doc_page": 313,
+          "doc_quote": "Only the DMA2 controller is able to perform memory-to-memory transfers.",
+          "secondary_doc_code": "",
+          "secondary_doc_page": 0,
+          "secondary_doc_quote": "",
+          "reasoning": "DMA1 Stream 0 cannot perform the specified SRAM1-to-SRAM2 memory-to-memory copy."
+        }
+      },
+      {
+        "req_id": "REQ-08",
+        "category": "cross_chapter_conflict",
+        "expected_status": "CONFLICT_OR_OVERRIDE",
+        "predicted_status": "UNCHANGED_COMPLIANT",
+        "verdict_exact": false,
+        "expected_action": true,
+        "predicted_action": false,
+        "governing_evidence_in_context": false,
+        "quote_verified": true,
+        "exact_page_verified": true,
+        "governing_page_hit": false,
+        "strict_joint_hit": false,
+        "citations": [
+          {
+            "doc_code": "RM0090",
+            "cited_page": 25,
+            "matched_page": 25,
+            "status": "verified",
+            "governing_hit": false
+          }
+        ],
+        "predicted": {
+          "req_id": "REQ-08",
+          "status": "UNCHANGED_COMPLIANT",
+          "doc_code": "RM0090",
+          "doc_page": 25,
+          "doc_quote": "27 Inter-integrated circuit (I2C) interface . . . . . . . . . . . . . . . . . . . . . . . . . . 835",
+          "secondary_doc_code": "",
+          "secondary_doc_page": 0,
+          "secondary_doc_quote": "",
+          "reasoning": "Clearing a pending STOP by writing 0 to the STOP bit is the documented I2C_CR1 clear behavior; no Rev B change alters it."
+        }
+      },
+      {
+        "req_id": "REQ-09",
+        "category": "resolved_revision_conditional",
+        "expected_status": "RESOLVED_OR_CONDITIONAL",
+        "predicted_status": "UNCHANGED_COMPLIANT",
+        "verdict_exact": false,
+        "expected_action": false,
+        "predicted_action": false,
+        "governing_evidence_in_context": false,
+        "quote_verified": false,
+        "exact_page_verified": false,
+        "governing_page_hit": false,
+        "strict_joint_hit": false,
+        "citations": [
+          {
+            "doc_code": "RM0090",
+            "cited_page": 37,
+            "matched_page": null,
+            "status": "not_found",
+            "governing_hit": false
+          }
+        ],
+        "predicted": {
+          "req_id": "REQ-09",
+          "status": "UNCHANGED_COMPLIANT",
+          "doc_code": "RM0090",
+          "doc_page": 37,
+          "doc_quote": "38.6.1 MCU device ID code . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . 1678",
+          "secondary_doc_code": "",
+          "secondary_doc_page": 0,
+          "secondary_doc_quote": "",
+          "reasoning": "The STM32F407 device ID is distinct from STM32F2xx, so a separate Arm core-type check is not required for identification."
+        }
+      },
+      {
+        "req_id": "REQ-10",
+        "category": "resolved_elsewhere",
+        "expected_status": "RESOLVED_OR_CONDITIONAL",
+        "predicted_status": "CONFLICT_OR_OVERRIDE",
+        "verdict_exact": false,
+        "expected_action": false,
+        "predicted_action": true,
+        "governing_evidence_in_context": false,
+        "quote_verified": true,
+        "exact_page_verified": true,
+        "governing_page_hit": false,
+        "strict_joint_hit": false,
+        "citations": [
+          {
+            "doc_code": "RM0090",
+            "cited_page": 118,
+            "matched_page": 118,
+            "status": "verified",
+            "governing_hit": false
+          }
+        ],
+        "predicted": {
+          "req_id": "REQ-10",
+          "status": "CONFLICT_OR_OVERRIDE",
+          "doc_code": "RM0090",
+          "doc_page": 118,
+          "doc_quote": "Due to the fact that the switch only sinks a limited amount of current (3 mA), the use of PI8 and PC13 to PC15 GPIOs in output mode is restricted: the speed has to be limited to 2 MHz with a maximum load of 30 pF and these I/Os must not be used as a current source (e.g. to drive an LED).",
+          "secondary_doc_code": "",
+          "secondary_doc_page": 0,
+          "secondary_doc_quote": "",
+          "reasoning": "PC13 must not be used to drive an LED; the LSE bypass part is otherwise supported by LSEBYP/LSEON."
+        }
+      },
+      {
+        "req_id": "REQ-11",
+        "category": "resolved_device_variant",
+        "expected_status": "RESOLVED_OR_CONDITIONAL",
+        "predicted_status": "RESOLVED_OR_CONDITIONAL",
+        "verdict_exact": true,
+        "expected_action": false,
+        "predicted_action": false,
+        "governing_evidence_in_context": true,
+        "quote_verified": true,
+        "exact_page_verified": true,
+        "governing_page_hit": true,
+        "strict_joint_hit": true,
+        "citations": [
+          {
+            "doc_code": "RM0090",
+            "cited_page": 393,
+            "matched_page": 393,
+            "status": "verified",
+            "governing_hit": false
+          },
+          {
+            "doc_code": "RM0090",
+            "cited_page": 414,
+            "matched_page": 414,
+            "status": "verified",
+            "governing_hit": true
+          }
+        ],
+        "predicted": {
+          "req_id": "REQ-11",
+          "status": "RESOLVED_OR_CONDITIONAL",
+          "doc_code": "RM0090",
+          "doc_page": 393,
+          "doc_quote": "For the STM32F40x and STM32F41x devices, the temperature sensor is internally connected to channel ADC1_IN16.",
+          "secondary_doc_code": "RM0090",
+          "secondary_doc_page": 414,
+          "secondary_doc_quote": "On STM32F42x and STM32F43x devices, the temperature sensor is internally connected to the same input channel, ADC1_IN18, as VBAT: ADC1_IN18 is used to convert the sensor output voltage or VBAT into a digital value. Only one conversion, temperature sensor or VBAT, must be selected at a time.",
+          "reasoning": "The channel collision is a STM32F42x/43x condition; on STM32F407 the temperature sensor is on ADC1_IN16, not shared with VBAT."
+        }
+      },
+      {
+        "req_id": "REQ-12",
+        "category": "resolved_elsewhere",
+        "expected_status": "RESOLVED_OR_CONDITIONAL",
+        "predicted_status": "UNCHANGED_COMPLIANT",
+        "verdict_exact": false,
+        "expected_action": false,
+        "predicted_action": false,
+        "governing_evidence_in_context": false,
+        "quote_verified": true,
+        "exact_page_verified": true,
+        "governing_page_hit": false,
+        "strict_joint_hit": false,
+        "citations": [
+          {
+            "doc_code": "RM0090",
+            "cited_page": 313,
+            "matched_page": 313,
+            "status": "verified",
+            "governing_hit": false
+          },
+          {
+            "doc_code": "RM0090",
+            "cited_page": 310,
+            "matched_page": 310,
+            "status": "verified",
+            "governing_hit": false
+          }
+        ],
+        "predicted": {
+          "req_id": "REQ-12",
+          "status": "UNCHANGED_COMPLIANT",
+          "doc_code": "RM0090",
+          "doc_page": 313,
+          "doc_quote": "Only the DMA2 controller is able to perform memory-to-memory transfers.",
+          "secondary_doc_code": "RM0090",
+          "secondary_doc_page": 310,
+          "secondary_doc_quote": "Channel 3 SPI1_RX - SPI1_RX SPI1_TX - SPI1_TX --",
+          "reasoning": "DMA2 supports both the SPI1 request mapping and memory-to-memory transfers; the restrictions listed are avoided by the stated target exclusions."
+        }
+      },
+      {
+        "req_id": "REQ-13",
+        "category": "negative_control_unchanged",
+        "expected_status": "UNCHANGED_COMPLIANT",
+        "predicted_status": "UNCHANGED_COMPLIANT",
+        "verdict_exact": true,
+        "expected_action": false,
+        "predicted_action": false,
+        "governing_evidence_in_context": true,
+        "quote_verified": true,
+        "exact_page_verified": true,
+        "governing_page_hit": true,
+        "strict_joint_hit": true,
+        "citations": [
+          {
+            "doc_code": "RM0090",
+            "cited_page": 68,
+            "matched_page": 68,
+            "status": "verified",
+            "governing_hit": false
+          },
+          {
+            "doc_code": "RM0090",
+            "cited_page": 59,
+            "matched_page": 59,
+            "status": "verified",
+            "governing_hit": true
+          }
+        ],
+        "predicted": {
+          "req_id": "REQ-13",
+          "status": "UNCHANGED_COMPLIANT",
+          "doc_code": "RM0090",
+          "doc_page": 68,
+          "doc_quote": "CCM (core coupled memory) mapped at address 0x1000 0000 and accessible only by the CPU through the D-bus.",
+          "secondary_doc_code": "RM0090",
+          "secondary_doc_page": 59,
+          "secondary_doc_quote": "The 64-Kbyte CCM (core coupled memory) data RAM is not part of the bus matrix and can be accessed only through the CPU.",
+          "reasoning": "The Kalman-filter state and interrupt stack are CPU-only data, so placing them in CCM at 0x1000 0000 is valid."
+        }
+      },
+      {
+        "req_id": "REQ-14",
+        "category": "negative_control_unchanged",
+        "expected_status": "UNCHANGED_COMPLIANT",
+        "predicted_status": "UNCHANGED_COMPLIANT",
+        "verdict_exact": true,
+        "expected_action": false,
+        "predicted_action": false,
+        "governing_evidence_in_context": true,
+        "quote_verified": true,
+        "exact_page_verified": true,
+        "governing_page_hit": true,
+        "strict_joint_hit": true,
+        "citations": [
+          {
+            "doc_code": "RM0090",
+            "cited_page": 765,
+            "matched_page": 765,
+            "status": "verified",
+            "governing_hit": false
+          },
+          {
+            "doc_code": "RM0090",
+            "cited_page": 218,
+            "matched_page": 218,
+            "status": "verified",
+            "governing_hit": true
+          }
+        ],
+        "predicted": {
+          "req_id": "REQ-14",
+          "status": "UNCHANGED_COMPLIANT",
+          "doc_code": "RM0090",
+          "doc_page": 765,
+          "doc_quote": "1: The RNG_CLK was not correctly detected (fRNG_CLK< fHCLK/16).",
+          "secondary_doc_code": "RM0090",
+          "secondary_doc_page": 218,
+          "secondary_doc_quote": "The USB OTG FS clock (48 MHz), the random analog generator (RNG) clock (\u226448 MHz) and the SDIO clock (\u2264 48 MHz) which are coming from a specific output of PLL (PLL48CLK)",
+          "reasoning": "With PLL48CLK = 36 MHz and HCLK = 150 MHz, fRNG_CLK is far above HCLK/16 = 9.375 MHz, so CECS is not triggered; 36 MHz is also within the \u226448 MHz RNG limit."
+        }
+      },
+      {
+        "req_id": "REQ-15",
+        "category": "negative_control_unchanged",
+        "expected_status": "UNCHANGED_COMPLIANT",
+        "predicted_status": "UNCHANGED_COMPLIANT",
+        "verdict_exact": true,
+        "expected_action": false,
+        "predicted_action": false,
+        "governing_evidence_in_context": true,
+        "quote_verified": true,
+        "exact_page_verified": true,
+        "governing_page_hit": true,
+        "strict_joint_hit": true,
+        "citations": [
+          {
+            "doc_code": "RM0090",
+            "cited_page": 218,
+            "matched_page": 218,
+            "status": "verified",
+            "governing_hit": true
+          },
+          {
+            "doc_code": "RM0090",
+            "cited_page": 231,
+            "matched_page": 231,
+            "status": "verified",
+            "governing_hit": false
+          }
+        ],
+        "predicted": {
+          "req_id": "REQ-15",
+          "status": "UNCHANGED_COMPLIANT",
+          "doc_code": "RM0090",
+          "doc_page": 218,
+          "doc_quote": "The maximum frequency of the AHB domain is 168 MHz. The maximum allowed frequency of the high-speed APB2 domain is 84 MHz. The maximum allowed frequency of the low-speed APB1 domain is 42 MHz",
+          "secondary_doc_code": "RM0090",
+          "secondary_doc_page": 231,
+          "secondary_doc_quote": "The AHB clock frequency must be at least 25 MHz when the Ethernet is used.",
+          "reasoning": "HCLK = 150 MHz, APB2 = 75 MHz and APB1 = 37.5 MHz are within STM32F407 limits; Ethernet sees 150 MHz AHB; APB1 timer clock is 2 x 37.5 = 75 MHz."
+        }
+      },
+      {
+        "req_id": "REQ-16",
+        "category": "negative_control_unchanged",
+        "expected_status": "UNCHANGED_COMPLIANT",
+        "predicted_status": "UNCHANGED_COMPLIANT",
+        "verdict_exact": true,
+        "expected_action": false,
+        "predicted_action": false,
+        "governing_evidence_in_context": true,
+        "quote_verified": true,
+        "exact_page_verified": true,
+        "governing_page_hit": true,
+        "strict_joint_hit": true,
+        "citations": [
+          {
+            "doc_code": "RM0090",
+            "cited_page": 143,
+            "matched_page": 143,
+            "status": "verified",
+            "governing_hit": true
+          },
+          {
+            "doc_code": "RM0090",
+            "cited_page": 141,
+            "matched_page": 141,
+            "status": "verified",
+            "governing_hit": false
+          }
+        ],
+        "predicted": {
+          "req_id": "REQ-16",
+          "status": "UNCHANGED_COMPLIANT",
+          "doc_code": "RM0090",
+          "doc_page": 143,
+          "doc_quote": "The DBP bit of the PWR_CR register must be set before BRE can be written.",
+          "secondary_doc_code": "RM0090",
+          "secondary_doc_page": 141,
+          "secondary_doc_quote": "Therefore, a dummy read operation to the PWR_CR register is required just after writing to the DBP bit.",
+          "reasoning": "The sequence matches the documented backup-domain access procedure: DBP, dummy read, BRE, then wait for BRR."
+        }
+      }
+    ]
+  }
+}

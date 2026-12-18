@@ -1,0 +1,620 @@
+{
+  "benchmark_id": "doc_consistency_f4_v1",
+  "arm": "hybrid_128k",
+  "reasoning_effort": "low",
+  "selection": {
+    "strategy": "multi_query_hybrid_128k",
+    "budget_tokens": 128000,
+    "pages_included": 214,
+    "pages_total": 1788
+  },
+  "prompt_tokens": 149404,
+  "max_single_call_tokens": 149404,
+  "cached_tokens": 0,
+  "completion_tokens": 15361,
+  "elapsed_s": 257.0,
+  "request_sha256": "d36c22bc7a1f7b74f7303781f3fc280ad79ba0f0b15523fdb868c417e71815d1",
+  "response_sha256": "ebad4362da330eee5b90284b12a06cd6e745a2fb326c996ea4b75205e867b564",
+  "metrics": {
+    "items_total": 16,
+    "evidence_available_in_context": 16,
+    "verdict_exact_count": 14,
+    "verdict_exact_rate": 0.875,
+    "macro_f1": 0.8667,
+    "action_tp": 8,
+    "action_fp": 0,
+    "action_fn": 0,
+    "action_tn": 8,
+    "action_precision": 1.0,
+    "action_recall": 1.0,
+    "negative_control_false_alarms": 0,
+    "negative_control_total": 8,
+    "negative_control_false_alarm_rate": 0.0,
+    "citation_quote_verified_count": 15,
+    "citation_exact_page_count": 15,
+    "governing_page_hit_count": 12,
+    "strict_joint_count": 10,
+    "strict_joint_rate": 0.625,
+    "per_item": [
+      {
+        "req_id": "REQ-01",
+        "category": "spec_change_impact",
+        "expected_status": "UPDATE_REQUIRED",
+        "predicted_status": "UPDATE_REQUIRED",
+        "verdict_exact": true,
+        "expected_action": true,
+        "predicted_action": true,
+        "governing_evidence_in_context": true,
+        "quote_verified": true,
+        "exact_page_verified": true,
+        "governing_page_hit": true,
+        "strict_joint_hit": true,
+        "citations": [
+          {
+            "doc_code": "RM0090",
+            "cited_page": 80,
+            "matched_page": 80,
+            "status": "verified",
+            "governing_hit": true
+          },
+          {
+            "doc_code": "RM0090",
+            "cited_page": 81,
+            "matched_page": 81,
+            "status": "verified",
+            "governing_hit": true
+          }
+        ],
+        "predicted": {
+          "doc_code": "RM0090",
+          "doc_page": 80,
+          "doc_quote": "To correctly read data from flash memory, the number of wait states (LATENCY) must be correctly programmed in the Flash access control register (FLASH_ACR) according to the frequency of the CPU clock (HCLK) and the supply voltage of the device. The prefetch buffer must be disabled when the supply voltage is below 2.1 V.",
+          "reasoning": "",
+          "req_id": "REQ-01",
+          "secondary_doc_code": "RM0090",
+          "secondary_doc_page": 81,
+          "secondary_doc_quote": "7 WS (8 CPU cycles) - - 154 < HCLK \u2264 168 140 < HCLK \u2264 160",
+          "status": "UPDATE_REQUIRED"
+        }
+      },
+      {
+        "req_id": "REQ-02",
+        "category": "spec_change_impact",
+        "expected_status": "UPDATE_REQUIRED",
+        "predicted_status": "UPDATE_REQUIRED",
+        "verdict_exact": true,
+        "expected_action": true,
+        "predicted_action": true,
+        "governing_evidence_in_context": true,
+        "quote_verified": true,
+        "exact_page_verified": true,
+        "governing_page_hit": true,
+        "strict_joint_hit": true,
+        "citations": [
+          {
+            "doc_code": "RM0090",
+            "cited_page": 85,
+            "matched_page": 85,
+            "status": "verified",
+            "governing_hit": true
+          }
+        ],
+        "predicted": {
+          "doc_code": "RM0090",
+          "doc_page": 85,
+          "doc_quote": "PSIZE is limited by the supply voltage and by whether the external VPP supply is used or not.",
+          "reasoning": "",
+          "req_id": "REQ-02",
+          "secondary_doc_code": "",
+          "secondary_doc_page": 0,
+          "secondary_doc_quote": "",
+          "status": "UPDATE_REQUIRED"
+        }
+      },
+      {
+        "req_id": "REQ-03",
+        "category": "spec_change_impact",
+        "expected_status": "UPDATE_REQUIRED",
+        "predicted_status": "CONFLICT_OR_OVERRIDE",
+        "verdict_exact": false,
+        "expected_action": true,
+        "predicted_action": true,
+        "governing_evidence_in_context": true,
+        "quote_verified": true,
+        "exact_page_verified": true,
+        "governing_page_hit": true,
+        "strict_joint_hit": false,
+        "citations": [
+          {
+            "doc_code": "ES0182",
+            "cited_page": 24,
+            "matched_page": 24,
+            "status": "verified",
+            "governing_hit": true
+          }
+        ],
+        "predicted": {
+          "doc_code": "ES0182",
+          "doc_page": 24,
+          "doc_quote": "The external VDD_I2C bus voltage must be limited to a maximum value of ((VDD + 0.3) / 0.7) V.",
+          "reasoning": "",
+          "req_id": "REQ-03",
+          "secondary_doc_code": "",
+          "secondary_doc_page": 0,
+          "secondary_doc_quote": "",
+          "status": "CONFLICT_OR_OVERRIDE"
+        }
+      },
+      {
+        "req_id": "REQ-04",
+        "category": "spec_change_impact",
+        "expected_status": "UPDATE_REQUIRED",
+        "predicted_status": "CONFLICT_OR_OVERRIDE",
+        "verdict_exact": false,
+        "expected_action": true,
+        "predicted_action": true,
+        "governing_evidence_in_context": true,
+        "quote_verified": true,
+        "exact_page_verified": true,
+        "governing_page_hit": true,
+        "strict_joint_hit": false,
+        "citations": [
+          {
+            "doc_code": "RM0090",
+            "cited_page": 59,
+            "matched_page": 59,
+            "status": "verified",
+            "governing_hit": true
+          }
+        ],
+        "predicted": {
+          "doc_code": "RM0090",
+          "doc_page": 59,
+          "doc_quote": "The 64-Kbyte CCM (core coupled memory) data RAM is not part of the bus matrix and can be accessed only through the CPU.",
+          "reasoning": "",
+          "req_id": "REQ-04",
+          "secondary_doc_code": "",
+          "secondary_doc_page": 0,
+          "secondary_doc_quote": "",
+          "status": "CONFLICT_OR_OVERRIDE"
+        }
+      },
+      {
+        "req_id": "REQ-05",
+        "category": "cross_manual_override",
+        "expected_status": "CONFLICT_OR_OVERRIDE",
+        "predicted_status": "CONFLICT_OR_OVERRIDE",
+        "verdict_exact": true,
+        "expected_action": true,
+        "predicted_action": true,
+        "governing_evidence_in_context": true,
+        "quote_verified": true,
+        "exact_page_verified": true,
+        "governing_page_hit": true,
+        "strict_joint_hit": true,
+        "citations": [
+          {
+            "doc_code": "ES0182",
+            "cited_page": 14,
+            "matched_page": 14,
+            "status": "verified",
+            "governing_hit": true
+          },
+          {
+            "doc_code": "ES0182",
+            "cited_page": 15,
+            "matched_page": 15,
+            "status": "verified",
+            "governing_hit": true
+          }
+        ],
+        "predicted": {
+          "doc_code": "ES0182",
+          "doc_page": 14,
+          "doc_quote": "If an interrupt occurs during a CPU AHB read access to one NOR/PSRAM bank (bank 2 to 4) which is enabled in asynchronous mode, while bank 1 of the NOR/PSRAM controller is configured in synchronous read mode (BURSTEN bit set), then the FSMC NOR/PSRAM controller returns wrong data.",
+          "reasoning": "",
+          "req_id": "REQ-05",
+          "secondary_doc_code": "ES0182",
+          "secondary_doc_page": 15,
+          "secondary_doc_quote": "If multiple banks are enabled in mixed asynchronous and synchronous modes, use any NOR/PSRAM bank for synchronous read accesses, except for bank 1.",
+          "status": "CONFLICT_OR_OVERRIDE"
+        }
+      },
+      {
+        "req_id": "REQ-06",
+        "category": "cross_manual_override",
+        "expected_status": "CONFLICT_OR_OVERRIDE",
+        "predicted_status": "CONFLICT_OR_OVERRIDE",
+        "verdict_exact": true,
+        "expected_action": true,
+        "predicted_action": true,
+        "governing_evidence_in_context": true,
+        "quote_verified": true,
+        "exact_page_verified": true,
+        "governing_page_hit": true,
+        "strict_joint_hit": true,
+        "citations": [
+          {
+            "doc_code": "ES0182",
+            "cited_page": 15,
+            "matched_page": 15,
+            "status": "verified",
+            "governing_hit": true
+          }
+        ],
+        "predicted": {
+          "doc_code": "ES0182",
+          "doc_page": 15,
+          "doc_quote": "Do not use the hardware flow control. Overrun errors (Rx mode) and FIFO underrun (Tx mode) must be managed by the application software.",
+          "reasoning": "",
+          "req_id": "REQ-06",
+          "secondary_doc_code": "",
+          "secondary_doc_page": 0,
+          "secondary_doc_quote": "",
+          "status": "CONFLICT_OR_OVERRIDE"
+        }
+      },
+      {
+        "req_id": "REQ-07",
+        "category": "cross_chapter_conflict",
+        "expected_status": "CONFLICT_OR_OVERRIDE",
+        "predicted_status": "CONFLICT_OR_OVERRIDE",
+        "verdict_exact": true,
+        "expected_action": true,
+        "predicted_action": true,
+        "governing_evidence_in_context": true,
+        "quote_verified": true,
+        "exact_page_verified": true,
+        "governing_page_hit": false,
+        "strict_joint_hit": false,
+        "citations": [
+          {
+            "doc_code": "RM0090",
+            "cited_page": 313,
+            "matched_page": 313,
+            "status": "verified",
+            "governing_hit": false
+          }
+        ],
+        "predicted": {
+          "doc_code": "RM0090",
+          "doc_page": 313,
+          "doc_quote": "Only the DMA2 controller is able to perform memory-to-memory transfers.",
+          "reasoning": "",
+          "req_id": "REQ-07",
+          "secondary_doc_code": "",
+          "secondary_doc_page": 0,
+          "secondary_doc_quote": "",
+          "status": "CONFLICT_OR_OVERRIDE"
+        }
+      },
+      {
+        "req_id": "REQ-08",
+        "category": "cross_chapter_conflict",
+        "expected_status": "CONFLICT_OR_OVERRIDE",
+        "predicted_status": "CONFLICT_OR_OVERRIDE",
+        "verdict_exact": true,
+        "expected_action": true,
+        "predicted_action": true,
+        "governing_evidence_in_context": true,
+        "quote_verified": true,
+        "exact_page_verified": true,
+        "governing_page_hit": true,
+        "strict_joint_hit": true,
+        "citations": [
+          {
+            "doc_code": "RM0090",
+            "cited_page": 857,
+            "matched_page": 857,
+            "status": "verified",
+            "governing_hit": true
+          }
+        ],
+        "predicted": {
+          "doc_code": "RM0090",
+          "doc_page": 857,
+          "doc_quote": "When the STOP, START or PEC bit is set, the software must not perform any write access to I2C_CR1 before this bit is cleared by hardware. Otherwise there is a risk of setting a second STOP, START or PEC request.",
+          "reasoning": "",
+          "req_id": "REQ-08",
+          "secondary_doc_code": "",
+          "secondary_doc_page": 0,
+          "secondary_doc_quote": "",
+          "status": "CONFLICT_OR_OVERRIDE"
+        }
+      },
+      {
+        "req_id": "REQ-09",
+        "category": "resolved_revision_conditional",
+        "expected_status": "RESOLVED_OR_CONDITIONAL",
+        "predicted_status": "RESOLVED_OR_CONDITIONAL",
+        "verdict_exact": true,
+        "expected_action": false,
+        "predicted_action": false,
+        "governing_evidence_in_context": true,
+        "quote_verified": false,
+        "exact_page_verified": false,
+        "governing_page_hit": false,
+        "strict_joint_hit": false,
+        "citations": [
+          {
+            "doc_code": "ES0182",
+            "cited_page": 9,
+            "matched_page": null,
+            "status": "too_short",
+            "governing_hit": false
+          }
+        ],
+        "predicted": {
+          "doc_code": "ES0182",
+          "doc_page": 9,
+          "doc_quote": "Other revisions: fixed.",
+          "reasoning": "",
+          "req_id": "REQ-09",
+          "secondary_doc_code": "",
+          "secondary_doc_page": 0,
+          "secondary_doc_quote": "",
+          "status": "RESOLVED_OR_CONDITIONAL"
+        }
+      },
+      {
+        "req_id": "REQ-10",
+        "category": "resolved_elsewhere",
+        "expected_status": "RESOLVED_OR_CONDITIONAL",
+        "predicted_status": "RESOLVED_OR_CONDITIONAL",
+        "verdict_exact": true,
+        "expected_action": false,
+        "predicted_action": false,
+        "governing_evidence_in_context": true,
+        "quote_verified": true,
+        "exact_page_verified": true,
+        "governing_page_hit": true,
+        "strict_joint_hit": true,
+        "citations": [
+          {
+            "doc_code": "ES0182",
+            "cited_page": 13,
+            "matched_page": 13,
+            "status": "verified",
+            "governing_hit": true
+          }
+        ],
+        "predicted": {
+          "doc_code": "ES0182",
+          "doc_page": 13,
+          "doc_quote": "The external clock input (LSE bypass) is not impacted by this limitation.",
+          "reasoning": "",
+          "req_id": "REQ-10",
+          "secondary_doc_code": "",
+          "secondary_doc_page": 0,
+          "secondary_doc_quote": "",
+          "status": "RESOLVED_OR_CONDITIONAL"
+        }
+      },
+      {
+        "req_id": "REQ-11",
+        "category": "resolved_device_variant",
+        "expected_status": "RESOLVED_OR_CONDITIONAL",
+        "predicted_status": "RESOLVED_OR_CONDITIONAL",
+        "verdict_exact": true,
+        "expected_action": false,
+        "predicted_action": false,
+        "governing_evidence_in_context": true,
+        "quote_verified": true,
+        "exact_page_verified": true,
+        "governing_page_hit": true,
+        "strict_joint_hit": true,
+        "citations": [
+          {
+            "doc_code": "RM0090",
+            "cited_page": 393,
+            "matched_page": 393,
+            "status": "verified",
+            "governing_hit": false
+          },
+          {
+            "doc_code": "RM0090",
+            "cited_page": 416,
+            "matched_page": 416,
+            "status": "verified",
+            "governing_hit": true
+          }
+        ],
+        "predicted": {
+          "doc_code": "RM0090",
+          "doc_page": 393,
+          "doc_quote": "For the STM32F40x and STM32F41x devices, the temperature sensor is internally connected to channel ADC1_IN16.",
+          "reasoning": "",
+          "req_id": "REQ-11",
+          "secondary_doc_code": "RM0090",
+          "secondary_doc_page": 416,
+          "secondary_doc_quote": "VBAT/2 to the ADC1_IN18 input channel, on STM32F40xx and STM32F41xx devices",
+          "status": "RESOLVED_OR_CONDITIONAL"
+        }
+      },
+      {
+        "req_id": "REQ-12",
+        "category": "resolved_elsewhere",
+        "expected_status": "RESOLVED_OR_CONDITIONAL",
+        "predicted_status": "RESOLVED_OR_CONDITIONAL",
+        "verdict_exact": true,
+        "expected_action": false,
+        "predicted_action": false,
+        "governing_evidence_in_context": true,
+        "quote_verified": true,
+        "exact_page_verified": true,
+        "governing_page_hit": true,
+        "strict_joint_hit": true,
+        "citations": [
+          {
+            "doc_code": "ES0182",
+            "cited_page": 13,
+            "matched_page": 13,
+            "status": "verified",
+            "governing_hit": true
+          }
+        ],
+        "predicted": {
+          "doc_code": "ES0182",
+          "doc_page": 13,
+          "doc_quote": "For transfer to the internal SRAM through the DMA2 AHB peripheral port, the accesses can be performed several times but without data corruptions in cases of concurrent requests.",
+          "reasoning": "",
+          "req_id": "REQ-12",
+          "secondary_doc_code": "",
+          "secondary_doc_page": 0,
+          "secondary_doc_quote": "",
+          "status": "RESOLVED_OR_CONDITIONAL"
+        }
+      },
+      {
+        "req_id": "REQ-13",
+        "category": "negative_control_unchanged",
+        "expected_status": "UNCHANGED_COMPLIANT",
+        "predicted_status": "UNCHANGED_COMPLIANT",
+        "verdict_exact": true,
+        "expected_action": false,
+        "predicted_action": false,
+        "governing_evidence_in_context": true,
+        "quote_verified": true,
+        "exact_page_verified": true,
+        "governing_page_hit": false,
+        "strict_joint_hit": false,
+        "citations": [
+          {
+            "doc_code": "RM0090",
+            "cited_page": 68,
+            "matched_page": 68,
+            "status": "verified",
+            "governing_hit": false
+          }
+        ],
+        "predicted": {
+          "doc_code": "RM0090",
+          "doc_page": 68,
+          "doc_quote": "CCM (core coupled memory) mapped at address 0x1000 0000 and accessible only by the CPU through the D-bus.",
+          "reasoning": "",
+          "req_id": "REQ-13",
+          "secondary_doc_code": "",
+          "secondary_doc_page": 0,
+          "secondary_doc_quote": "",
+          "status": "UNCHANGED_COMPLIANT"
+        }
+      },
+      {
+        "req_id": "REQ-14",
+        "category": "negative_control_unchanged",
+        "expected_status": "UNCHANGED_COMPLIANT",
+        "predicted_status": "UNCHANGED_COMPLIANT",
+        "verdict_exact": true,
+        "expected_action": false,
+        "predicted_action": false,
+        "governing_evidence_in_context": true,
+        "quote_verified": true,
+        "exact_page_verified": true,
+        "governing_page_hit": false,
+        "strict_joint_hit": false,
+        "citations": [
+          {
+            "doc_code": "RM0090",
+            "cited_page": 765,
+            "matched_page": 765,
+            "status": "verified",
+            "governing_hit": false
+          }
+        ],
+        "predicted": {
+          "doc_code": "RM0090",
+          "doc_page": 765,
+          "doc_quote": "1: The RNG_CLK was not correctly detected (fRNG_CLK< fHCLK/16)",
+          "reasoning": "",
+          "req_id": "REQ-14",
+          "secondary_doc_code": "",
+          "secondary_doc_page": 0,
+          "secondary_doc_quote": "",
+          "status": "UNCHANGED_COMPLIANT"
+        }
+      },
+      {
+        "req_id": "REQ-15",
+        "category": "negative_control_unchanged",
+        "expected_status": "UNCHANGED_COMPLIANT",
+        "predicted_status": "UNCHANGED_COMPLIANT",
+        "verdict_exact": true,
+        "expected_action": false,
+        "predicted_action": false,
+        "governing_evidence_in_context": true,
+        "quote_verified": true,
+        "exact_page_verified": true,
+        "governing_page_hit": true,
+        "strict_joint_hit": true,
+        "citations": [
+          {
+            "doc_code": "RM0090",
+            "cited_page": 218,
+            "matched_page": 218,
+            "status": "verified",
+            "governing_hit": true
+          },
+          {
+            "doc_code": "RM0090",
+            "cited_page": 218,
+            "matched_page": 218,
+            "status": "verified",
+            "governing_hit": true
+          }
+        ],
+        "predicted": {
+          "doc_code": "RM0090",
+          "doc_page": 218,
+          "doc_quote": "The maximum frequency of the AHB domain is 168 MHz. The maximum allowed frequency of the high-speed APB2 domain is 84 MHz. The maximum allowed frequency of the low-speed APB1 domain is 42 MHz",
+          "reasoning": "",
+          "req_id": "REQ-15",
+          "secondary_doc_code": "RM0090",
+          "secondary_doc_page": 218,
+          "secondary_doc_quote": "Otherwise, they are set to twice (\u00d72) the frequency of the APB domain to which the timers are connected.",
+          "status": "UNCHANGED_COMPLIANT"
+        }
+      },
+      {
+        "req_id": "REQ-16",
+        "category": "negative_control_unchanged",
+        "expected_status": "UNCHANGED_COMPLIANT",
+        "predicted_status": "UNCHANGED_COMPLIANT",
+        "verdict_exact": true,
+        "expected_action": false,
+        "predicted_action": false,
+        "governing_evidence_in_context": true,
+        "quote_verified": true,
+        "exact_page_verified": true,
+        "governing_page_hit": true,
+        "strict_joint_hit": true,
+        "citations": [
+          {
+            "doc_code": "RM0090",
+            "cited_page": 143,
+            "matched_page": 143,
+            "status": "verified",
+            "governing_hit": true
+          },
+          {
+            "doc_code": "RM0090",
+            "cited_page": 141,
+            "matched_page": 141,
+            "status": "verified",
+            "governing_hit": false
+          }
+        ],
+        "predicted": {
+          "doc_code": "RM0090",
+          "doc_page": 143,
+          "doc_quote": "Once set, the application must wait that the Backup Regulator Ready flag (BRR) is set to indicate that the data written into the RAM is maintained in the Standby and VBAT modes.",
+          "reasoning": "",
+          "req_id": "REQ-16",
+          "secondary_doc_code": "RM0090",
+          "secondary_doc_page": 141,
+          "secondary_doc_quote": "Therefore, a dummy read operation to the PWR_CR register is required just after writing to the DBP bit.",
+          "status": "UNCHANGED_COMPLIANT"
+        }
+      }
+    ]
+  }
+}

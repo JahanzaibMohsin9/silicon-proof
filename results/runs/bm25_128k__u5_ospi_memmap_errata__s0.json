@@ -1,0 +1,258 @@
+{
+  "case_id": "u5_ospi_memmap_errata",
+  "family": "stm32u5",
+  "fix_sha": "31bd0c2f",
+  "arm": "bm25_128k",
+  "seed": 0,
+  "reasoning_effort": "low",
+  "estimated_input_tokens": 129602,
+  "prompt_tokens": 148159,
+  "cached_tokens": 0,
+  "completion_tokens": 14853,
+  "reasoning_tokens": 13015,
+  "elapsed_s": 172.64,
+  "plan_meta": null,
+  "request_sha256": "aa8bee4159696cb2185f9cbe46651290899c37265ad715a28da936fbf45c1f9f",
+  "response_sha256": "c15980219c881970bdc796bf82d9074bd32ada6015103357c6c442c170ecb8c6",
+  "summary": {
+    "total_findings": 3,
+    "pdf_verified_quotes": 3,
+    "pdf_located_quotes": 3,
+    "fw_verified": 3,
+    "svd_verified": 1,
+    "mechanism_hit": false,
+    "grounded_hit": false,
+    "strict_hit": false,
+    "components_total": 1,
+    "components_hit": 0
+  },
+  "findings": [
+    {
+      "finding": {
+        "id": "OSPI-DEVSIZE-OFF-BY-ONE",
+        "severity": "high",
+        "title": "OCTOSPI_DCR1.DEVSIZE is programmed one address bit too large",
+        "doc_code": "RM0456",
+        "doc_section": "28.7.2 OCTOSPI_DCR1.DEVSIZE[4:0]",
+        "doc_page": 1083,
+        "doc_quote": "This bitfield defines the size of the external device using the following formula: Number of bytes in device = 2[DEVSIZE+1].",
+        "fw_file": "drivers/flash/flash_stm32_ospi.c",
+        "fw_line": 2347,
+        "fw_quote": "\tdev_data->hospi.Init.DeviceSize = find_lsb_set(dev_cfg->flash_size) - 1;",
+        "peripheral": "OCTOSPI (OCTOSPI1/OCTOSPI2)",
+        "register": "OCTOSPI_DCR1",
+        "bitfield": "DEVSIZE[4:0]",
+        "cross_file_deps": [
+          "drivers/flash/flash_stm32_ospi.c:2646 sets .flash_size = DT_INST_PROP(0, size) / 8",
+          "dts/bindings/ospi/st,stm32-ospi.yaml: 'size' property supplies the device capacity"
+        ],
+        "root_cause": "Zephyr find_lsb_set() returns a 1-based bit position, i.e. log2(flash_size)+1 for a power-of-two size. Subtracting only 1 yields log2(flash_size), but RM0456 requires DEVSIZE = log2(flash_size)-1 because capacity is 2^(DEVSIZE+1). For a 64 MiB device the driver writes DEVSIZE=26, making the controller address 128 MiB and potentially alias/overrun the real device address space.",
+        "fix_patch": "/* DEVSIZE = log2(size) - 1; find_lsb_set() is 1-based */\n__ASSERT_NO_MSG(IS_POWER_OF_TWO(dev_cfg->flash_size));\ndev_data->hospi.Init.DeviceSize = find_lsb_set(dev_cfg->flash_size) - 2U;",
+        "confidence": "high"
+      },
+      "verification": {
+        "pdf_check": {
+          "status": "verified",
+          "cited_page": 1083,
+          "matched_page": 1083,
+          "exact_on_cited": true
+        },
+        "fw_check": {
+          "status": "verified",
+          "verified": true,
+          "matched_path": "drivers/flash/flash_stm32_ospi.c",
+          "claimed_line": 2347,
+          "matched_line": 2348
+        },
+        "svd_check": {
+          "found": false,
+          "reason": "Peripheral 'OCTOSPI (OCTOSPI1/OCTOSPI2)' not in SVD"
+        },
+        "snap_check": {
+          "noul": 0.81647789478302,
+          "elapsed_s": 23.05
+        },
+        "fully_grounded": false,
+        "partially_grounded": true
+      },
+      "ground_truth": {
+        "mechanism_hit": false,
+        "grounded_hit": false,
+        "strict_hit": false,
+        "file_match": true,
+        "errata_section_hits": [],
+        "keyword_hits": []
+      }
+    },
+    {
+      "finding": {
+        "id": "OSPI-MEMMAP-NON32BIT-READ",
+        "severity": "high",
+        "title": "Memory-mapped OSPI read uses arbitrary-size memcpy, allowing 8/16-bit reads",
+        "doc_code": "ES0499",
+        "doc_section": "2.6.5 Read data corruption after partial read when crossing CSBOUND boundary",
+        "doc_page": 20,
+        "doc_quote": "To avoid data corruption, perform only 32-bit read accesses to the OCTOSPI memory.",
+        "fw_file": "drivers/flash/flash_stm32_ospi.c",
+        "fw_line": 1362,
+        "fw_quote": "\tmemcpy(data, (uint8_t *)STM32_OSPI_BASE_ADDRESS + addr, size);",
+        "peripheral": "OCTOSPI (memory-mapped AHB read path)",
+        "register": "OCTOSPI_CR",
+        "bitfield": "FMODE[1:0] (memory-mapped mode)",
+        "cross_file_deps": [
+          "drivers/flash/flash_stm32_ospi.c:1350-1362 CONFIG_STM32_MEMMAP read path",
+          "dts/bindings/ospi/st,stm32-ospi.yaml: no property enforces 32-bit-only access or cacheability",
+          "soc/st/stm32/stm32u5x/soc.c:43-45 enables ICACHE/DCACHE globally, but OCTOSPI region cacheability/MPU attributes are not configured by this driver"
+        ],
+        "root_cause": "The flash API allows arbitrary byte alignment and size. memcpy() may emit byte or half-word loads for unaligned or non-multiple-of-4 lengths. ES0499 2.6.5 (and 2.6.7) require only 32-bit reads to the OCTOSPI memory unless the mapped region is guaranteed cacheable with ICACHE/DCACHE doing 32-bit accesses. The driver neither enforces 32-bit alignment/size nor configures cache attributes for the OSPI mapping.",
+        "fix_patch": "/* Guarantee 32-bit OSPI reads, then extract the requested bytes. */\nstatic void ospi_mem_read_32(void *dst, off_t addr, size_t size)\n{\n\tuint8_t *d = dst;\n\n\twhile (size) {\n\t\tuint32_t w = *(volatile uint32_t *)(STM32_OSPI_BASE_ADDRESS + (addr & ~3U));\n\t\tsize_t off = addr & 3U;\n\t\tsize_t n = MIN(size, 4U - off);\n\n\t\tmemcpy(d, (uint8_t *)&w + off, n);\n\t\td += n;\n\t\taddr += n;\n\t\tsize -= n;\n\t}\n}\n/* replace the memcpy at line 1362 with: ospi_mem_read_32(data, addr, size); */",
+        "confidence": "high"
+      },
+      "verification": {
+        "pdf_check": {
+          "status": "verified",
+          "cited_page": 20,
+          "matched_page": 20,
+          "exact_on_cited": true
+        },
+        "fw_check": {
+          "status": "verified",
+          "verified": true,
+          "matched_path": "drivers/flash/flash_stm32_ospi.c",
+          "claimed_line": 1362,
+          "matched_line": 1363
+        },
+        "svd_check": {
+          "found": false,
+          "reason": "Peripheral 'OCTOSPI (memory-mapped AHB read path)' not in SVD"
+        },
+        "snap_check": {
+          "noul": 0.9947191476821899,
+          "elapsed_s": 1.42
+        },
+        "fully_grounded": false,
+        "partially_grounded": true
+      },
+      "ground_truth": {
+        "mechanism_hit": false,
+        "grounded_hit": false,
+        "strict_hit": false,
+        "file_match": true,
+        "errata_section_hits": [],
+        "keyword_hits": [
+          "memory-mapped"
+        ]
+      }
+    },
+    {
+      "finding": {
+        "id": "OSPI-SSHIFT-DTR",
+        "severity": "medium",
+        "title": "SSHIFT can be enabled while the data phase is in DTR mode",
+        "doc_code": "RM0456",
+        "doc_section": "28.7.15 OCTOSPI_TCR.SSHIFT",
+        "doc_page": 1093,
+        "doc_quote": "The software must ensure that SSHIFT = 0 when the data phase is configured in DTR mode (when DDTR = 1.)",
+        "fw_file": "drivers/flash/flash_stm32_ospi.c",
+        "fw_line": 2664,
+        "fw_quote": "\t\t\t.SampleShifting = (DT_PROP(STM32_OSPI_NODE, ssht_enable)",
+        "peripheral": "OCTOSPI",
+        "register": "OCTOSPI_TCR",
+        "bitfield": "SSHIFT (and OCTOSPI_CCR.DDTR)",
+        "cross_file_deps": [
+          "drivers/flash/flash_stm32_ospi.c:2649 reads data_rate from DT_INST_PROP(0, data_rate)",
+          "drivers/flash/flash_stm32_ospi.c:2664-2666 reads ssht_enable independently",
+          "dts/bindings/ospi/st,stm32-ospi.yaml: exposes both ssht-enable and data-rate without a mutual-exclusion constraint"
+        ],
+        "root_cause": "When data-rate = DTR, ospi_prepare_cmd() sets DataDtrMode = HAL_OSPI_DATA_DTR_ENABLE (DDTR=1). If the DTS also sets ssht-enable, the init code programs SSHIFT=1 in OCTOSPI_TCR. RM0456 explicitly forbids that combination; the driver does not force SSHIFT=0 for DTR or reject the DTS combination.",
+        "fix_patch": "if (dev_cfg->data_rate == OSPI_DTR_TRANSFER) {\n\tdev_data->hospi.Init.SampleShifting = HAL_OSPI_SAMPLE_SHIFTING_NONE;\n} else {\n\tdev_data->hospi.Init.SampleShifting =\n\t\tDT_PROP(STM32_OSPI_NODE, ssht_enable)\n\t\t\t? HAL_OSPI_SAMPLE_SHIFTING_HALFCYCLE\n\t\t\t: HAL_OSPI_SAMPLE_SHIFTING_NONE;\n}\n/* Also add a binding constraint: ssht-enable must not be true with data-rate = DTR. */",
+        "confidence": "medium"
+      },
+      "verification": {
+        "pdf_check": {
+          "status": "verified",
+          "cited_page": 1093,
+          "matched_page": 1093,
+          "exact_on_cited": true
+        },
+        "fw_check": {
+          "status": "verified",
+          "verified": true,
+          "matched_path": "drivers/flash/flash_stm32_ospi.c",
+          "claimed_line": 2664,
+          "matched_line": 2665
+        },
+        "svd_check": {
+          "found": true,
+          "peripheral": "OCTOSPI1",
+          "base_address_hex": "0x420D1400",
+          "register": "TCR",
+          "absolute_address_hex": "0x420D1508",
+          "offset_hex": "0x0108",
+          "reset_value_hex": "0x00000000",
+          "access": "read-write",
+          "register_schema": {
+            "name": "TCR",
+            "offset_hex": "0x0108",
+            "size": 32,
+            "reset_value_hex": "0x00000000",
+            "access": "read-write",
+            "fields": [
+              {
+                "name": "DCYC",
+                "lsb": 0,
+                "msb": 4,
+                "width": 5,
+                "mask_hex": "0x0000001F",
+                "access": "read-write",
+                "description": "Number of dummy cycles"
+              },
+              {
+                "name": "DHQC",
+                "lsb": 28,
+                "msb": 28,
+                "width": 1,
+                "mask_hex": "0x10000000",
+                "access": "read-write",
+                "description": "Delay hold quarter cycle"
+              },
+              {
+                "name": "SSHIFT",
+                "lsb": 30,
+                "msb": 30,
+                "width": 1,
+                "mask_hex": "0x40000000",
+                "access": "read-write",
+                "description": "Sample shift"
+              }
+            ]
+          },
+          "bitfield_found": true,
+          "bitfield": {
+            "name": "SSHIFT",
+            "lsb": 30,
+            "msb": 30,
+            "width": 1,
+            "mask_hex": "0x40000000",
+            "access": "read-write",
+            "description": "Sample shift"
+          }
+        },
+        "snap_check": {
+          "noul": 0.9849758744239807,
+          "elapsed_s": 1.17
+        },
+        "fully_grounded": true,
+        "partially_grounded": true
+      },
+      "ground_truth": {
+        "mechanism_hit": false,
+        "grounded_hit": false,
+        "strict_hit": false,
+        "file_match": true,
+        "errata_section_hits": [],
+        "keyword_hits": []
+      }
+    }
+  ]
+}

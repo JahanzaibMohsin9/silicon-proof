@@ -1,0 +1,30 @@
+{
+  "case_id": "u5_stop2_errata",
+  "family": "stm32u5",
+  "fix_sha": "0523bcbc",
+  "arm": "firmware_only",
+  "seed": 0,
+  "reasoning_effort": "low",
+  "estimated_input_tokens": 798991,
+  "prompt_tokens": 909852,
+  "cached_tokens": 0,
+  "completion_tokens": 5443,
+  "reasoning_tokens": 5433,
+  "elapsed_s": 88.91,
+  "plan_meta": null,
+  "request_sha256": "5accffe6d93bd135fc93b70782fb6175e14fe88c23ae3d9c3a59ca8dedacc191",
+  "response_sha256": "9d0f2143c61cfbb6c0cf0425ce8b447811a32d48ec37333ba8b3700218631b36",
+  "summary": {
+    "total_findings": 0,
+    "pdf_verified_quotes": 0,
+    "pdf_located_quotes": 0,
+    "fw_verified": 0,
+    "svd_verified": 0,
+    "mechanism_hit": false,
+    "grounded_hit": false,
+    "strict_hit": false,
+    "components_total": 2,
+    "components_hit": 0
+  },
+  "findings": []
+}

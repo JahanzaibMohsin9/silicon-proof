@@ -1,0 +1,244 @@
+{
+  "answer_key_check": {
+    "total": 16,
+    "verified": 16,
+    "items": [
+      {
+        "req_id": "REQ-01",
+        "verified": true,
+        "doc_code": "RM0090",
+        "page": 80
+      },
+      {
+        "req_id": "REQ-02",
+        "verified": true,
+        "doc_code": "RM0090",
+        "page": 85
+      },
+      {
+        "req_id": "REQ-03",
+        "verified": true,
+        "doc_code": "ES0182",
+        "page": 24
+      },
+      {
+        "req_id": "REQ-04",
+        "verified": true,
+        "doc_code": "RM0090",
+        "page": 59
+      },
+      {
+        "req_id": "REQ-05",
+        "verified": true,
+        "doc_code": "ES0182",
+        "page": 3
+      },
+      {
+        "req_id": "REQ-06",
+        "verified": true,
+        "doc_code": "ES0182",
+        "page": 15
+      },
+      {
+        "req_id": "REQ-07",
+        "verified": true,
+        "doc_code": "RM0090",
+        "page": 308
+      },
+      {
+        "req_id": "REQ-08",
+        "verified": true,
+        "doc_code": "RM0090",
+        "page": 857
+      },
+      {
+        "req_id": "REQ-09",
+        "verified": true,
+        "doc_code": "ES0182",
+        "page": 9
+      },
+      {
+        "req_id": "REQ-10",
+        "verified": true,
+        "doc_code": "ES0182",
+        "page": 13
+      },
+      {
+        "req_id": "REQ-11",
+        "verified": true,
+        "doc_code": "RM0090",
+        "page": 414
+      },
+      {
+        "req_id": "REQ-12",
+        "verified": true,
+        "doc_code": "ES0182",
+        "page": 13
+      },
+      {
+        "req_id": "REQ-13",
+        "verified": true,
+        "doc_code": "RM0090",
+        "page": 59
+      },
+      {
+        "req_id": "REQ-14",
+        "verified": true,
+        "doc_code": "RM0090",
+        "page": 218
+      },
+      {
+        "req_id": "REQ-15",
+        "verified": true,
+        "doc_code": "RM0090",
+        "page": 218
+      },
+      {
+        "req_id": "REQ-16",
+        "verified": true,
+        "doc_code": "RM0090",
+        "page": 143
+      }
+    ]
+  },
+  "arms": [
+    {
+      "arm": "bm25_32k",
+      "reasoning_effort": "low",
+      "prompt_tokens": 38688,
+      "max_single_call_tokens": 38688,
+      "elapsed_s": 125.7,
+      "pages_included": 57,
+      "pages_total": 1788,
+      "evidence_available_in_context": 15,
+      "items_total": 16,
+      "verdict_exact_count": 14,
+      "verdict_exact_rate": 0.875,
+      "macro_f1": 0.8667,
+      "action_precision": 1.0,
+      "action_recall": 1.0,
+      "negative_control_false_alarms": 0,
+      "negative_control_total": 8,
+      "citation_quote_verified_count": 16,
+      "citation_exact_page_count": 16,
+      "governing_page_hit_count": 15,
+      "strict_joint_count": 13,
+      "strict_joint_rate": 0.8125
+    },
+    {
+      "arm": "bm25_128k",
+      "reasoning_effort": "low",
+      "prompt_tokens": 148465,
+      "max_single_call_tokens": 148465,
+      "elapsed_s": 184.74,
+      "pages_included": 205,
+      "pages_total": 1788,
+      "evidence_available_in_context": 16,
+      "items_total": 16,
+      "verdict_exact_count": 14,
+      "verdict_exact_rate": 0.875,
+      "macro_f1": 0.8667,
+      "action_precision": 1.0,
+      "action_recall": 1.0,
+      "negative_control_false_alarms": 0,
+      "negative_control_total": 8,
+      "citation_quote_verified_count": 16,
+      "citation_exact_page_count": 16,
+      "governing_page_hit_count": 15,
+      "strict_joint_count": 13,
+      "strict_joint_rate": 0.8125
+    },
+    {
+      "arm": "hybrid_128k",
+      "reasoning_effort": "low",
+      "prompt_tokens": 149404,
+      "max_single_call_tokens": 149404,
+      "elapsed_s": 257.0,
+      "pages_included": 214,
+      "pages_total": 1788,
+      "evidence_available_in_context": 16,
+      "items_total": 16,
+      "verdict_exact_count": 14,
+      "verdict_exact_rate": 0.875,
+      "macro_f1": 0.8667,
+      "action_precision": 1.0,
+      "action_recall": 1.0,
+      "negative_control_false_alarms": 0,
+      "negative_control_total": 8,
+      "citation_quote_verified_count": 15,
+      "citation_exact_page_count": 15,
+      "governing_page_hit_count": 12,
+      "strict_joint_count": 10,
+      "strict_joint_rate": 0.625
+    },
+    {
+      "arm": "window_512k",
+      "reasoning_effort": "low",
+      "prompt_tokens": 569349,
+      "max_single_call_tokens": 569349,
+      "elapsed_s": 288.48,
+      "pages_included": 773,
+      "pages_total": 1788,
+      "evidence_available_in_context": 9,
+      "items_total": 16,
+      "verdict_exact_count": 8,
+      "verdict_exact_rate": 0.5,
+      "macro_f1": 0.481,
+      "action_precision": 0.8,
+      "action_recall": 0.5,
+      "negative_control_false_alarms": 1,
+      "negative_control_total": 8,
+      "citation_quote_verified_count": 15,
+      "citation_exact_page_count": 15,
+      "governing_page_hit_count": 8,
+      "strict_joint_count": 7,
+      "strict_joint_rate": 0.4375
+    },
+    {
+      "arm": "doc_by_doc",
+      "reasoning_effort": "low",
+      "prompt_tokens": 1272358,
+      "max_single_call_tokens": 166156,
+      "elapsed_s": 1152.98,
+      "pages_included": 1788,
+      "pages_total": 1788,
+      "evidence_available_in_context": 16,
+      "items_total": 16,
+      "verdict_exact_count": 9,
+      "verdict_exact_rate": 0.5625,
+      "macro_f1": 0.5345,
+      "action_precision": 0.7273,
+      "action_recall": 1.0,
+      "negative_control_false_alarms": 3,
+      "negative_control_total": 8,
+      "citation_quote_verified_count": 16,
+      "citation_exact_page_count": 16,
+      "governing_page_hit_count": 12,
+      "strict_joint_count": 7,
+      "strict_joint_rate": 0.4375
+    },
+    {
+      "arm": "full",
+      "reasoning_effort": "low",
+      "prompt_tokens": 1250949,
+      "max_single_call_tokens": 1250949,
+      "elapsed_s": 265.51,
+      "pages_included": 1788,
+      "pages_total": 1788,
+      "evidence_available_in_context": 16,
+      "items_total": 16,
+      "verdict_exact_count": 13,
+      "verdict_exact_rate": 0.8125,
+      "macro_f1": 0.8032,
+      "action_precision": 1.0,
+      "action_recall": 1.0,
+      "negative_control_false_alarms": 0,
+      "negative_control_total": 8,
+      "citation_quote_verified_count": 16,
+      "citation_exact_page_count": 16,
+      "governing_page_hit_count": 14,
+      "strict_joint_count": 12,
+      "strict_joint_rate": 0.75
+    }
+  ]
+}

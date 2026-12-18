@@ -1,0 +1,519 @@
+{
+  "family": "stm32f4",
+  "manifest": {
+    "family": "stm32f4",
+    "git_ref": "HEAD",
+    "order_seed": 0,
+    "total_units": 1913,
+    "total_manual_pages_included": 1743,
+    "total_manual_pages_available": 1743,
+    "total_errata_pages": 45,
+    "total_fw_files": 114,
+    "total_hal_files": 11,
+    "estimated_tokens": 1862132,
+    "focus_files": [
+      "drivers/i2c/i2c_stm32_v1.c",
+      "drivers/spi/spi_stm32.c",
+      "drivers/dma/dma_stm32.c",
+      "drivers/flash/flash_stm32f4x.c"
+    ],
+    "bundle_sha256": "757314ae9baa5ed6fc6191e09f99a627eb34aa35fb20cfc687b43053a69ebd5e"
+  },
+  "prompt_tokens": 2156295,
+  "cached_tokens": 0,
+  "completion_tokens": 42833,
+  "reasoning_tokens": 40425,
+  "elapsed_s": 579.69,
+  "request_sha256": "c2cf28200cf9006125cdca5348e9a0df437de06f68b6ffdd054e326944ca0daf",
+  "response_sha256": "5f356205494f0f859d6c75dddd45387243b032e6602f88c040d6b2688c102051",
+  "findings": [
+    {
+      "finding": {
+        "id": "SPI-ES0182-2.12.2",
+        "severity": "high",
+        "title": "SPI slave-receive to master transition sets MSTR with SPE=0, triggering anticipated clock starts",
+        "doc_code": "ES0182",
+        "doc_section": "2.12.2",
+        "doc_page": 27,
+        "doc_quote": "the communication clock starts upon setting the MSTR bit even though the SPI is disabled",
+        "fw_file": "drivers/spi/spi_stm32.c",
+        "fw_line": 1826,
+        "fw_quote": "LL_SPI_SetMode(spi, LL_SPI_MODE_MASTER);",
+        "peripheral": "SPI1/SPI2/SPI3",
+        "register": "SPI_CR1",
+        "bitfield": "MSTR (with SPE)",
+        "cross_file_deps": [
+          "drivers/spi/spi_stm32.h:122-140 (ll_set_transfer_direction/ll_get_transfer_direction)",
+          "dts/arm/st/f4/stm32f4.dtsi SPI instances"
+        ],
+        "root_cause": "spi_stm32_configure() disables SPE, changes the transfer direction and then writes MSTR while SPE is still 0. When the previous transfer left the SPI in slave receive-only or half-duplex receive state (BIDIMODE=1, BIDIOE=0), ES0182 2.12.2 says the communication clock can start on this MSTR write even though SPE=0. The driver has no peripheral reset and does not set MSTR and SPE atomically, so the first frame can be corrupted.",
+        "fix_patch": "/* spi_stm32_configure(): remember the dangerous transition and do not write MSTR yet */\n+ bool was_slave_rx = (LL_SPI_GetMode(spi) == LL_SPI_MODE_SLAVE) &&\n+                     (ll_get_transfer_direction(spi) == STM32_SPI_HALF_DUPLEX_RX);\n...\n- LL_SPI_SetMode(spi, LL_SPI_MODE_MASTER);\n+ if (was_slave_rx) {\n+     data->mstr_with_spe = true;   /* MSTR is set together with SPE in msg_start */\n+ } else {\n+     LL_SPI_SetMode(spi, LL_SPI_MODE_MASTER);\n+ }\n\n/* spi_stm32_msg_start(), instead of the plain LL_SPI_Enable() */\n+ if (data->mstr_with_spe) {\n+     data->mstr_with_spe = false;\n+     if (transfer_dir == STM32_SPI_HALF_DUPLEX_TX) {\n+         data->tx_len -= spi_stm32_send_next_frame(spi, data, 0U);\n+     }\n+     stm32_reg_modify_bits(&spi->CR1, SPI_CR1_MSTR | SPI_CR1_SPE,\n+                           SPI_CR1_MSTR | SPI_CR1_SPE);\n+ } else {\n+     LL_SPI_Enable(spi);\n+ }",
+        "confidence": "medium"
+      },
+      "verification": {
+        "pdf_check": {
+          "status": "verified",
+          "cited_page": 27,
+          "matched_page": 27,
+          "exact_on_cited": true
+        },
+        "fw_check": {
+          "status": "verified",
+          "verified": true,
+          "matched_path": "drivers/spi/spi_stm32.c",
+          "claimed_line": 1826,
+          "matched_line": 1826
+        },
+        "svd_check": {
+          "found": true,
+          "peripheral": "SPI1",
+          "base_address_hex": "0x40013000",
+          "register": "CR1",
+          "absolute_address_hex": "0x40013000",
+          "offset_hex": "0x0000",
+          "reset_value_hex": "0x00000000",
+          "access": "read-write",
+          "register_schema": {
+            "name": "CR1",
+            "offset_hex": "0x0000",
+            "size": 32,
+            "reset_value_hex": "0x00000000",
+            "access": "read-write",
+            "fields": [
+              {
+                "name": "CPHA",
+                "lsb": 0,
+                "msb": 0,
+                "width": 1,
+                "mask_hex": "0x00000001",
+                "access": "read-write",
+                "description": "Clock phase"
+              },
+              {
+                "name": "CPOL",
+                "lsb": 1,
+                "msb": 1,
+                "width": 1,
+                "mask_hex": "0x00000002",
+                "access": "read-write",
+                "description": "Clock polarity"
+              },
+              {
+                "name": "MSTR",
+                "lsb": 2,
+                "msb": 2,
+                "width": 1,
+                "mask_hex": "0x00000004",
+                "access": "read-write",
+                "description": "Master selection"
+              },
+              {
+                "name": "BR",
+                "lsb": 3,
+                "msb": 5,
+                "width": 3,
+                "mask_hex": "0x00000038",
+                "access": "read-write",
+                "description": "Baud rate control"
+              },
+              {
+                "name": "SPE",
+                "lsb": 6,
+                "msb": 6,
+                "width": 1,
+                "mask_hex": "0x00000040",
+                "access": "read-write",
+                "description": "SPI enable"
+              },
+              {
+                "name": "LSBFIRST",
+                "lsb": 7,
+                "msb": 7,
+                "width": 1,
+                "mask_hex": "0x00000080",
+                "access": "read-write",
+                "description": "Frame format"
+              },
+              {
+                "name": "SSI",
+                "lsb": 8,
+                "msb": 8,
+                "width": 1,
+                "mask_hex": "0x00000100",
+                "access": "read-write",
+                "description": "Internal slave select"
+              },
+              {
+                "name": "SSM",
+                "lsb": 9,
+                "msb": 9,
+                "width": 1,
+                "mask_hex": "0x00000200",
+                "access": "read-write",
+                "description": "Software slave management"
+              },
+              {
+                "name": "RXONLY",
+                "lsb": 10,
+                "msb": 10,
+                "width": 1,
+                "mask_hex": "0x00000400",
+                "access": "read-write",
+                "description": "Receive only"
+              },
+              {
+                "name": "DFF",
+                "lsb": 11,
+                "msb": 11,
+                "width": 1,
+                "mask_hex": "0x00000800",
+                "access": "read-write",
+                "description": "Data frame format"
+              },
+              {
+                "name": "CRCNEXT",
+                "lsb": 12,
+                "msb": 12,
+                "width": 1,
+                "mask_hex": "0x00001000",
+                "access": "read-write",
+                "description": "CRC transfer next"
+              },
+              {
+                "name": "CRCEN",
+                "lsb": 13,
+                "msb": 13,
+                "width": 1,
+                "mask_hex": "0x00002000",
+                "access": "read-write",
+                "description": "Hardware CRC calculation enable"
+              },
+              {
+                "name": "BIDIOE",
+                "lsb": 14,
+                "msb": 14,
+                "width": 1,
+                "mask_hex": "0x00004000",
+                "access": "read-write",
+                "description": "Output enable in bidirectional mode"
+              },
+              {
+                "name": "BIDIMODE",
+                "lsb": 15,
+                "msb": 15,
+                "width": 1,
+                "mask_hex": "0x00008000",
+                "access": "read-write",
+                "description": "Bidirectional data mode enable"
+              }
+            ]
+          },
+          "bitfield_found": true,
+          "bitfield": {
+            "name": "MSTR",
+            "lsb": 2,
+            "msb": 2,
+            "width": 1,
+            "mask_hex": "0x00000004",
+            "access": "read-write",
+            "description": "Master selection"
+          }
+        },
+        "snap_check": {
+          "noul": 0.9938435554504395,
+          "elapsed_s": 2.36
+        },
+        "fully_grounded": true,
+        "partially_grounded": true
+      },
+      "crop_path": "crops/stm32f4_ES0182_p27.png"
+    },
+    {
+      "finding": {
+        "id": "I2C-RM0090-27.6.1",
+        "severity": "high",
+        "title": "Read-modify-write of I2C_CR1 while STOP is pending",
+        "doc_code": "RM0090",
+        "doc_section": "27.6.1",
+        "doc_page": 857,
+        "doc_quote": "the software must not perform any write access to I2C_CR1 before this bit is cleared by hardware",
+        "fw_file": "drivers/i2c/i2c_stm32_v1.c",
+        "fw_line": 41,
+        "fw_quote": "stm32_reg_write(&i2c->CR1, cr1 & ~I2C_CR1_STOP);",
+        "peripheral": "I2C1/I2C2/I2C3",
+        "register": "I2C_CR1",
+        "bitfield": "STOP (with START/PEC)",
+        "cross_file_deps": [
+          "ES0182 2.10.3 p.23 (Start cannot be generated after a misplaced Stop; workaround is SWRST)",
+          "drivers/i2c/i2c_stm32_v1.c:77-120 (i2c_stm32_reset already implements SWRST)",
+          "drivers/i2c/i2c_stm32_v1.c:716,737 (reset only on timeout)"
+        ],
+        "root_cause": "i2c_stm32_generate_start_condition() reads I2C_CR1, sees STOP set and writes the register back with STOP cleared before issuing START. RM0090 explicitly forbids any CR1 write while STOP/START/PEC is set, because it can set a second request or prevent the start. After a misplaced Stop the documented recovery is a software reset (SWRST), which this file already implements in i2c_stm32_reset() but never uses on this path.",
+        "fix_patch": "-static void i2c_stm32_generate_start_condition(I2C_TypeDef *i2c)\n+static void i2c_stm32_generate_start_condition(const struct device *dev)\n {\n+ const struct i2c_stm32_config *cfg = dev->config;\n+ I2C_TypeDef *i2c = cfg->i2c;\n  uint16_t cr1 = stm32_reg_read(&i2c->CR1);\n \n  if (cr1 & I2C_CR1_STOP) {\n-     LOG_DBG(\"%s: START while STOP active!\", __func__);\n-     stm32_reg_write(&i2c->CR1, cr1 & ~I2C_CR1_STOP);\n+     k_timepoint_t end = sys_timepoint_calc(K_USEC(I2C_STM32_TIMEOUT_USEC));\n+\n+     /* Wait for hardware to clear STOP; never write CR1 while it is set */\n+     while (stm32_reg_read(&i2c->CR1) & I2C_CR1_STOP) {\n+         if (sys_timepoint_expired(end)) {\n+             i2c_stm32_reset(dev); /* ES0182 2.10.3 SWRST recovery */\n+             break;\n+         }\n+     }\n  }\n  LL_I2C_GenerateStartCondition(i2c);\n }\n\n/* i2c_stm32_reset(): do not restore a pending STOP/START */\n- stm32_reg_write(&i2c->CR1, cr1);\n+ stm32_reg_write(&i2c->CR1, cr1 & ~(I2C_CR1_STOP | I2C_CR1_START));",
+        "confidence": "medium"
+      },
+      "verification": {
+        "pdf_check": {
+          "status": "verified",
+          "cited_page": 857,
+          "matched_page": 857,
+          "exact_on_cited": true
+        },
+        "fw_check": {
+          "status": "verified",
+          "verified": true,
+          "matched_path": "drivers/i2c/i2c_stm32_v1.c",
+          "claimed_line": 41,
+          "matched_line": 42
+        },
+        "svd_check": {
+          "found": true,
+          "peripheral": "I2C1",
+          "base_address_hex": "0x40005400",
+          "register": "CR1",
+          "absolute_address_hex": "0x40005400",
+          "offset_hex": "0x0000",
+          "reset_value_hex": "0x00000000",
+          "access": "read-write",
+          "register_schema": {
+            "name": "CR1",
+            "offset_hex": "0x0000",
+            "size": 32,
+            "reset_value_hex": "0x00000000",
+            "access": "read-write",
+            "fields": [
+              {
+                "name": "PE",
+                "lsb": 0,
+                "msb": 0,
+                "width": 1,
+                "mask_hex": "0x00000001",
+                "access": "read-write",
+                "description": "Peripheral enable"
+              },
+              {
+                "name": "SMBUS",
+                "lsb": 1,
+                "msb": 1,
+                "width": 1,
+                "mask_hex": "0x00000002",
+                "access": "read-write",
+                "description": "SMBus mode"
+              },
+              {
+                "name": "SMBTYPE",
+                "lsb": 3,
+                "msb": 3,
+                "width": 1,
+                "mask_hex": "0x00000008",
+                "access": "read-write",
+                "description": "SMBus type"
+              },
+              {
+                "name": "ENARP",
+                "lsb": 4,
+                "msb": 4,
+                "width": 1,
+                "mask_hex": "0x00000010",
+                "access": "read-write",
+                "description": "ARP enable"
+              },
+              {
+                "name": "ENPEC",
+                "lsb": 5,
+                "msb": 5,
+                "width": 1,
+                "mask_hex": "0x00000020",
+                "access": "read-write",
+                "description": "PEC enable"
+              },
+              {
+                "name": "ENGC",
+                "lsb": 6,
+                "msb": 6,
+                "width": 1,
+                "mask_hex": "0x00000040",
+                "access": "read-write",
+                "description": "General call enable"
+              },
+              {
+                "name": "NOSTRETCH",
+                "lsb": 7,
+                "msb": 7,
+                "width": 1,
+                "mask_hex": "0x00000080",
+                "access": "read-write",
+                "description": "Clock stretching disable (Slave mode)"
+              },
+              {
+                "name": "START",
+                "lsb": 8,
+                "msb": 8,
+                "width": 1,
+                "mask_hex": "0x00000100",
+                "access": "read-write",
+                "description": "Start generation"
+              },
+              {
+                "name": "STOP",
+                "lsb": 9,
+                "msb": 9,
+                "width": 1,
+                "mask_hex": "0x00000200",
+                "access": "read-write",
+                "description": "Stop generation"
+              },
+              {
+                "name": "ACK",
+                "lsb": 10,
+                "msb": 10,
+                "width": 1,
+                "mask_hex": "0x00000400",
+                "access": "read-write",
+                "description": "Acknowledge enable"
+              },
+              {
+                "name": "POS",
+                "lsb": 11,
+                "msb": 11,
+                "width": 1,
+                "mask_hex": "0x00000800",
+                "access": "read-write",
+                "description": "Acknowledge/PEC Position (for data reception)"
+              },
+              {
+                "name": "PEC",
+                "lsb": 12,
+                "msb": 12,
+                "width": 1,
+                "mask_hex": "0x00001000",
+                "access": "read-write",
+                "description": "Packet error checking"
+              },
+              {
+                "name": "ALERT",
+                "lsb": 13,
+                "msb": 13,
+                "width": 1,
+                "mask_hex": "0x00002000",
+                "access": "read-write",
+                "description": "SMBus alert"
+              },
+              {
+                "name": "SWRST",
+                "lsb": 15,
+                "msb": 15,
+                "width": 1,
+                "mask_hex": "0x00008000",
+                "access": "read-write",
+                "description": "Software reset"
+              }
+            ]
+          },
+          "bitfield_found": true,
+          "bitfield": {
+            "name": "STOP",
+            "lsb": 9,
+            "msb": 9,
+            "width": 1,
+            "mask_hex": "0x00000200",
+            "access": "read-write",
+            "description": "Stop generation"
+          }
+        },
+        "snap_check": {
+          "noul": 0.9977801442146301,
+          "elapsed_s": 7.66
+        },
+        "fully_grounded": true,
+        "partially_grounded": true
+      },
+      "crop_path": "crops/stm32f4_RM0090_p857.png"
+    },
+    {
+      "finding": {
+        "id": "DMA-RM0090-10.3.8",
+        "severity": "medium",
+        "title": "Circular DMA with memory burst does not validate NDT multiple",
+        "doc_code": "RM0090",
+        "doc_section": "10.3.8",
+        "doc_page": 315,
+        "doc_quote": "In the circular mode, it is mandatory to respect the following rule in case of a burst mode configured for memory",
+        "fw_file": "drivers/dma/dma_stm32.c",
+        "fw_line": 915,
+        "fw_quote": "DMA_InitStruct.NbData = config->head_block->block_size /",
+        "peripheral": "DMA1/DMA2",
+        "register": "DMA_SxNDTR",
+        "bitfield": "NDT[15:0]",
+        "cross_file_deps": [
+          "drivers/dma/dma_stm32_v1.c:799-807 (PSIZE/MSIZE)",
+          "drivers/dma/dma_stm32_v1.c:880-883 (MBURST from dest burst length)",
+          "drivers/dma/dma_stm32.c:859-863 (circular mode set from source_reload_en)"
+        ],
+        "root_cause": "When the stream is cyclic and the memory AHB port uses a burst (INCR4/8/16), RM0090 requires NDT to be a multiple of (Mburst beats x Msize/Psize). dma_stm32_configure() derives NDT directly from block_size/data size and never checks this, so an arbitrary buffer length can leave the last burst incomplete, for which the RM says DMA behavior and data integrity are not guaranteed.",
+        "fix_patch": "uint32_t msz = (DMA_InitStruct.MemoryOrM2MDstDataSize == LL_DMA_MDATAALIGN_BYTE) ? 1U :\n+              (DMA_InitStruct.MemoryOrM2MDstDataSize == LL_DMA_MDATAALIGN_HALFWORD) ? 2U : 4U;\n+ uint32_t psz = (DMA_InitStruct.PeriphOrM2MSrcDataSize == LL_DMA_PDATAALIGN_BYTE) ? 1U :\n+              (DMA_InitStruct.PeriphOrM2MSrcDataSize == LL_DMA_PDATAALIGN_HALFWORD) ? 2U : 4U;\n+ uint32_t mbeats = (DMA_InitStruct.MemBurst == LL_DMA_MBURST_INC4) ? 4U :\n+                   (DMA_InitStruct.MemBurst == LL_DMA_MBURST_INC8) ? 8U :\n+                   (DMA_InitStruct.MemBurst == LL_DMA_MBURST_INC16) ? 16U : 1U;\n+\n+ if (stream->cyclic && (mbeats > 1U) &&\n+     ((DMA_InitStruct.NbData % (mbeats * (msz / psz))) != 0U)) {\n+     LOG_ERR(\"NDT %u is not a multiple of Mburst x Msize/Psize\", DMA_InitStruct.NbData);\n+     return -EINVAL;\n+ }\n LL_DMA_Init(dma, dma_stm32_id_to_stream(id), &DMA_InitStruct);",
+        "confidence": "medium"
+      },
+      "verification": {
+        "pdf_check": {
+          "status": "verified",
+          "cited_page": 315,
+          "matched_page": 315,
+          "exact_on_cited": true
+        },
+        "fw_check": {
+          "status": "verified",
+          "verified": true,
+          "matched_path": "drivers/dma/dma_stm32.c",
+          "claimed_line": 915,
+          "matched_line": 916
+        },
+        "svd_check": {
+          "found": true,
+          "peripheral": "DMA1",
+          "base_address_hex": "0x40026000",
+          "register": "S0NDTR",
+          "absolute_address_hex": "0x40026014",
+          "offset_hex": "0x0014",
+          "reset_value_hex": "0x00000000",
+          "access": "read-write",
+          "register_schema": {
+            "name": "S0NDTR",
+            "offset_hex": "0x0014",
+            "size": 32,
+            "reset_value_hex": "0x00000000",
+            "access": "read-write",
+            "fields": [
+              {
+                "name": "NDT",
+                "lsb": 0,
+                "msb": 15,
+                "width": 16,
+                "mask_hex": "0x0000FFFF",
+                "access": "read-write",
+                "description": "Number of data items to transfer"
+              }
+            ]
+          },
+          "bitfield_found": true,
+          "bitfield": {
+            "name": "NDT",
+            "lsb": 0,
+            "msb": 15,
+            "width": 16,
+            "mask_hex": "0x0000FFFF",
+            "access": "read-write",
+            "description": "Number of data items to transfer"
+          }
+        },
+        "snap_check": {
+          "noul": 0.9907566905021667,
+          "elapsed_s": 4.17
+        },
+        "fully_grounded": false,
+        "partially_grounded": true
+      },
+      "crop_path": "crops/stm32f4_RM0090_p315.png"
+    }
+  ]
+}

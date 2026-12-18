@@ -1,0 +1,746 @@
+{
+  "case_id": "u5_stop2_errata",
+  "family": "stm32u5",
+  "fix_sha": "0523bcbc",
+  "arm": "two_pass_agentic",
+  "seed": 0,
+  "reasoning_effort": "low",
+  "estimated_input_tokens": 195039,
+  "prompt_tokens": 225942,
+  "cached_tokens": 0,
+  "completion_tokens": 12936,
+  "reasoning_tokens": 9561,
+  "elapsed_s": 200.05,
+  "plan_meta": {
+    "prompt_tokens": 2078,
+    "completion_tokens": 748,
+    "elapsed_s": 29.06
+  },
+  "request_sha256": "77abf41894955f9509bb682c405f76e74348e342daf1dd6d2cc7425b640c68f0",
+  "response_sha256": "5b014a16741207455f0a6f593e3c3f3b046cb621a8e57638cae30784d5b85f7a",
+  "summary": {
+    "total_findings": 6,
+    "pdf_verified_quotes": 6,
+    "pdf_located_quotes": 6,
+    "fw_verified": 6,
+    "svd_verified": 4,
+    "mechanism_hit": true,
+    "grounded_hit": true,
+    "strict_hit": true,
+    "components_total": 2,
+    "components_hit": 2
+  },
+  "findings": [
+    {
+      "finding": {
+        "bitfield": "ICACHE_CR.EN (bit 0); DCACHE_CR.EN",
+        "confidence": "high",
+        "cross_file_deps": [
+          "soc/st/stm32/stm32u5x/power.c",
+          "drivers/clock_control/clock_stm32_ll_common.c",
+          "zephyr/cache.h"
+        ],
+        "doc_code": "ES0499",
+        "doc_page": 11,
+        "doc_quote": "After exiting Stop 2 or Stop 3 mode, the first instruction fetch or data read from a 128-bit ICACHE or DCACHE line",
+        "doc_section": "2.2.11",
+        "fix_patch": "```c\n case 3: /* enter STOP2 mode */\n+\tsys_cache_instr_disable();\n+\tsys_cache_data_disable();\n \tLL_PWR_SetPowerMode(LL_PWR_STOP2_MODE);\n```\nand in `pm_state_exit_post_ops()`:\n```c\n \tif (substate_id <= 3) {\n+\t\tif (substate_id == 3) {\n+\t\t\tsys_cache_data_enable();\n+\t\t\tsys_cache_instr_enable();\n+\t\t}\n \t\tLL_LPM_DisableSleepOnExit();\n```\nAlternatively, after Stop 2/3 exit, read two different DCACHE1 lines and discard the results before any real data access.",
+        "fw_file": "soc/st/stm32/stm32u5x/power.c",
+        "fw_line": 54,
+        "fw_quote": "LL_PWR_SetPowerMode(LL_PWR_STOP2_MODE);",
+        "id": "U5-PWR-001",
+        "peripheral": "ICACHE / DCACHE1",
+        "register": "ICACHE_CR / DCACHE_CR",
+        "root_cause": "The only cache workaround in power.c is in the Stop 3 branch (`sys_cache_instr_disable()` at line 70, re-enabled at line 123). Stop 2 (substate 3) is entered at line 54 with both caches still enabled, and DCACHE1 is never disabled or re-read in either Stop 2 or Stop 3. After wake-up the first fetch/read from the line last used before entry can return corrupted data.",
+        "severity": "high",
+        "title": "Stop 2 entry does not apply the ICACHE/DCACHE corruption workaround"
+      },
+      "verification": {
+        "pdf_check": {
+          "status": "verified",
+          "cited_page": 11,
+          "matched_page": 11,
+          "exact_on_cited": true
+        },
+        "fw_check": {
+          "status": "verified",
+          "verified": true,
+          "matched_path": "soc/st/stm32/stm32u5x/power.c",
+          "claimed_line": 54,
+          "matched_line": 55
+        },
+        "svd_check": {
+          "found": true,
+          "peripheral": "ICache",
+          "base_address_hex": "0x40030400",
+          "register": "ICACHE_CR",
+          "absolute_address_hex": "0x40030400",
+          "offset_hex": "0x0000",
+          "reset_value_hex": "0x00000004",
+          "access": "read-write",
+          "register_schema": {
+            "name": "ICACHE_CR",
+            "offset_hex": "0x0000",
+            "size": 32,
+            "reset_value_hex": "0x00000004",
+            "access": "read-write",
+            "fields": [
+              {
+                "name": "EN",
+                "lsb": 0,
+                "msb": 0,
+                "width": 1,
+                "mask_hex": "0x00000001",
+                "access": "read-write",
+                "description": "EN"
+              },
+              {
+                "name": "CACHEINV",
+                "lsb": 1,
+                "msb": 1,
+                "width": 1,
+                "mask_hex": "0x00000002",
+                "access": "write-only",
+                "description": "CACHEINV"
+              },
+              {
+                "name": "WAYSEL",
+                "lsb": 2,
+                "msb": 2,
+                "width": 1,
+                "mask_hex": "0x00000004",
+                "access": "read-write",
+                "description": "WAYSEL"
+              },
+              {
+                "name": "HITMEN",
+                "lsb": 16,
+                "msb": 16,
+                "width": 1,
+                "mask_hex": "0x00010000",
+                "access": "read-write",
+                "description": "HITMEN"
+              },
+              {
+                "name": "MISSMEN",
+                "lsb": 17,
+                "msb": 17,
+                "width": 1,
+                "mask_hex": "0x00020000",
+                "access": "read-write",
+                "description": "MISSMEN"
+              },
+              {
+                "name": "HITMRST",
+                "lsb": 18,
+                "msb": 18,
+                "width": 1,
+                "mask_hex": "0x00040000",
+                "access": "read-write",
+                "description": "HITMRST"
+              },
+              {
+                "name": "MISSMRST",
+                "lsb": 19,
+                "msb": 19,
+                "width": 1,
+                "mask_hex": "0x00080000",
+                "access": "read-write",
+                "description": "MISSMRST"
+              }
+            ]
+          },
+          "bitfield_found": false,
+          "reason": "Bitfield 'ICACHE_CR.EN (bit 0); DCACHE_CR.EN' not in ICache->ICACHE_CR"
+        },
+        "snap_check": {
+          "noul": 0.9972884654998779,
+          "elapsed_s": 1.08
+        },
+        "fully_grounded": true,
+        "partially_grounded": true
+      },
+      "ground_truth": {
+        "mechanism_hit": true,
+        "grounded_hit": true,
+        "strict_hit": true,
+        "file_match": true,
+        "errata_section_hits": [
+          "2.2.11"
+        ],
+        "keyword_hits": [
+          "2.2.11",
+          "icache",
+          "stop 2"
+        ]
+      }
+    },
+    {
+      "finding": {
+        "bitfield": "PWR_S3WU_IRQn priority field; PWR_WUSR.WUFx",
+        "confidence": "high",
+        "cross_file_deps": [
+          "soc/st/stm32/stm32u5x/power.c",
+          "RTC/TAMP interrupt configuration",
+          "NVIC (PWR_S3WU_IRQn)"
+        ],
+        "doc_code": "ES0499",
+        "doc_page": 12,
+        "doc_quote": "Set the PWR_S3WU interrupt with a lower priority than the internal source interrupt (RTC or TAMP).",
+        "doc_section": "2.2.14",
+        "fix_patch": "```c\n-\tIRQ_CONNECT(PWR_S3WU_IRQn, 0,\n+\t/* ES0499 2.2.14: PWR_S3WU must be lower priority than RTC/TAMP */\n+\tIRQ_CONNECT(PWR_S3WU_IRQn, 2,\n \t\t    pwr_stop3_isr, 0, 0);\n```\nand ensure the RTC/TAMP NVIC priority is numerically lower (e.g. 0 or 1).",
+        "fw_file": "soc/st/stm32/stm32u5x/power.c",
+        "fw_line": 164,
+        "fw_quote": "IRQ_CONNECT(PWR_S3WU_IRQn, 0,",
+        "id": "U5-PWR-002",
+        "peripheral": "PWR / NVIC",
+        "register": "NVIC IPR for PWR_S3WU_IRQn; PWR_WUSR",
+        "root_cause": "The code selects internal wake-up sources for WKUP7 (`LL_PWR_SetWakeUpPinSignal3Selection(LL_PWR_WAKEUP_PIN7)` -> WUSEL7 = 11, line 64). ES0499 2.2.14 says that in this case both PWR_S3WU and the RTC/TAMP interrupt are generated, and PWR_S3WU must be given a lower priority. Here PWR_S3WU is installed at priority 0, the highest possible, so the RTC/TAMP ISR can never be serviced first.",
+        "severity": "high",
+        "title": "PWR_S3WU IRQ has priority 0, violating the internal-wake-up erratum workaround"
+      },
+      "verification": {
+        "pdf_check": {
+          "status": "verified",
+          "cited_page": 12,
+          "matched_page": 12,
+          "exact_on_cited": true
+        },
+        "fw_check": {
+          "status": "verified",
+          "verified": true,
+          "matched_path": "soc/st/stm32/stm32u5x/power.c",
+          "claimed_line": 164,
+          "matched_line": 165
+        },
+        "svd_check": {
+          "found": false,
+          "reason": "Peripheral 'PWR / NVIC' not in SVD"
+        },
+        "snap_check": {
+          "noul": 0.9437540769577026,
+          "elapsed_s": 1.12
+        },
+        "fully_grounded": false,
+        "partially_grounded": true
+      },
+      "ground_truth": {
+        "mechanism_hit": false,
+        "grounded_hit": false,
+        "strict_hit": false,
+        "file_match": true,
+        "errata_section_hits": [],
+        "keyword_hits": []
+      }
+    },
+    {
+      "finding": {
+        "bitfield": "SRAMxPD / SRAMxPDSx",
+        "confidence": "medium",
+        "cross_file_deps": [
+          "soc/st/stm32/stm32u5x/power.c",
+          "stm32_ll_pwr.h",
+          "PM subsystem SRAM power configuration"
+        ],
+        "doc_code": "ES0499",
+        "doc_page": 15,
+        "doc_quote": "Keep all SRAMs powered on during Stop 2 mode that is all xRAMxPD/PDS bits in PWR_CRx registers",
+        "doc_section": "2.2.22",
+        "fix_patch": "```c\n case 3: /* enter STOP2 mode */\n+\t/* ES0499 2.2.22: keep all SRAMs powered in Stop 2 */\n+\tPWR->CR1 &= ~(PWR_CR1_SRAM1PD | PWR_CR1_SRAM2PD | PWR_CR1_SRAM3PD |\n+\t\t      PWR_CR1_SRAM4PD | PWR_CR1_SRAM5PD | PWR_CR1_SRAM6PD);\n \tLL_PWR_SetPowerMode(LL_PWR_STOP2_MODE);\n```\n(The SRAMxPDS bits in PWR_CR2/CR4/CR5 are reset-zero and must not be programmed before Stop 2.)",
+        "fw_file": "soc/st/stm32/stm32u5x/power.c",
+        "fw_line": 53,
+        "fw_quote": "case 3: /* enter STOP2 mode */",
+        "id": "U5-PWR-003",
+        "peripheral": "PWR",
+        "register": "PWR_CR1 / PWR_CR2 / PWR_CR4 / PWR_CR5",
+        "root_cause": "Stop 2 is entered without checking that SRAM power-down bits are at their reset state. If the application or PM policy has powered down any SRAM page (xRAMxPD/PDS), the device can be locked on a system reset while in Stop 2. The workaround requires all SRAMs to remain powered during Stop 2.",
+        "severity": "high",
+        "title": "Stop 2 entered without the 'keep all SRAMs powered' workaround"
+      },
+      "verification": {
+        "pdf_check": {
+          "status": "verified",
+          "cited_page": 15,
+          "matched_page": 15,
+          "exact_on_cited": true
+        },
+        "fw_check": {
+          "status": "verified",
+          "verified": true,
+          "matched_path": "soc/st/stm32/stm32u5x/power.c",
+          "claimed_line": 53,
+          "matched_line": 54
+        },
+        "svd_check": {
+          "found": true,
+          "peripheral": "PWR",
+          "base_address_hex": "0x46020800",
+          "register": "PWR_CR1",
+          "absolute_address_hex": "0x46020800",
+          "offset_hex": "0x0000",
+          "reset_value_hex": "0x00000000",
+          "access": "read-write",
+          "register_schema": {
+            "name": "PWR_CR1",
+            "offset_hex": "0x0000",
+            "size": 32,
+            "reset_value_hex": "0x00000000",
+            "access": "read-write",
+            "fields": [
+              {
+                "name": "LPMS",
+                "lsb": 0,
+                "msb": 2,
+                "width": 3,
+                "mask_hex": "0x00000007",
+                "access": "read-write",
+                "description": "Low-power mode selection These bits select the low-power mode entered when the CPU enters the Deepsleep mode. 10x: Standby mode (Standby mode also entered if LPMS = 11X in PWR_CR1 with BREN = 1 in PWR_BDCR1) 11x: Shutdow"
+              },
+              {
+                "name": "RRSB1",
+                "lsb": 5,
+                "msb": 5,
+                "width": 1,
+                "mask_hex": "0x00000020",
+                "access": "read-write",
+                "description": "SRAM2 page 1 retention in Stop 3 and Standby modes This bit is used to keep the SRAM2 page 1 content in Stop 3 and Standby modes. The SRAM2 page 1 corresponds to the first 8 Kbytes of the SRAM2 (from SRAM2 base address t"
+              },
+              {
+                "name": "RRSB2",
+                "lsb": 6,
+                "msb": 6,
+                "width": 1,
+                "mask_hex": "0x00000040",
+                "access": "read-write",
+                "description": "SRAM2 page 2 retention in Stop 3 and Standby modes This bit is used to keep the SRAM2 page 2 content in Stop 3 and Standby modes. The SRAM2 page 2 corresponds to the last 56 Kbytes of the SRAM2 (from SRAM2 base address +"
+              },
+              {
+                "name": "ULPMEN",
+                "lsb": 7,
+                "msb": 7,
+                "width": 1,
+                "mask_hex": "0x00000080",
+                "access": "read-write",
+                "description": "BOR ultra-low power mode This bit is used to reduce the consumption by configuring the BOR in discontinuous mode. This bit must be set to reach the lowest power consumption in the low-power modes."
+              },
+              {
+                "name": "SRAM1PD",
+                "lsb": 8,
+                "msb": 8,
+                "width": 1,
+                "mask_hex": "0x00000100",
+                "access": "read-write",
+                "description": "SRAM1 power down This bit is used to reduce the consumption by powering off the SRAM1."
+              },
+              {
+                "name": "SRAM2PD",
+                "lsb": 9,
+                "msb": 9,
+                "width": 1,
+                "mask_hex": "0x00000200",
+                "access": "read-write",
+                "description": "SRAM2 power down This bit is used to reduce the consumption by powering off the SRAM2."
+              },
+              {
+                "name": "SRAM3PD",
+                "lsb": 10,
+                "msb": 10,
+                "width": 1,
+                "mask_hex": "0x00000400",
+                "access": "read-write",
+                "description": "SRAM3 power down This bit is used to reduce the consumption by powering off the SRAM3."
+              },
+              {
+                "name": "SRAM4PD",
+                "lsb": 11,
+                "msb": 11,
+                "width": 1,
+                "mask_hex": "0x00000800",
+                "access": "read-write",
+                "description": "SRAM4 power down This bit is used to reduce the consumption by powering off the SRAM4."
+              }
+            ]
+          },
+          "bitfield_found": false,
+          "reason": "Bitfield 'SRAMxPD / SRAMxPDSx' not in PWR->PWR_CR1"
+        },
+        "snap_check": {
+          "noul": 0.9952249526977539,
+          "elapsed_s": 1.24
+        },
+        "fully_grounded": true,
+        "partially_grounded": true
+      },
+      "ground_truth": {
+        "mechanism_hit": false,
+        "grounded_hit": false,
+        "strict_hit": false,
+        "file_match": true,
+        "errata_section_hits": [],
+        "keyword_hits": [
+          "stop 2"
+        ]
+      }
+    },
+    {
+      "finding": {
+        "bitfield": "PLL2ON/PLL3ON/HSI48ON/SHSION and PLL2RDY/PLL3RDY/HSI48RDY/SHSIRDY",
+        "confidence": "medium",
+        "cross_file_deps": [
+          "soc/st/stm32/stm32u5x/power.c",
+          "drivers/clock_control/clock_stm32_ll_common.c",
+          "RCC PLL configuration in devicetree"
+        ],
+        "doc_code": "ES0499",
+        "doc_page": 8,
+        "doc_quote": "Switch off PLL2, PLL3, HSI48, and SHSI, then wait for the corresponding ready flags",
+        "doc_section": "2.2.5",
+        "fix_patch": "```c\n case 3:\n case 4:\n+\t/* ES0499 2.2.5: no PLL2/PLL3/HSI48/SHSI during Stop 2/3 entry */\n+\tLL_RCC_PLL2_Disable(); while (LL_RCC_PLL2_IsReady()) {}\n+\tLL_RCC_PLL3_Disable(); while (LL_RCC_PLL3_IsReady()) {}\n+\tLL_RCC_HSI48_Disable(); while (LL_RCC_HSI48_IsReady()) {}\n+\tLL_RCC_SHSI_Disable(); while (LL_RCC_SHSI_IsReady()) {}\n```\n(Restore the needed oscillators after wake-up in `pm_state_exit_post_ops()`.)",
+        "fw_file": "soc/st/stm32/stm32u5x/power.c",
+        "fw_line": 72,
+        "fw_quote": "LL_PWR_SetPowerMode(LL_PWR_STOP3_MODE);",
+        "id": "U5-PWR-004",
+        "peripheral": "RCC / PWR",
+        "register": "RCC_CR; PWR_CR1.LPMS",
+        "root_cause": "The Stop 2/Stop 3 entry paths never quiesce PLL2, PLL3, HSI48 or SHSI. The erratum says a wake-up request arriving a few cycles before Stop 2/3 entry can hang the device when any of those clocks is active. Nothing in power.c or the clock-control restore path guarantees they are off at entry.",
+        "severity": "high",
+        "title": "PLL2/PLL3/HSI48/SHSI are not stopped before Stop 2/3 entry"
+      },
+      "verification": {
+        "pdf_check": {
+          "status": "verified",
+          "cited_page": 8,
+          "matched_page": 8,
+          "exact_on_cited": true
+        },
+        "fw_check": {
+          "status": "verified",
+          "verified": true,
+          "matched_path": "soc/st/stm32/stm32u5x/power.c",
+          "claimed_line": 72,
+          "matched_line": 73
+        },
+        "svd_check": {
+          "found": false,
+          "reason": "Peripheral 'RCC / PWR' not in SVD"
+        },
+        "snap_check": {
+          "noul": 0.9977073669433594,
+          "elapsed_s": 1.14
+        },
+        "fully_grounded": false,
+        "partially_grounded": true
+      },
+      "ground_truth": {
+        "mechanism_hit": true,
+        "grounded_hit": true,
+        "strict_hit": false,
+        "file_match": true,
+        "errata_section_hits": [
+          "2.2.5"
+        ],
+        "keyword_hits": [
+          "2.2.5",
+          "hsi48",
+          "pll2",
+          "pll3",
+          "shsi",
+          "stop 2"
+        ]
+      }
+    },
+    {
+      "finding": {
+        "bitfield": "RTC_SR.WUTF/ALRAF/ALRBF/TSF (rc_w0); TAMP_SR.TAMPxF/ITAMPxF (W1C)",
+        "confidence": "high",
+        "cross_file_deps": [
+          "soc/st/stm32/stm32u5x/power.c",
+          "RTC/TAMP driver",
+          "stm32_ll_rtc.h"
+        ],
+        "doc_code": "RM0456",
+        "doc_page": 434,
+        "doc_quote": "To enter Stop 3 mode, all WUFx, and the RTC/TAMP flags generating wake-up interrupts must be cleared.",
+        "doc_section": "10.7.9, Table 105",
+        "fix_patch": "```c\n \t/* Clear flags */\n \tLL_PWR_ClearFlag_SB();\n \tLL_PWR_ClearFlag_WU();\n+\t/* Clear the RTC/TAMP source flags (rc_w0 / W1C) */\n+\tLL_RTC_DisableWriteProtection(RTC);\n+\tLL_RTC_ClearFlag_WUT(RTC);\n+\tLL_RTC_ClearFlag_ALRA(RTC);\n+\tLL_RTC_ClearFlag_ALRB(RTC);\n+\tLL_RTC_ClearFlag_TS(RTC);\n+\tLL_RTC_EnableWriteProtection(RTC);\n+\tTAMP->SCR = TAMP_SCR_CTAMP1F | TAMP_SCR_CTAMP2F | TAMP_SCR_CITAMP1F;\n```",
+        "fw_file": "soc/st/stm32/stm32u5x/power.c",
+        "fw_line": 68,
+        "fw_quote": "LL_PWR_ClearFlag_WU();",
+        "id": "U5-PWR-005",
+        "peripheral": "RTC / TAMP / PWR",
+        "register": "RTC_SR / TAMP_SR / PWR_WUSR",
+        "root_cause": "Only the PWR WUF flags are cleared before Stop 3. The chosen WKUP7 source is an internal RTC wake-up source (WUSEL7 = 11), so the corresponding RTC flag must also be cleared. If it is still set, Stop 3 entry completes and is immediately exited, defeating the low-power state.",
+        "severity": "medium",
+        "title": "Stop 3 entry clears WUFx but not the RTC/TAMP wake-up source flags"
+      },
+      "verification": {
+        "pdf_check": {
+          "status": "verified",
+          "cited_page": 434,
+          "matched_page": 434,
+          "exact_on_cited": true
+        },
+        "fw_check": {
+          "status": "verified",
+          "verified": true,
+          "matched_path": "soc/st/stm32/stm32u5x/power.c",
+          "claimed_line": 68,
+          "matched_line": 38
+        },
+        "svd_check": {
+          "found": true,
+          "peripheral": "RTC",
+          "base_address_hex": "0x46007800",
+          "register": "SR",
+          "absolute_address_hex": "0x46007850",
+          "offset_hex": "0x0050",
+          "reset_value_hex": "0x00000000",
+          "access": "read-only",
+          "register_schema": {
+            "name": "SR",
+            "offset_hex": "0x0050",
+            "size": 32,
+            "reset_value_hex": "0x00000000",
+            "access": "read-only",
+            "fields": [
+              {
+                "name": "ALRAF",
+                "lsb": 0,
+                "msb": 0,
+                "width": 1,
+                "mask_hex": "0x00000001",
+                "access": "read-only",
+                "description": "ALRAF"
+              },
+              {
+                "name": "ALRBF",
+                "lsb": 1,
+                "msb": 1,
+                "width": 1,
+                "mask_hex": "0x00000002",
+                "access": "read-only",
+                "description": "ALRBF"
+              },
+              {
+                "name": "WUTF",
+                "lsb": 2,
+                "msb": 2,
+                "width": 1,
+                "mask_hex": "0x00000004",
+                "access": "read-only",
+                "description": "WUTF"
+              },
+              {
+                "name": "TSF",
+                "lsb": 3,
+                "msb": 3,
+                "width": 1,
+                "mask_hex": "0x00000008",
+                "access": "read-only",
+                "description": "TSF"
+              },
+              {
+                "name": "TSOVF",
+                "lsb": 4,
+                "msb": 4,
+                "width": 1,
+                "mask_hex": "0x00000010",
+                "access": "read-only",
+                "description": "TSOVF"
+              },
+              {
+                "name": "ITSF",
+                "lsb": 5,
+                "msb": 5,
+                "width": 1,
+                "mask_hex": "0x00000020",
+                "access": "read-only",
+                "description": "ITSF"
+              },
+              {
+                "name": "SSRUF",
+                "lsb": 6,
+                "msb": 6,
+                "width": 1,
+                "mask_hex": "0x00000040",
+                "access": "read-only",
+                "description": "SSRUF"
+              }
+            ]
+          },
+          "bitfield_found": true,
+          "bitfield": {
+            "name": "ALRAF",
+            "lsb": 0,
+            "msb": 0,
+            "width": 1,
+            "mask_hex": "0x00000001",
+            "access": "read-only",
+            "description": "ALRAF"
+          }
+        },
+        "snap_check": {
+          "noul": 0.9894247055053711,
+          "elapsed_s": 1.2
+        },
+        "fully_grounded": true,
+        "partially_grounded": true
+      },
+      "ground_truth": {
+        "mechanism_hit": false,
+        "grounded_hit": false,
+        "strict_hit": false,
+        "file_match": true,
+        "errata_section_hits": [],
+        "keyword_hits": []
+      }
+    },
+    {
+      "finding": {
+        "bitfield": "PWR_WUSR.WUFx; RTC_SR wake-up flags",
+        "confidence": "medium",
+        "cross_file_deps": [
+          "soc/st/stm32/stm32u5x/power.c",
+          "RTC/TAMP driver",
+          "PM subsystem"
+        ],
+        "doc_code": "RM0456",
+        "doc_page": 436,
+        "doc_quote": "WUFx bits cleared in PWR_WUSR",
+        "doc_section": "10.7.10, Table 106",
+        "fix_patch": "```c\n void set_mode_standby(uint8_t substate_id)\n {\n \tARG_UNUSED(substate_id);\n+\t/* Table 106: clear WUFx and the RTC/TAMP source flags before entry */\n+\tLL_PWR_ClearFlag_WU();\n+\tLL_RTC_DisableWriteProtection(RTC);\n+\tLL_RTC_ClearFlag_WUT(RTC);\n+\tLL_RTC_ClearFlag_ALRA(RTC);\n+\tLL_RTC_ClearFlag_ALRB(RTC);\n+\tLL_RTC_EnableWriteProtection(RTC);\n \t/* Select standby mode */\n \tLL_PWR_SetPowerMode(LL_PWR_STANDBY_MODE);\n```",
+        "fw_file": "soc/st/stm32/stm32u5x/power.c",
+        "fw_line": 85,
+        "fw_quote": "LL_PWR_SetPowerMode(LL_PWR_STANDBY_MODE);",
+        "id": "U5-PWR-006",
+        "peripheral": "PWR / RTC / TAMP",
+        "register": "PWR_WUSR / PWR_WUSCR / RTC_SR",
+        "root_cause": "Unlike the Stop 3 path and the Shutdown path in poweroff.c, `set_mode_standby()` sets LPMS = 10x without clearing WUFx or the RTC/TAMP flags. Table 106 lists those as mode-entry conditions; a pending flag causes an immediate wake-up (or ignored entry) instead of Standby.",
+        "severity": "medium",
+        "title": "Standby entry lacks the required WUFx/RTC flag clearing precondition"
+      },
+      "verification": {
+        "pdf_check": {
+          "status": "verified",
+          "cited_page": 436,
+          "matched_page": 436,
+          "exact_on_cited": true
+        },
+        "fw_check": {
+          "status": "verified",
+          "verified": true,
+          "matched_path": "soc/st/stm32/stm32u5x/power.c",
+          "claimed_line": 85,
+          "matched_line": 86
+        },
+        "svd_check": {
+          "found": true,
+          "peripheral": "PWR",
+          "base_address_hex": "0x46020800",
+          "register": "PWR_WUSR",
+          "absolute_address_hex": "0x46020844",
+          "offset_hex": "0x0044",
+          "reset_value_hex": "0x00000000",
+          "access": "read-write",
+          "register_schema": {
+            "name": "PWR_WUSR",
+            "offset_hex": "0x0044",
+            "size": 32,
+            "reset_value_hex": "0x00000000",
+            "access": "read-write",
+            "fields": [
+              {
+                "name": "WUF1",
+                "lsb": 0,
+                "msb": 0,
+                "width": 1,
+                "mask_hex": "0x00000001",
+                "access": "read-only",
+                "description": "Wakeup flag 1 This bit is set when a wakeup event is detected on WKUP1 pin. This bit is cleared by writing 1 in the CWUF1 bit of PWR_WUSCR when WUSEL ≠ 11, or by hardware when WUPEN1 = 0."
+              },
+              {
+                "name": "WUF2",
+                "lsb": 1,
+                "msb": 1,
+                "width": 1,
+                "mask_hex": "0x00000002",
+                "access": "read-only",
+                "description": "Wakeup flag 2 This bit is set when a wakeup event is detected on WKUP2 pin. This bit is cleared by writing 1 in the CWUF2 bit of PWR_WUSCR when WUSEL ≠ 11, or by hardware when WUPEN2 = 0."
+              },
+              {
+                "name": "WUF3",
+                "lsb": 2,
+                "msb": 2,
+                "width": 1,
+                "mask_hex": "0x00000004",
+                "access": "read-only",
+                "description": "Wakeup flag 3 This bit is set when a wakeup event is detected on WKUP3 pin. This bit is cleared by writing 1 in the CWUF3 bit of PWR_WUSCR when WUSEL ≠ 11, or by hardware when WUPEN3 = 0."
+              },
+              {
+                "name": "WUF4",
+                "lsb": 3,
+                "msb": 3,
+                "width": 1,
+                "mask_hex": "0x00000008",
+                "access": "read-only",
+                "description": "Wakeup flag 4 This bit is set when a wakeup event is detected on WKUP4 pin. This bit is cleared by writing 1 in the CWUF4 bit of PWR_WUSCR when WUSEL ≠ 11, or by hardware when WUPEN4 = 0."
+              },
+              {
+                "name": "WUF5",
+                "lsb": 4,
+                "msb": 4,
+                "width": 1,
+                "mask_hex": "0x00000010",
+                "access": "read-only",
+                "description": "Wakeup flag 5 This bit is set when a wakeup event is detected on WKUP5 pin. This bit is cleared by writing 1 in the CWUF5 bit of PWR_WUSCR when WUSEL ≠ 11, or by hardware when WUPEN5 = 0."
+              },
+              {
+                "name": "WUF6",
+                "lsb": 5,
+                "msb": 5,
+                "width": 1,
+                "mask_hex": "0x00000020",
+                "access": "read-only",
+                "description": "Wakeup flag 6 This bit is set when a wakeup event is detected on WKUP6 pin. This bit is cleared by writing 1 in the CWUF6 bit of PWR_WUSCR when WUSEL ≠ 11, or by hardware when WUPEN6 = 0. If WUSEL = 11, this bit is clear"
+              },
+              {
+                "name": "WUF7",
+                "lsb": 6,
+                "msb": 6,
+                "width": 1,
+                "mask_hex": "0x00000040",
+                "access": "read-only",
+                "description": "Wakeup flag 7 This bit is set when a wakeup event is detected on WKUP7 pin. This bit is cleared by writing 1 in the CWUF7 bit of PWR_WUSCR when WUSEL ≠ 11, or by hardware when WUPEN7 = 0. If WUSEL = 11, this bit is clear"
+              },
+              {
+                "name": "WUF8",
+                "lsb": 7,
+                "msb": 7,
+                "width": 1,
+                "mask_hex": "0x00000080",
+                "access": "read-only",
+                "description": "Wakeup flag 8 This bit is set when a wakeup event is detected on WKUP8 pin. This bit is cleared by writing 1 in the CWUF8 bit of PWR_WUSCR when WUSEL ≠ 11, or by hardware when WUPEN8 = 0. If WUSEL = 11, this bit is clear"
+              }
+            ]
+          },
+          "bitfield_found": false,
+          "reason": "Bitfield 'PWR_WUSR.WUFx; RTC_SR wake-up flags' not in PWR->PWR_WUSR"
+        },
+        "snap_check": {
+          "noul": 0.9955050349235535,
+          "elapsed_s": 1.25
+        },
+        "fully_grounded": true,
+        "partially_grounded": true
+      },
+      "ground_truth": {
+        "mechanism_hit": false,
+        "grounded_hit": false,
+        "strict_hit": false,
+        "file_match": true,
+        "errata_section_hits": [],
+        "keyword_hits": []
+      }
+    }
+  ]
+}

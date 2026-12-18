@@ -1,0 +1,765 @@
+{
+  "case_id": "u5_stop2_errata",
+  "family": "stm32u5",
+  "fix_sha": "0523bcbc",
+  "arm": "full",
+  "seed": 0,
+  "reasoning_effort": "low",
+  "estimated_input_tokens": 3174228,
+  "prompt_tokens": 3725273,
+  "cached_tokens": 3725184,
+  "completion_tokens": 8247,
+  "reasoning_tokens": 6452,
+  "elapsed_s": 148.72,
+  "plan_meta": null,
+  "request_sha256": "11186db0f1ad7f0679881a9aa18fedfc907c5005c221cc26471cbdc30d9eae5e",
+  "response_sha256": "b04b2da7029839fb3c50cc9f828a4338e4eb497bf5e763b7171dbdb8580a9e4f",
+  "summary": {
+    "total_findings": 4,
+    "pdf_verified_quotes": 4,
+    "pdf_located_quotes": 4,
+    "fw_verified": 4,
+    "svd_verified": 3,
+    "mechanism_hit": true,
+    "grounded_hit": true,
+    "strict_hit": true,
+    "components_total": 2,
+    "components_hit": 2
+  },
+  "findings": [
+    {
+      "finding": {
+        "bitfield": "PLL2ON, PLL3ON, HSI48ON, SHSION",
+        "confidence": "medium",
+        "cross_file_deps": [
+          "RCC clock driver must disable PLL2/PLL3/HSI48/SHSI and wait for PLL2RDY/PLL3RDY/HSI48RDY/SHSIRDY before the Stop2/Stop3 entry sequence."
+        ],
+        "doc_code": "ES0499",
+        "doc_page": 8,
+        "doc_quote": "Switch off PLL2, PLL3, HSI48, and SHSI, then wait for the corresponding ready flags",
+        "doc_section": "2.2.5 Device hang-up can occur when wakeup request received a few clock cycles before entering Stop 2 or Stop 3 mode",
+        "fix_patch": "static void pwr_stop_disable_plls(void)\n{\n\tLL_RCC_PLL2_Disable();\n\twhile (LL_RCC_PLL2_IsReady()) { }\n\tLL_RCC_PLL3_Disable();\n\twhile (LL_RCC_PLL3_IsReady()) { }\n\tLL_RCC_HSI48_Disable();\n\twhile (LL_RCC_HSI48_IsReady()) { }\n\tLL_RCC_SHSI_Disable();\n\twhile (LL_RCC_SHSI_IsReady()) { }\n}\n/* call pwr_stop_disable_plls() before LL_PWR_SetPowerMode(LL_PWR_STOP2_MODE/STOP3_MODE) */",
+        "fw_file": "soc/st/stm32/stm32u5x/power.c",
+        "fw_line": 54,
+        "fw_quote": "LL_PWR_SetPowerMode(LL_PWR_STOP2_MODE);",
+        "id": "F1",
+        "peripheral": "RCC",
+        "register": "RCC_CR",
+        "root_cause": "The Stop2 path does not shut down PLL2, PLL3, HSI48 or SHSI before entering low-power mode. If any of these oscillators is active, a wake-up request arriving in the documented few-cycle entry window can hang the device.",
+        "severity": "high",
+        "title": "Stop2/Stop3 entry does not apply ES0499 2.2.5 PLL/HSI48/SHSI shutdown workaround"
+      },
+      "verification": {
+        "pdf_check": {
+          "status": "verified",
+          "cited_page": 8,
+          "matched_page": 8,
+          "exact_on_cited": true
+        },
+        "fw_check": {
+          "status": "verified",
+          "verified": true,
+          "matched_path": "soc/st/stm32/stm32u5x/power.c",
+          "claimed_line": 54,
+          "matched_line": 55
+        },
+        "svd_check": {
+          "found": true,
+          "peripheral": "RCC",
+          "base_address_hex": "0x46020C00",
+          "register": "RCC_CR",
+          "absolute_address_hex": "0x46020C00",
+          "offset_hex": "0x0000",
+          "reset_value_hex": "0x00000035",
+          "access": "read-write",
+          "register_schema": {
+            "name": "RCC_CR",
+            "offset_hex": "0x0000",
+            "size": 32,
+            "reset_value_hex": "0x00000035",
+            "access": "read-write",
+            "fields": [
+              {
+                "name": "MSISON",
+                "lsb": 0,
+                "msb": 0,
+                "width": 1,
+                "mask_hex": "0x00000001",
+                "access": "read-write",
+                "description": "MSIS clock enable This bit is set and cleared by software. It is cleared by hardware to stop the MSIS oscillator when entering Stop, Standby or Shutdown mode. This bit is set by hardware to force the�MSIS oscillator on w"
+              },
+              {
+                "name": "MSIKERON",
+                "lsb": 1,
+                "msb": 1,
+                "width": 1,
+                "mask_hex": "0x00000002",
+                "access": "read-write",
+                "description": "MSI enable for some peripheral kernels This bit is set and cleared by software to force MSI ON even in Stop modes. Keeping the MSI on in Stop mode allows the communication speed not to be reduced by the MSI startup time."
+              },
+              {
+                "name": "MSISRDY",
+                "lsb": 2,
+                "msb": 2,
+                "width": 1,
+                "mask_hex": "0x00000004",
+                "access": "read-only",
+                "description": "MSIS clock ready flag This bit is set by hardware to indicate that the MSIS oscillator is stable. It is set only when MSIS is enabled by software (by setting MSISON). Note: Once the MSISON bit is cleared, MSISRDY goes lo"
+              },
+              {
+                "name": "MSIPLLEN",
+                "lsb": 3,
+                "msb": 3,
+                "width": 1,
+                "mask_hex": "0x00000008",
+                "access": "read-write",
+                "description": "MSI clock PLL-mode enable This bit is set and cleared by software to enable/disable the PLL part of the MSI clock source. MSIPLLEN must be enabled after LSE is enabled (LSEON enabled) and ready (LSERDY set by hardware). "
+              },
+              {
+                "name": "MSIKON",
+                "lsb": 4,
+                "msb": 4,
+                "width": 1,
+                "mask_hex": "0x00000010",
+                "access": "read-write",
+                "description": "MSIK clock enable This bit is set and cleared by software. It is cleared by hardware to stop the MSIK when entering Stop, Standby, or Shutdown mode. This bit is set by hardware to force the MSIK oscillator ON when exitin"
+              },
+              {
+                "name": "MSIKRDY",
+                "lsb": 5,
+                "msb": 5,
+                "width": 1,
+                "mask_hex": "0x00000020",
+                "access": "read-only",
+                "description": "MSIK clock ready flag This bit is set by hardware to indicate that the MSIK is stable. It is set only when MSI kernel oscillator is enabled by software by setting MSIKON. Note: Once MSIKON bit is cleared, MSIKRDY goes lo"
+              },
+              {
+                "name": "MSIPLLSEL",
+                "lsb": 6,
+                "msb": 6,
+                "width": 1,
+                "mask_hex": "0x00000040",
+                "access": "read-write",
+                "description": "MSI clock with PLL mode selection This bit is set and cleared by software to select which MSI output clock uses the PLL mode. It�can be written only when the MSI PLL mode is disabled (MSIPLLEN = 0). Note: If the MSI kern"
+              },
+              {
+                "name": "MSIPLLFAST",
+                "lsb": 7,
+                "msb": 7,
+                "width": 1,
+                "mask_hex": "0x00000080",
+                "access": "read-write",
+                "description": "MSI PLL mode fast startup This bit is set and reset by software to enable/disable the fast PLL mode start-up of the MSI clock source. This bit is used only if PLL mode is selected (MSIPLLEN = 1). The fast start-up featur"
+              },
+              {
+                "name": "HSION",
+                "lsb": 8,
+                "msb": 8,
+                "width": 1,
+                "mask_hex": "0x00000100",
+                "access": "read-write",
+                "description": "HSI16 clock enable This bit is set and cleared by software. It is cleared by hardware to stop the HSI16 oscillator when entering Stop, Standby, or Shutdown mode. This bit is set by hardware to force the�HSI16 oscillator "
+              },
+              {
+                "name": "HSIKERON",
+                "lsb": 9,
+                "msb": 9,
+                "width": 1,
+                "mask_hex": "0x00000200",
+                "access": "read-write",
+                "description": "HSI16 enable for some peripheral kernels This bit is set and cleared by software to force HSI16 ON even in Stop modes. Keeping HSI16 on in Stop mode allows the communication speed not to be reduced by the HSI16 startup t"
+              },
+              {
+                "name": "HSIRDY",
+                "lsb": 10,
+                "msb": 10,
+                "width": 1,
+                "mask_hex": "0x00000400",
+                "access": "read-only",
+                "description": "HSI16 clock ready flag This bit is set by hardware to indicate that HSI16 oscillator is stable. It is set only when HSI16 is enabled by software (by setting HSION). Note: Once the HSION bit is cleared, HSIRDY goes low af"
+              },
+              {
+                "name": "HSI48ON",
+                "lsb": 12,
+                "msb": 12,
+                "width": 1,
+                "mask_hex": "0x00001000",
+                "access": "read-write",
+                "description": "HSI48 clock enable This bit is set and cleared by software. It is cleared by hardware to stop the HSI48 when entering in Stop, Standby, or Shutdown modes."
+              },
+              {
+                "name": "HSI48RDY",
+                "lsb": 13,
+                "msb": 13,
+                "width": 1,
+                "mask_hex": "0x00002000",
+                "access": "read-only",
+                "description": "HSI48 clock ready flag This bit is set by hardware to indicate that HSI48 oscillator is stable. Itis set only when HSI48 is enabled by software (by setting HSI48ON)."
+              },
+              {
+                "name": "SHSION",
+                "lsb": 14,
+                "msb": 14,
+                "width": 1,
+                "mask_hex": "0x00004000",
+                "access": "read-write",
+                "description": "SHSI clock enable This bit is set and cleared by software. It is cleared by hardware to stop the SHSI when entering in Stop, Standby, or Shutdown modes."
+              },
+              {
+                "name": "SHSIRDY",
+                "lsb": 15,
+                "msb": 15,
+                "width": 1,
+                "mask_hex": "0x00008000",
+                "access": "read-only",
+                "description": "SHSI clock ready flag This bit is set by hardware to indicate that the SHSI oscillator is stable. It is set only when SHSI is enabled by software (by setting SHSION). Note: Once the SHSION bit is cleared, SHSIRDY goes lo"
+              },
+              {
+                "name": "HSEON",
+                "lsb": 16,
+                "msb": 16,
+                "width": 1,
+                "mask_hex": "0x00010000",
+                "access": "read-write",
+                "description": "HSE clock enable This bit is set and cleared by software. It is cleared by hardware to stop the HSE oscillator when entering Stop, Standby, or Shutdown mode. This bit cannot be reset if the HSE oscillator is used directl"
+              },
+              {
+                "name": "HSERDY",
+                "lsb": 17,
+                "msb": 17,
+                "width": 1,
+                "mask_hex": "0x00020000",
+                "access": "read-only",
+                "description": "HSE clock ready flag This bit is set by hardware to indicate that the HSE oscillator is stable. Note: Once the HSEON bit is cleared, HSERDY goes low after six HSE clock cycles."
+              },
+              {
+                "name": "HSEBYP",
+                "lsb": 18,
+                "msb": 18,
+                "width": 1,
+                "mask_hex": "0x00040000",
+                "access": "read-write",
+                "description": "HSE crystal oscillator bypass This bit is set and cleared by software to bypass the oscillator with an external clock. The�external clock must be enabled with the HSEON bit set, to be used by the device. This�bit can be "
+              },
+              {
+                "name": "CSSON",
+                "lsb": 19,
+                "msb": 19,
+                "width": 1,
+                "mask_hex": "0x00080000",
+                "access": "read-write",
+                "description": "Clock security system enable This bit is set by software to enable the clock security system. When CSSON is set, the clock detector is enabled by hardware when the HSE oscillator is ready, and disabled by hardware if a H"
+              },
+              {
+                "name": "HSEEXT",
+                "lsb": 20,
+                "msb": 20,
+                "width": 1,
+                "mask_hex": "0x00100000",
+                "access": "read-write",
+                "description": "HSE external clock bypass mode This bit is set and reset by software to select the external clock mode in bypass mode. External clock mode must be configured with HSEON bit to be used by the device. This bit can be writt"
+              },
+              {
+                "name": "PLL1ON",
+                "lsb": 24,
+                "msb": 24,
+                "width": 1,
+                "mask_hex": "0x01000000",
+                "access": "read-write",
+                "description": "PLL1 enable This bit is set and cleared by software to enable the main PLL. It is cleared by hardware when entering Stop, Standby, or Shutdown mode. This bit cannot be reset if the PLL1 clock is used as the system clock."
+              },
+              {
+                "name": "PLL1RDY",
+                "lsb": 25,
+                "msb": 25,
+                "width": 1,
+                "mask_hex": "0x02000000",
+                "access": "read-only",
+                "description": "PLL1 clock ready flag This bit is set by hardware to indicate that the PLL1 is locked."
+              },
+              {
+                "name": "PLL2ON",
+                "lsb": 26,
+                "msb": 26,
+                "width": 1,
+                "mask_hex": "0x04000000",
+                "access": "read-write",
+                "description": "PLL2 enable This bit is set and cleared by software to enable PLL2. It is cleared by hardware when entering Stop, Standby, or Shutdown mode."
+              },
+              {
+                "name": "PLL2RDY",
+                "lsb": 27,
+                "msb": 27,
+                "width": 1,
+                "mask_hex": "0x08000000",
+                "access": "read-only",
+                "description": "PLL2 clock ready flag This bit is set by hardware to indicate that the PLL2 is locked."
+              },
+              {
+                "name": "PLL3ON",
+                "lsb": 28,
+                "msb": 28,
+                "width": 1,
+                "mask_hex": "0x10000000",
+                "access": "read-write",
+                "description": "PLL3 enable This bit is set and cleared by software to enable PLL3. It is cleared by hardware when entering Stop, Standby, or Shutdown mode."
+              },
+              {
+                "name": "PLL3RDY",
+                "lsb": 29,
+                "msb": 29,
+                "width": 1,
+                "mask_hex": "0x20000000",
+                "access": "read-only",
+                "description": "PLL3 clock ready flag This bit is set by hardware to indicate that the PLL3 is locked."
+              }
+            ]
+          },
+          "bitfield_found": true,
+          "bitfield": {
+            "name": "PLL2ON",
+            "lsb": 26,
+            "msb": 26,
+            "width": 1,
+            "mask_hex": "0x04000000",
+            "access": "read-write",
+            "description": "PLL2 enable This bit is set and cleared by software to enable PLL2. It is cleared by hardware when entering Stop, Standby, or Shutdown mode."
+          }
+        },
+        "snap_check": {
+          "noul": 0.9984400868415833,
+          "elapsed_s": 1.39
+        },
+        "fully_grounded": true,
+        "partially_grounded": true
+      },
+      "ground_truth": {
+        "mechanism_hit": true,
+        "grounded_hit": true,
+        "strict_hit": true,
+        "file_match": true,
+        "errata_section_hits": [
+          "2.2.5"
+        ],
+        "keyword_hits": [
+          "2.2.5",
+          "hsi48",
+          "pll2",
+          "pll3",
+          "shsi",
+          "stop 2"
+        ]
+      }
+    },
+    {
+      "finding": {
+        "bitfield": "EN, CACHEINV",
+        "confidence": "medium",
+        "cross_file_deps": [
+          "The ICACHE/DCACHE driver and MPU configuration must ensure the first cache line accessed after Stop2 exit is not the last line accessed before entry."
+        ],
+        "doc_code": "ES0499",
+        "doc_page": 11,
+        "doc_quote": "Disable ICACHE before entering then enable it back upon exiting Stop 2 or Stop 3 mode.",
+        "doc_section": "2.2.11 ICACHE and DCACHE access might be corrupted after exiting Stop 2 and Stop 3 modes",
+        "fix_patch": "/* before Stop2 entry */\nsys_cache_instr_disable();\nLL_PWR_SetPowerMode(LL_PWR_STOP2_MODE);\n/* after wake-up */\nsys_cache_instr_enable();",
+        "fw_file": "soc/st/stm32/stm32u5x/power.c",
+        "fw_line": 54,
+        "fw_quote": "LL_PWR_SetPowerMode(LL_PWR_STOP2_MODE);",
+        "id": "F2",
+        "peripheral": "ICACHE",
+        "register": "ICACHE_CR",
+        "root_cause": "The Stop2 path enters low-power mode without disabling or otherwise protecting ICACHE. ES0499 2.2.11 documents corruption of the first access to the same 128-bit cache line that was accessed last before Stop2 entry.",
+        "severity": "medium",
+        "title": "Stop2 entry lacks the ES0499 2.2.11 ICACHE workaround"
+      },
+      "verification": {
+        "pdf_check": {
+          "status": "verified",
+          "cited_page": 11,
+          "matched_page": 11,
+          "exact_on_cited": true
+        },
+        "fw_check": {
+          "status": "verified",
+          "verified": true,
+          "matched_path": "soc/st/stm32/stm32u5x/power.c",
+          "claimed_line": 54,
+          "matched_line": 55
+        },
+        "svd_check": {
+          "found": true,
+          "peripheral": "ICache",
+          "base_address_hex": "0x40030400",
+          "register": "ICACHE_CR",
+          "absolute_address_hex": "0x40030400",
+          "offset_hex": "0x0000",
+          "reset_value_hex": "0x00000004",
+          "access": "read-write",
+          "register_schema": {
+            "name": "ICACHE_CR",
+            "offset_hex": "0x0000",
+            "size": 32,
+            "reset_value_hex": "0x00000004",
+            "access": "read-write",
+            "fields": [
+              {
+                "name": "EN",
+                "lsb": 0,
+                "msb": 0,
+                "width": 1,
+                "mask_hex": "0x00000001",
+                "access": "read-write",
+                "description": "EN"
+              },
+              {
+                "name": "CACHEINV",
+                "lsb": 1,
+                "msb": 1,
+                "width": 1,
+                "mask_hex": "0x00000002",
+                "access": "write-only",
+                "description": "CACHEINV"
+              },
+              {
+                "name": "WAYSEL",
+                "lsb": 2,
+                "msb": 2,
+                "width": 1,
+                "mask_hex": "0x00000004",
+                "access": "read-write",
+                "description": "WAYSEL"
+              },
+              {
+                "name": "HITMEN",
+                "lsb": 16,
+                "msb": 16,
+                "width": 1,
+                "mask_hex": "0x00010000",
+                "access": "read-write",
+                "description": "HITMEN"
+              },
+              {
+                "name": "MISSMEN",
+                "lsb": 17,
+                "msb": 17,
+                "width": 1,
+                "mask_hex": "0x00020000",
+                "access": "read-write",
+                "description": "MISSMEN"
+              },
+              {
+                "name": "HITMRST",
+                "lsb": 18,
+                "msb": 18,
+                "width": 1,
+                "mask_hex": "0x00040000",
+                "access": "read-write",
+                "description": "HITMRST"
+              },
+              {
+                "name": "MISSMRST",
+                "lsb": 19,
+                "msb": 19,
+                "width": 1,
+                "mask_hex": "0x00080000",
+                "access": "read-write",
+                "description": "MISSMRST"
+              }
+            ]
+          },
+          "bitfield_found": true,
+          "bitfield": {
+            "name": "EN",
+            "lsb": 0,
+            "msb": 0,
+            "width": 1,
+            "mask_hex": "0x00000001",
+            "access": "read-write",
+            "description": "EN"
+          }
+        },
+        "snap_check": {
+          "noul": 0.9973934888839722,
+          "elapsed_s": 2.33
+        },
+        "fully_grounded": true,
+        "partially_grounded": true
+      },
+      "ground_truth": {
+        "mechanism_hit": true,
+        "grounded_hit": true,
+        "strict_hit": true,
+        "file_match": true,
+        "errata_section_hits": [
+          "2.2.11"
+        ],
+        "keyword_hits": [
+          "2.2.11",
+          "icache",
+          "stop 2"
+        ]
+      }
+    },
+    {
+      "finding": {
+        "bitfield": "EN, CACHEINV",
+        "confidence": "medium",
+        "cross_file_deps": [
+          "DCACHE1 is not touched by this file; the data cache driver and MPU/cacheability configuration must supply the remaining workaround."
+        ],
+        "doc_code": "ES0499",
+        "doc_page": 12,
+        "doc_quote": "Disable DCACHE1 before entering then enable it back upon exiting Stop 2 or Stop 3 mode.",
+        "doc_section": "2.2.11 ICACHE and DCACHE access might be corrupted after exiting Stop 2 and Stop 3 modes",
+        "fix_patch": "/* before Stop2/Stop3 entry */\nsys_cache_data_disable();\n/* after wake-up */\nsys_cache_data_enable();\n/* or, if DCACHE must stay enabled: read two locations in different DCACHE1 lines and discard the results after wake-up */",
+        "fw_file": "soc/st/stm32/stm32u5x/power.c",
+        "fw_line": 70,
+        "fw_quote": "sys_cache_instr_disable();",
+        "id": "F3",
+        "peripheral": "DCACHE1",
+        "register": "DCACHE_CR",
+        "root_cause": "The Stop3 path only disables the instruction cache. ES0499 2.2.11 also covers DCACHE1, whose first read after Stop2/Stop3 exit can return corrupted data if it hits the last line used before entry.",
+        "severity": "medium",
+        "title": "Stop3 cache workaround handles ICACHE but not DCACHE1"
+      },
+      "verification": {
+        "pdf_check": {
+          "status": "verified",
+          "cited_page": 12,
+          "matched_page": 12,
+          "exact_on_cited": true
+        },
+        "fw_check": {
+          "status": "verified",
+          "verified": true,
+          "matched_path": "soc/st/stm32/stm32u5x/power.c",
+          "claimed_line": 70,
+          "matched_line": 71
+        },
+        "svd_check": {
+          "found": true,
+          "peripheral": "DCACHE",
+          "base_address_hex": "0x40031400",
+          "register": "DCACHE_CR",
+          "absolute_address_hex": "0x40031400",
+          "offset_hex": "0x0000",
+          "reset_value_hex": "0x00000000",
+          "access": "read-write",
+          "register_schema": {
+            "name": "DCACHE_CR",
+            "offset_hex": "0x0000",
+            "size": 32,
+            "reset_value_hex": "0x00000000",
+            "access": "read-write",
+            "fields": [
+              {
+                "name": "EN",
+                "lsb": 0,
+                "msb": 0,
+                "width": 1,
+                "mask_hex": "0x00000001",
+                "access": "read-write",
+                "description": "EN"
+              },
+              {
+                "name": "CACHEINV",
+                "lsb": 1,
+                "msb": 1,
+                "width": 1,
+                "mask_hex": "0x00000002",
+                "access": "write-only",
+                "description": "CACHEINV"
+              },
+              {
+                "name": "CACHECMD",
+                "lsb": 8,
+                "msb": 10,
+                "width": 3,
+                "mask_hex": "0x00000700",
+                "access": "read-write",
+                "description": "CACHECMD"
+              },
+              {
+                "name": "STARTCMD",
+                "lsb": 11,
+                "msb": 11,
+                "width": 1,
+                "mask_hex": "0x00000800",
+                "access": "write-only",
+                "description": "STARTCMD"
+              },
+              {
+                "name": "RHITMEN",
+                "lsb": 16,
+                "msb": 16,
+                "width": 1,
+                "mask_hex": "0x00010000",
+                "access": "read-write",
+                "description": "RHITMEN"
+              },
+              {
+                "name": "RMISSMEN",
+                "lsb": 17,
+                "msb": 17,
+                "width": 1,
+                "mask_hex": "0x00020000",
+                "access": "read-write",
+                "description": "RMISSMEN"
+              },
+              {
+                "name": "RHITMRST",
+                "lsb": 18,
+                "msb": 18,
+                "width": 1,
+                "mask_hex": "0x00040000",
+                "access": "read-write",
+                "description": "RHITMRST"
+              },
+              {
+                "name": "RMISSMRST",
+                "lsb": 19,
+                "msb": 19,
+                "width": 1,
+                "mask_hex": "0x00080000",
+                "access": "read-write",
+                "description": "RMISSMRST"
+              },
+              {
+                "name": "WHITMEN",
+                "lsb": 20,
+                "msb": 20,
+                "width": 1,
+                "mask_hex": "0x00100000",
+                "access": "read-write",
+                "description": "WHITMEN"
+              },
+              {
+                "name": "WMISSMEN",
+                "lsb": 21,
+                "msb": 21,
+                "width": 1,
+                "mask_hex": "0x00200000",
+                "access": "read-write",
+                "description": "WMISSMEN"
+              },
+              {
+                "name": "WHITMRST",
+                "lsb": 22,
+                "msb": 22,
+                "width": 1,
+                "mask_hex": "0x00400000",
+                "access": "read-write",
+                "description": "WHITMRST"
+              },
+              {
+                "name": "WMISSMRST",
+                "lsb": 23,
+                "msb": 23,
+                "width": 1,
+                "mask_hex": "0x00800000",
+                "access": "read-write",
+                "description": "WMISSMRST"
+              },
+              {
+                "name": "HBURST",
+                "lsb": 31,
+                "msb": 31,
+                "width": 1,
+                "mask_hex": "0x80000000",
+                "access": "read-write",
+                "description": "HBURST"
+              }
+            ]
+          },
+          "bitfield_found": true,
+          "bitfield": {
+            "name": "EN",
+            "lsb": 0,
+            "msb": 0,
+            "width": 1,
+            "mask_hex": "0x00000001",
+            "access": "read-write",
+            "description": "EN"
+          }
+        },
+        "snap_check": {
+          "noul": 0.9942812919616699,
+          "elapsed_s": 2.25
+        },
+        "fully_grounded": true,
+        "partially_grounded": true
+      },
+      "ground_truth": {
+        "mechanism_hit": true,
+        "grounded_hit": true,
+        "strict_hit": true,
+        "file_match": true,
+        "errata_section_hits": [
+          "2.2.11"
+        ],
+        "keyword_hits": [
+          "2.2.11",
+          "icache",
+          "stop 2"
+        ]
+      }
+    },
+    {
+      "finding": {
+        "bitfield": "priority",
+        "confidence": "high",
+        "cross_file_deps": [
+          "RTC and TAMP interrupt priorities are configured by their respective drivers; PWR_S3WU must be numerically lower priority (higher priority value) than those sources."
+        ],
+        "doc_code": "ES0499",
+        "doc_page": 12,
+        "doc_quote": "Set the PWR_S3WU interrupt with a lower priority than the internal source interrupt (RTC or TAMP).",
+        "doc_section": "2.2.14 The PWR_S3WU interrupt is generated for internal wake-up sources (WUSELx = 11)",
+        "fix_patch": "/* Choose a priority numerically greater than the RTC/TAMP IRQ priority */\nIRQ_CONNECT(PWR_S3WU_IRQn, STM32_STOP3_WAKEUP_IRQ_PRIO, pwr_stop3_isr, 0, 0);\nBUILD_ASSERT(STM32_STOP3_WAKEUP_IRQ_PRIO > RTC_WAKEUP_IRQ_PRIO);",
+        "fw_file": "soc/st/stm32/stm32u5x/power.c",
+        "fw_line": 164,
+        "fw_quote": "IRQ_CONNECT(PWR_S3WU_IRQn, 0,",
+        "id": "F4",
+        "peripheral": "PWR / NVIC",
+        "register": "NVIC_IPR",
+        "root_cause": "When a WKUP line is configured for an internal wake-up source (WUSELx = 11), Stop3 wake-up raises both PWR_S3WU and the RTC/TAMP interrupt. The erratum requires PWR_S3WU to be lower priority so the internal source is serviced first; this code connects PWR_S3WU at priority 0, the highest priority.",
+        "severity": "medium",
+        "title": "PWR_S3WU IRQ priority violates ES0499 2.2.14 workaround"
+      },
+      "verification": {
+        "pdf_check": {
+          "status": "verified",
+          "cited_page": 12,
+          "matched_page": 12,
+          "exact_on_cited": true
+        },
+        "fw_check": {
+          "status": "verified",
+          "verified": true,
+          "matched_path": "soc/st/stm32/stm32u5x/power.c",
+          "claimed_line": 164,
+          "matched_line": 165
+        },
+        "svd_check": {
+          "found": false,
+          "reason": "Peripheral 'PWR / NVIC' not in SVD"
+        },
+        "snap_check": {
+          "noul": 0.45003435015678406,
+          "elapsed_s": 2.38
+        },
+        "fully_grounded": false,
+        "partially_grounded": true
+      },
+      "ground_truth": {
+        "mechanism_hit": false,
+        "grounded_hit": false,
+        "strict_hit": false,
+        "file_match": true,
+        "errata_section_hits": [],
+        "keyword_hits": []
+      }
+    }
+  ]
+}

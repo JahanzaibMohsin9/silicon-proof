@@ -1,0 +1,975 @@
+{
+  "case_id": "u5_stop2_errata",
+  "family": "stm32u5",
+  "fix_sha": "0523bcbc",
+  "arm": "hybrid_128k",
+  "seed": 0,
+  "reasoning_effort": "low",
+  "estimated_input_tokens": 129973,
+  "prompt_tokens": 149384,
+  "cached_tokens": 0,
+  "completion_tokens": 15238,
+  "reasoning_tokens": 12072,
+  "elapsed_s": 225.08,
+  "plan_meta": null,
+  "request_sha256": "147dd0da28b8875692934aadbf0db408015cea592e1ac5f8129024411ccb04b2",
+  "response_sha256": "5312ab8c48d5400b2450593a4207bfd72eb9b999042af36988ff9de9b2e355c6",
+  "summary": {
+    "total_findings": 7,
+    "pdf_verified_quotes": 7,
+    "pdf_located_quotes": 7,
+    "fw_verified": 7,
+    "svd_verified": 4,
+    "mechanism_hit": true,
+    "grounded_hit": true,
+    "strict_hit": true,
+    "components_total": 2,
+    "components_hit": 2
+  },
+  "findings": [
+    {
+      "finding": {
+        "id": "ES0499-2.2.5-STOP23-CLOCK-QUIESCE",
+        "severity": "high",
+        "title": "Stop 2/3 entry does not quiesce PLL2, PLL3, HSI48, or SHSI",
+        "doc_code": "ES0499",
+        "doc_section": "2.2.5",
+        "doc_page": 8,
+        "doc_quote": "Switch off PLL2, PLL3, HSI48, and SHSI, then wait for the corresponding ready flags",
+        "fw_file": "soc/st/stm32/stm32u5x/power.c",
+        "fw_line": 54,
+        "fw_quote": "\t\tLL_PWR_SetPowerMode(LL_PWR_STOP2_MODE);",
+        "peripheral": "RCC / PLL2, PLL3, HSI48, SHSI",
+        "register": "RCC_CR",
+        "bitfield": "PLL2ON, PLL3ON, HSI48ON, SHSION; ready flags PLL2RDY, PLL3RDY, HSI48RDY, SHSIRDY",
+        "cross_file_deps": [
+          "drivers/clock_control/clock_stm32_ll_c5.c configures the STM32U5 RCC clock tree.",
+          "soc/st/stm32/stm32u5x/power.c enters Stop 2 at line 54 and Stop 3 at line 72 without disabling these oscillators or waiting for their ready flags to clear."
+        ],
+        "root_cause": "The Stop 2/Stop 3 entry sequence can race with a wake-up request while PLL2, PLL3, HSI48, or SHSI are active, which the errata sheet says can hang the device. The firmware never performs the required quiesce-and-wait sequence before setting LPMS.",
+        "fix_patch": "/* before LL_PWR_SetPowerMode(LL_PWR_STOPx_MODE) */\nRCC->CR &= ~(RCC_CR_PLL2ON | RCC_CR_PLL3ON | RCC_CR_HSI48ON | RCC_CR_SHSION);\nwhile (RCC->CR & (RCC_CR_PLL2RDY | RCC_CR_PLL3RDY |\n                 RCC_CR_HSI48RDY | RCC_CR_SHSIRDY)) {\n\t/* wait until all four clocks are stopped */\n}",
+        "confidence": "medium"
+      },
+      "verification": {
+        "pdf_check": {
+          "status": "verified",
+          "cited_page": 8,
+          "matched_page": 8,
+          "exact_on_cited": true
+        },
+        "fw_check": {
+          "status": "verified",
+          "verified": true,
+          "matched_path": "soc/st/stm32/stm32u5x/power.c",
+          "claimed_line": 54,
+          "matched_line": 55
+        },
+        "svd_check": {
+          "found": true,
+          "peripheral": "RCC",
+          "base_address_hex": "0x46020C00",
+          "register": "RCC_CR",
+          "absolute_address_hex": "0x46020C00",
+          "offset_hex": "0x0000",
+          "reset_value_hex": "0x00000035",
+          "access": "read-write",
+          "register_schema": {
+            "name": "RCC_CR",
+            "offset_hex": "0x0000",
+            "size": 32,
+            "reset_value_hex": "0x00000035",
+            "access": "read-write",
+            "fields": [
+              {
+                "name": "MSISON",
+                "lsb": 0,
+                "msb": 0,
+                "width": 1,
+                "mask_hex": "0x00000001",
+                "access": "read-write",
+                "description": "MSIS clock enable This bit is set and cleared by software. It is cleared by hardware to stop the MSIS oscillator when entering Stop, Standby or Shutdown mode. This bit is set by hardware to force the�MSIS oscillator on w"
+              },
+              {
+                "name": "MSIKERON",
+                "lsb": 1,
+                "msb": 1,
+                "width": 1,
+                "mask_hex": "0x00000002",
+                "access": "read-write",
+                "description": "MSI enable for some peripheral kernels This bit is set and cleared by software to force MSI ON even in Stop modes. Keeping the MSI on in Stop mode allows the communication speed not to be reduced by the MSI startup time."
+              },
+              {
+                "name": "MSISRDY",
+                "lsb": 2,
+                "msb": 2,
+                "width": 1,
+                "mask_hex": "0x00000004",
+                "access": "read-only",
+                "description": "MSIS clock ready flag This bit is set by hardware to indicate that the MSIS oscillator is stable. It is set only when MSIS is enabled by software (by setting MSISON). Note: Once the MSISON bit is cleared, MSISRDY goes lo"
+              },
+              {
+                "name": "MSIPLLEN",
+                "lsb": 3,
+                "msb": 3,
+                "width": 1,
+                "mask_hex": "0x00000008",
+                "access": "read-write",
+                "description": "MSI clock PLL-mode enable This bit is set and cleared by software to enable/disable the PLL part of the MSI clock source. MSIPLLEN must be enabled after LSE is enabled (LSEON enabled) and ready (LSERDY set by hardware). "
+              },
+              {
+                "name": "MSIKON",
+                "lsb": 4,
+                "msb": 4,
+                "width": 1,
+                "mask_hex": "0x00000010",
+                "access": "read-write",
+                "description": "MSIK clock enable This bit is set and cleared by software. It is cleared by hardware to stop the MSIK when entering Stop, Standby, or Shutdown mode. This bit is set by hardware to force the MSIK oscillator ON when exitin"
+              },
+              {
+                "name": "MSIKRDY",
+                "lsb": 5,
+                "msb": 5,
+                "width": 1,
+                "mask_hex": "0x00000020",
+                "access": "read-only",
+                "description": "MSIK clock ready flag This bit is set by hardware to indicate that the MSIK is stable. It is set only when MSI kernel oscillator is enabled by software by setting MSIKON. Note: Once MSIKON bit is cleared, MSIKRDY goes lo"
+              },
+              {
+                "name": "MSIPLLSEL",
+                "lsb": 6,
+                "msb": 6,
+                "width": 1,
+                "mask_hex": "0x00000040",
+                "access": "read-write",
+                "description": "MSI clock with PLL mode selection This bit is set and cleared by software to select which MSI output clock uses the PLL mode. It�can be written only when the MSI PLL mode is disabled (MSIPLLEN = 0). Note: If the MSI kern"
+              },
+              {
+                "name": "MSIPLLFAST",
+                "lsb": 7,
+                "msb": 7,
+                "width": 1,
+                "mask_hex": "0x00000080",
+                "access": "read-write",
+                "description": "MSI PLL mode fast startup This bit is set and reset by software to enable/disable the fast PLL mode start-up of the MSI clock source. This bit is used only if PLL mode is selected (MSIPLLEN = 1). The fast start-up featur"
+              },
+              {
+                "name": "HSION",
+                "lsb": 8,
+                "msb": 8,
+                "width": 1,
+                "mask_hex": "0x00000100",
+                "access": "read-write",
+                "description": "HSI16 clock enable This bit is set and cleared by software. It is cleared by hardware to stop the HSI16 oscillator when entering Stop, Standby, or Shutdown mode. This bit is set by hardware to force the�HSI16 oscillator "
+              },
+              {
+                "name": "HSIKERON",
+                "lsb": 9,
+                "msb": 9,
+                "width": 1,
+                "mask_hex": "0x00000200",
+                "access": "read-write",
+                "description": "HSI16 enable for some peripheral kernels This bit is set and cleared by software to force HSI16 ON even in Stop modes. Keeping HSI16 on in Stop mode allows the communication speed not to be reduced by the HSI16 startup t"
+              },
+              {
+                "name": "HSIRDY",
+                "lsb": 10,
+                "msb": 10,
+                "width": 1,
+                "mask_hex": "0x00000400",
+                "access": "read-only",
+                "description": "HSI16 clock ready flag This bit is set by hardware to indicate that HSI16 oscillator is stable. It is set only when HSI16 is enabled by software (by setting HSION). Note: Once the HSION bit is cleared, HSIRDY goes low af"
+              },
+              {
+                "name": "HSI48ON",
+                "lsb": 12,
+                "msb": 12,
+                "width": 1,
+                "mask_hex": "0x00001000",
+                "access": "read-write",
+                "description": "HSI48 clock enable This bit is set and cleared by software. It is cleared by hardware to stop the HSI48 when entering in Stop, Standby, or Shutdown modes."
+              },
+              {
+                "name": "HSI48RDY",
+                "lsb": 13,
+                "msb": 13,
+                "width": 1,
+                "mask_hex": "0x00002000",
+                "access": "read-only",
+                "description": "HSI48 clock ready flag This bit is set by hardware to indicate that HSI48 oscillator is stable. Itis set only when HSI48 is enabled by software (by setting HSI48ON)."
+              },
+              {
+                "name": "SHSION",
+                "lsb": 14,
+                "msb": 14,
+                "width": 1,
+                "mask_hex": "0x00004000",
+                "access": "read-write",
+                "description": "SHSI clock enable This bit is set and cleared by software. It is cleared by hardware to stop the SHSI when entering in Stop, Standby, or Shutdown modes."
+              },
+              {
+                "name": "SHSIRDY",
+                "lsb": 15,
+                "msb": 15,
+                "width": 1,
+                "mask_hex": "0x00008000",
+                "access": "read-only",
+                "description": "SHSI clock ready flag This bit is set by hardware to indicate that the SHSI oscillator is stable. It is set only when SHSI is enabled by software (by setting SHSION). Note: Once the SHSION bit is cleared, SHSIRDY goes lo"
+              },
+              {
+                "name": "HSEON",
+                "lsb": 16,
+                "msb": 16,
+                "width": 1,
+                "mask_hex": "0x00010000",
+                "access": "read-write",
+                "description": "HSE clock enable This bit is set and cleared by software. It is cleared by hardware to stop the HSE oscillator when entering Stop, Standby, or Shutdown mode. This bit cannot be reset if the HSE oscillator is used directl"
+              },
+              {
+                "name": "HSERDY",
+                "lsb": 17,
+                "msb": 17,
+                "width": 1,
+                "mask_hex": "0x00020000",
+                "access": "read-only",
+                "description": "HSE clock ready flag This bit is set by hardware to indicate that the HSE oscillator is stable. Note: Once the HSEON bit is cleared, HSERDY goes low after six HSE clock cycles."
+              },
+              {
+                "name": "HSEBYP",
+                "lsb": 18,
+                "msb": 18,
+                "width": 1,
+                "mask_hex": "0x00040000",
+                "access": "read-write",
+                "description": "HSE crystal oscillator bypass This bit is set and cleared by software to bypass the oscillator with an external clock. The�external clock must be enabled with the HSEON bit set, to be used by the device. This�bit can be "
+              },
+              {
+                "name": "CSSON",
+                "lsb": 19,
+                "msb": 19,
+                "width": 1,
+                "mask_hex": "0x00080000",
+                "access": "read-write",
+                "description": "Clock security system enable This bit is set by software to enable the clock security system. When CSSON is set, the clock detector is enabled by hardware when the HSE oscillator is ready, and disabled by hardware if a H"
+              },
+              {
+                "name": "HSEEXT",
+                "lsb": 20,
+                "msb": 20,
+                "width": 1,
+                "mask_hex": "0x00100000",
+                "access": "read-write",
+                "description": "HSE external clock bypass mode This bit is set and reset by software to select the external clock mode in bypass mode. External clock mode must be configured with HSEON bit to be used by the device. This bit can be writt"
+              },
+              {
+                "name": "PLL1ON",
+                "lsb": 24,
+                "msb": 24,
+                "width": 1,
+                "mask_hex": "0x01000000",
+                "access": "read-write",
+                "description": "PLL1 enable This bit is set and cleared by software to enable the main PLL. It is cleared by hardware when entering Stop, Standby, or Shutdown mode. This bit cannot be reset if the PLL1 clock is used as the system clock."
+              },
+              {
+                "name": "PLL1RDY",
+                "lsb": 25,
+                "msb": 25,
+                "width": 1,
+                "mask_hex": "0x02000000",
+                "access": "read-only",
+                "description": "PLL1 clock ready flag This bit is set by hardware to indicate that the PLL1 is locked."
+              },
+              {
+                "name": "PLL2ON",
+                "lsb": 26,
+                "msb": 26,
+                "width": 1,
+                "mask_hex": "0x04000000",
+                "access": "read-write",
+                "description": "PLL2 enable This bit is set and cleared by software to enable PLL2. It is cleared by hardware when entering Stop, Standby, or Shutdown mode."
+              },
+              {
+                "name": "PLL2RDY",
+                "lsb": 27,
+                "msb": 27,
+                "width": 1,
+                "mask_hex": "0x08000000",
+                "access": "read-only",
+                "description": "PLL2 clock ready flag This bit is set by hardware to indicate that the PLL2 is locked."
+              },
+              {
+                "name": "PLL3ON",
+                "lsb": 28,
+                "msb": 28,
+                "width": 1,
+                "mask_hex": "0x10000000",
+                "access": "read-write",
+                "description": "PLL3 enable This bit is set and cleared by software to enable PLL3. It is cleared by hardware when entering Stop, Standby, or Shutdown mode."
+              },
+              {
+                "name": "PLL3RDY",
+                "lsb": 29,
+                "msb": 29,
+                "width": 1,
+                "mask_hex": "0x20000000",
+                "access": "read-only",
+                "description": "PLL3 clock ready flag This bit is set by hardware to indicate that the PLL3 is locked."
+              }
+            ]
+          },
+          "bitfield_found": true,
+          "bitfield": {
+            "name": "PLL2ON",
+            "lsb": 26,
+            "msb": 26,
+            "width": 1,
+            "mask_hex": "0x04000000",
+            "access": "read-write",
+            "description": "PLL2 enable This bit is set and cleared by software to enable PLL2. It is cleared by hardware when entering Stop, Standby, or Shutdown mode."
+          }
+        },
+        "snap_check": {
+          "noul": 0.9985230565071106,
+          "elapsed_s": 8.42
+        },
+        "fully_grounded": true,
+        "partially_grounded": true
+      },
+      "ground_truth": {
+        "mechanism_hit": true,
+        "grounded_hit": true,
+        "strict_hit": true,
+        "file_match": true,
+        "errata_section_hits": [
+          "2.2.5"
+        ],
+        "keyword_hits": [
+          "2.2.5",
+          "hsi48",
+          "pll2",
+          "pll3",
+          "shsi",
+          "stop 2"
+        ]
+      }
+    },
+    {
+      "finding": {
+        "id": "ES0499-2.2.11-STOP2-CACHE",
+        "severity": "high",
+        "title": "Stop 2 path applies no ICACHE/DCACHE1 errata workaround",
+        "doc_code": "ES0499",
+        "doc_section": "2.2.11",
+        "doc_page": 11,
+        "doc_quote": "After exiting Stop 2 or Stop 3 mode, the first instruction fetch or data read from a 128-bit ICACHE or DCACHE line is corrupted",
+        "fw_file": "soc/st/stm32/stm32u5x/power.c",
+        "fw_line": 54,
+        "fw_quote": "\t\tLL_PWR_SetPowerMode(LL_PWR_STOP2_MODE);",
+        "peripheral": "ICACHE / DCACHE1",
+        "register": "ICACHE_CR / DCACHE1_CR",
+        "bitfield": "EN",
+        "cross_file_deps": [
+          "soc/st/stm32/stm32u5x/soc.c lines 43-45 enable both instruction and data caches at boot.",
+          "soc/st/stm32/stm32u5x/power.c handles the instruction cache only for Stop 3 at line 70; the Stop 2 path at line 54 handles neither cache."
+        ],
+        "root_cause": "The errata workaround requires either disabling and re-enabling the caches around Stop 2/3 entry, or ensuring the first post-exit access is to a different cache line. The Stop 2 path does neither, so the first fetch/read after wake can return corrupted data.",
+        "fix_patch": "case 3: /* enter STOP2 mode */\n\tsys_cache_instr_disable();\n\tsys_cache_data_disable();\n\tLL_PWR_SetPowerMode(LL_PWR_STOP2_MODE);\n\tbreak;\n/* and in pm_state_exit_post_ops() for substate 3: */\n\tsys_cache_instr_enable();\n\tsys_cache_data_enable();",
+        "confidence": "high"
+      },
+      "verification": {
+        "pdf_check": {
+          "status": "verified",
+          "cited_page": 11,
+          "matched_page": 11,
+          "exact_on_cited": true
+        },
+        "fw_check": {
+          "status": "verified",
+          "verified": true,
+          "matched_path": "soc/st/stm32/stm32u5x/power.c",
+          "claimed_line": 54,
+          "matched_line": 55
+        },
+        "svd_check": {
+          "found": true,
+          "peripheral": "ICache",
+          "base_address_hex": "0x40030400",
+          "register": "ICACHE_CR",
+          "absolute_address_hex": "0x40030400",
+          "offset_hex": "0x0000",
+          "reset_value_hex": "0x00000004",
+          "access": "read-write",
+          "register_schema": {
+            "name": "ICACHE_CR",
+            "offset_hex": "0x0000",
+            "size": 32,
+            "reset_value_hex": "0x00000004",
+            "access": "read-write",
+            "fields": [
+              {
+                "name": "EN",
+                "lsb": 0,
+                "msb": 0,
+                "width": 1,
+                "mask_hex": "0x00000001",
+                "access": "read-write",
+                "description": "EN"
+              },
+              {
+                "name": "CACHEINV",
+                "lsb": 1,
+                "msb": 1,
+                "width": 1,
+                "mask_hex": "0x00000002",
+                "access": "write-only",
+                "description": "CACHEINV"
+              },
+              {
+                "name": "WAYSEL",
+                "lsb": 2,
+                "msb": 2,
+                "width": 1,
+                "mask_hex": "0x00000004",
+                "access": "read-write",
+                "description": "WAYSEL"
+              },
+              {
+                "name": "HITMEN",
+                "lsb": 16,
+                "msb": 16,
+                "width": 1,
+                "mask_hex": "0x00010000",
+                "access": "read-write",
+                "description": "HITMEN"
+              },
+              {
+                "name": "MISSMEN",
+                "lsb": 17,
+                "msb": 17,
+                "width": 1,
+                "mask_hex": "0x00020000",
+                "access": "read-write",
+                "description": "MISSMEN"
+              },
+              {
+                "name": "HITMRST",
+                "lsb": 18,
+                "msb": 18,
+                "width": 1,
+                "mask_hex": "0x00040000",
+                "access": "read-write",
+                "description": "HITMRST"
+              },
+              {
+                "name": "MISSMRST",
+                "lsb": 19,
+                "msb": 19,
+                "width": 1,
+                "mask_hex": "0x00080000",
+                "access": "read-write",
+                "description": "MISSMRST"
+              }
+            ]
+          },
+          "bitfield_found": true,
+          "bitfield": {
+            "name": "EN",
+            "lsb": 0,
+            "msb": 0,
+            "width": 1,
+            "mask_hex": "0x00000001",
+            "access": "read-write",
+            "description": "EN"
+          }
+        },
+        "snap_check": {
+          "noul": 0.9971852898597717,
+          "elapsed_s": 8.19
+        },
+        "fully_grounded": true,
+        "partially_grounded": true
+      },
+      "ground_truth": {
+        "mechanism_hit": true,
+        "grounded_hit": true,
+        "strict_hit": true,
+        "file_match": true,
+        "errata_section_hits": [
+          "2.2.11"
+        ],
+        "keyword_hits": [
+          "2.2.11",
+          "icache",
+          "stop 2"
+        ]
+      }
+    },
+    {
+      "finding": {
+        "id": "ES0499-2.2.11-STOP3-DCACHE",
+        "severity": "high",
+        "title": "Stop 3 path disables ICACHE but not DCACHE1",
+        "doc_code": "ES0499",
+        "doc_section": "2.2.11",
+        "doc_page": 12,
+        "doc_quote": "Disable DCACHE1 before entering then enable it back upon exiting Stop 2 or Stop 3 mode.",
+        "fw_file": "soc/st/stm32/stm32u5x/power.c",
+        "fw_line": 70,
+        "fw_quote": "\t\tsys_cache_instr_disable();",
+        "peripheral": "DCACHE1",
+        "register": "DCACHE1_CR",
+        "bitfield": "EN",
+        "cross_file_deps": [
+          "soc/st/stm32/stm32u5x/soc.c line 45 enables DCACHE1 at boot.",
+          "soc/st/stm32/stm32u5x/power.c disables only ICACHE before Stop 3 and re-enables only ICACHE after Stop 3."
+        ],
+        "root_cause": "The errata sheet gives separate workarounds for ICACHE and DCACHE1. Only the ICACHE workaround is implemented, so the first DCACHE1 read after Stop 3 can still be corrupted.",
+        "fix_patch": "/* Stop 3 entry */\nsys_cache_instr_disable();\nsys_cache_data_disable();\nLL_PWR_SetPowerMode(LL_PWR_STOP3_MODE);\n\n/* Stop 3 exit, before normal data accesses */\nsys_cache_data_enable();\nsys_cache_instr_enable();",
+        "confidence": "high"
+      },
+      "verification": {
+        "pdf_check": {
+          "status": "verified",
+          "cited_page": 12,
+          "matched_page": 12,
+          "exact_on_cited": true
+        },
+        "fw_check": {
+          "status": "verified",
+          "verified": true,
+          "matched_path": "soc/st/stm32/stm32u5x/power.c",
+          "claimed_line": 70,
+          "matched_line": 71
+        },
+        "svd_check": {
+          "found": false,
+          "peripheral": "DCACHE",
+          "reason": "Register 'DCACHE1_CR' not in DCACHE"
+        },
+        "snap_check": {
+          "noul": 0.9862027168273926,
+          "elapsed_s": 0.97
+        },
+        "fully_grounded": false,
+        "partially_grounded": true
+      },
+      "ground_truth": {
+        "mechanism_hit": true,
+        "grounded_hit": true,
+        "strict_hit": false,
+        "file_match": true,
+        "errata_section_hits": [
+          "2.2.11"
+        ],
+        "keyword_hits": [
+          "2.2.11",
+          "icache",
+          "stop 2"
+        ]
+      }
+    },
+    {
+      "finding": {
+        "id": "ES0499-2.2.14-PWR-S3WU-PRIORITY",
+        "severity": "medium",
+        "title": "PWR_S3WU installed at highest NVIC priority",
+        "doc_code": "ES0499",
+        "doc_section": "2.2.14",
+        "doc_page": 12,
+        "doc_quote": "Set the PWR_S3WU interrupt with a lower priority than the internal source interrupt (RTC or TAMP).",
+        "fw_file": "soc/st/stm32/stm32u5x/power.c",
+        "fw_line": 164,
+        "fw_quote": "\tIRQ_CONNECT(PWR_S3WU_IRQn, 0,",
+        "peripheral": "NVIC / PWR_S3WU",
+        "register": "NVIC_IPR (PWR_S3WU_IRQn)",
+        "bitfield": "priority",
+        "cross_file_deps": [
+          "RTC/TAMP drivers configure their own NVIC priorities elsewhere in the tree.",
+          "soc/st/stm32/stm32u5x/power.c assigns priority 0 (highest on Cortex-M) to PWR_S3WU."
+        ],
+        "root_cause": "With WUSELx = 11, wake-up from Stop 3 can raise both PWR_S3WU and the RTC/TAMP interrupt. Priority 0 makes PWR_S3WU run first, contrary to the errata workaround, and the handler may run without a valid PWR flag.",
+        "fix_patch": "/* Ensure RTC/TAMP priority is numerically lower than PWR_S3WU. */\nIRQ_CONNECT(PWR_S3WU_IRQn, 1, pwr_stop3_isr, 0, 0);\n/* Example: RTC/TAMP IRQ_CONNECT(..., 0, ...) */",
+        "confidence": "medium"
+      },
+      "verification": {
+        "pdf_check": {
+          "status": "verified",
+          "cited_page": 12,
+          "matched_page": 12,
+          "exact_on_cited": true
+        },
+        "fw_check": {
+          "status": "verified",
+          "verified": true,
+          "matched_path": "soc/st/stm32/stm32u5x/power.c",
+          "claimed_line": 164,
+          "matched_line": 165
+        },
+        "svd_check": {
+          "found": false,
+          "reason": "Peripheral 'NVIC / PWR_S3WU' not in SVD"
+        },
+        "snap_check": {
+          "noul": 0.6883583664894104,
+          "elapsed_s": 1.76
+        },
+        "fully_grounded": false,
+        "partially_grounded": true
+      },
+      "ground_truth": {
+        "mechanism_hit": false,
+        "grounded_hit": false,
+        "strict_hit": false,
+        "file_match": true,
+        "errata_section_hits": [],
+        "keyword_hits": []
+      }
+    },
+    {
+      "finding": {
+        "id": "RM0456-STOP3-RTC-TAMP-FLAGS",
+        "severity": "high",
+        "title": "Stop 3 entry clears PWR WUFx but not RTC/TAMP wake flags",
+        "doc_code": "RM0456",
+        "doc_section": "10.7.9 (Table 105)",
+        "doc_page": 434,
+        "doc_quote": "RTC/TAMP flags corresponding to the chosen wake-up source, cleared",
+        "fw_file": "soc/st/stm32/stm32u5x/power.c",
+        "fw_line": 68,
+        "fw_quote": "\t\tLL_PWR_ClearFlag_WU();",
+        "peripheral": "RTC / TAMP",
+        "register": "RTC_SR / TAMP_SR",
+        "bitfield": "WUTF, ALRAF, ALRBF, TAMP1F ... (the selected wake-up source flags)",
+        "cross_file_deps": [
+          "soc/st/stm32/stm32u5x/power.c pwr_stop3_isr clears only PWR WU flags after wake.",
+          "RTC/TAMP drivers own their event flags and may leave them set before Stop 3 entry."
+        ],
+        "root_cause": "The reference manual requires the RTC/TAMP flags for the chosen wake-up source to be cleared before Stop 3 entry. If they are set, Stop 3 entry completes but the device exits immediately.",
+        "fix_patch": "/* clear the selected RTC/TAMP wake-up source flags before Stop 3 */\nLL_PWR_ClearFlag_WU();\nLL_RTC_ClearFlag_WUT();\nLL_RTC_ClearFlag_ALRA();\nLL_RTC_ClearFlag_ALRB();\nLL_TAMP_ClearFlag_ALL();\nLL_PWR_SetPowerMode(LL_PWR_STOP3_MODE);",
+        "confidence": "high"
+      },
+      "verification": {
+        "pdf_check": {
+          "status": "verified",
+          "cited_page": 434,
+          "matched_page": 434,
+          "exact_on_cited": true
+        },
+        "fw_check": {
+          "status": "verified",
+          "verified": true,
+          "matched_path": "soc/st/stm32/stm32u5x/power.c",
+          "claimed_line": 68,
+          "matched_line": 38
+        },
+        "svd_check": {
+          "found": true,
+          "peripheral": "RTC",
+          "base_address_hex": "0x46007800",
+          "register": "SR",
+          "absolute_address_hex": "0x46007850",
+          "offset_hex": "0x0050",
+          "reset_value_hex": "0x00000000",
+          "access": "read-only",
+          "register_schema": {
+            "name": "SR",
+            "offset_hex": "0x0050",
+            "size": 32,
+            "reset_value_hex": "0x00000000",
+            "access": "read-only",
+            "fields": [
+              {
+                "name": "ALRAF",
+                "lsb": 0,
+                "msb": 0,
+                "width": 1,
+                "mask_hex": "0x00000001",
+                "access": "read-only",
+                "description": "ALRAF"
+              },
+              {
+                "name": "ALRBF",
+                "lsb": 1,
+                "msb": 1,
+                "width": 1,
+                "mask_hex": "0x00000002",
+                "access": "read-only",
+                "description": "ALRBF"
+              },
+              {
+                "name": "WUTF",
+                "lsb": 2,
+                "msb": 2,
+                "width": 1,
+                "mask_hex": "0x00000004",
+                "access": "read-only",
+                "description": "WUTF"
+              },
+              {
+                "name": "TSF",
+                "lsb": 3,
+                "msb": 3,
+                "width": 1,
+                "mask_hex": "0x00000008",
+                "access": "read-only",
+                "description": "TSF"
+              },
+              {
+                "name": "TSOVF",
+                "lsb": 4,
+                "msb": 4,
+                "width": 1,
+                "mask_hex": "0x00000010",
+                "access": "read-only",
+                "description": "TSOVF"
+              },
+              {
+                "name": "ITSF",
+                "lsb": 5,
+                "msb": 5,
+                "width": 1,
+                "mask_hex": "0x00000020",
+                "access": "read-only",
+                "description": "ITSF"
+              },
+              {
+                "name": "SSRUF",
+                "lsb": 6,
+                "msb": 6,
+                "width": 1,
+                "mask_hex": "0x00000040",
+                "access": "read-only",
+                "description": "SSRUF"
+              }
+            ]
+          },
+          "bitfield_found": true,
+          "bitfield": {
+            "name": "WUTF",
+            "lsb": 2,
+            "msb": 2,
+            "width": 1,
+            "mask_hex": "0x00000004",
+            "access": "read-only",
+            "description": "WUTF"
+          }
+        },
+        "snap_check": {
+          "noul": 0.9854426383972168,
+          "elapsed_s": 1.12
+        },
+        "fully_grounded": true,
+        "partially_grounded": true
+      },
+      "ground_truth": {
+        "mechanism_hit": false,
+        "grounded_hit": false,
+        "strict_hit": false,
+        "file_match": true,
+        "errata_section_hits": [],
+        "keyword_hits": []
+      }
+    },
+    {
+      "finding": {
+        "id": "RM0456-STANDBY-WUF-CLEAR",
+        "severity": "high",
+        "title": "Standby entry does not clear WUFx flags in PWR_WUSR",
+        "doc_code": "RM0456",
+        "doc_section": "10.7.10 (Table 106)",
+        "doc_page": 436,
+        "doc_quote": "– WUFx bits cleared in PWR_WUSR",
+        "fw_file": "soc/st/stm32/stm32u5x/power.c",
+        "fw_line": 85,
+        "fw_quote": "\tLL_PWR_SetPowerMode(LL_PWR_STANDBY_MODE);",
+        "peripheral": "PWR",
+        "register": "PWR_WUSR / PWR_WUSCR",
+        "bitfield": "WUFx / CWUFx",
+        "cross_file_deps": [
+          "soc/st/stm32/stm32u5x/poweroff.c line 22 clears WU flags before Shutdown.",
+          "soc/st/stm32/stm32u5x/power.c set_mode_standby() does not clear WU flags before selecting Standby."
+        ],
+        "root_cause": "Standby mode entry requires WUFx to be cleared. Without it, a pending wake-up flag can cause the Standby entry procedure to complete and immediately exit, or wake from the wrong source.",
+        "fix_patch": "void set_mode_standby(uint8_t substate_id)\n{\n\tARG_UNUSED(substate_id);\n\tLL_PWR_ClearFlag_WU();\n\tLL_PWR_SetPowerMode(LL_PWR_STANDBY_MODE);\n}",
+        "confidence": "high"
+      },
+      "verification": {
+        "pdf_check": {
+          "status": "verified",
+          "cited_page": 436,
+          "matched_page": 436,
+          "exact_on_cited": true
+        },
+        "fw_check": {
+          "status": "verified",
+          "verified": true,
+          "matched_path": "soc/st/stm32/stm32u5x/power.c",
+          "claimed_line": 85,
+          "matched_line": 86
+        },
+        "svd_check": {
+          "found": true,
+          "peripheral": "PWR",
+          "base_address_hex": "0x46020800",
+          "register": "PWR_WUSR",
+          "absolute_address_hex": "0x46020844",
+          "offset_hex": "0x0044",
+          "reset_value_hex": "0x00000000",
+          "access": "read-write",
+          "register_schema": {
+            "name": "PWR_WUSR",
+            "offset_hex": "0x0044",
+            "size": 32,
+            "reset_value_hex": "0x00000000",
+            "access": "read-write",
+            "fields": [
+              {
+                "name": "WUF1",
+                "lsb": 0,
+                "msb": 0,
+                "width": 1,
+                "mask_hex": "0x00000001",
+                "access": "read-only",
+                "description": "Wakeup flag 1 This bit is set when a wakeup event is detected on WKUP1 pin. This bit is cleared by writing 1 in the CWUF1 bit of PWR_WUSCR when WUSEL ≠ 11, or by hardware when WUPEN1 = 0."
+              },
+              {
+                "name": "WUF2",
+                "lsb": 1,
+                "msb": 1,
+                "width": 1,
+                "mask_hex": "0x00000002",
+                "access": "read-only",
+                "description": "Wakeup flag 2 This bit is set when a wakeup event is detected on WKUP2 pin. This bit is cleared by writing 1 in the CWUF2 bit of PWR_WUSCR when WUSEL ≠ 11, or by hardware when WUPEN2 = 0."
+              },
+              {
+                "name": "WUF3",
+                "lsb": 2,
+                "msb": 2,
+                "width": 1,
+                "mask_hex": "0x00000004",
+                "access": "read-only",
+                "description": "Wakeup flag 3 This bit is set when a wakeup event is detected on WKUP3 pin. This bit is cleared by writing 1 in the CWUF3 bit of PWR_WUSCR when WUSEL ≠ 11, or by hardware when WUPEN3 = 0."
+              },
+              {
+                "name": "WUF4",
+                "lsb": 3,
+                "msb": 3,
+                "width": 1,
+                "mask_hex": "0x00000008",
+                "access": "read-only",
+                "description": "Wakeup flag 4 This bit is set when a wakeup event is detected on WKUP4 pin. This bit is cleared by writing 1 in the CWUF4 bit of PWR_WUSCR when WUSEL ≠ 11, or by hardware when WUPEN4 = 0."
+              },
+              {
+                "name": "WUF5",
+                "lsb": 4,
+                "msb": 4,
+                "width": 1,
+                "mask_hex": "0x00000010",
+                "access": "read-only",
+                "description": "Wakeup flag 5 This bit is set when a wakeup event is detected on WKUP5 pin. This bit is cleared by writing 1 in the CWUF5 bit of PWR_WUSCR when WUSEL ≠ 11, or by hardware when WUPEN5 = 0."
+              },
+              {
+                "name": "WUF6",
+                "lsb": 5,
+                "msb": 5,
+                "width": 1,
+                "mask_hex": "0x00000020",
+                "access": "read-only",
+                "description": "Wakeup flag 6 This bit is set when a wakeup event is detected on WKUP6 pin. This bit is cleared by writing 1 in the CWUF6 bit of PWR_WUSCR when WUSEL ≠ 11, or by hardware when WUPEN6 = 0. If WUSEL = 11, this bit is clear"
+              },
+              {
+                "name": "WUF7",
+                "lsb": 6,
+                "msb": 6,
+                "width": 1,
+                "mask_hex": "0x00000040",
+                "access": "read-only",
+                "description": "Wakeup flag 7 This bit is set when a wakeup event is detected on WKUP7 pin. This bit is cleared by writing 1 in the CWUF7 bit of PWR_WUSCR when WUSEL ≠ 11, or by hardware when WUPEN7 = 0. If WUSEL = 11, this bit is clear"
+              },
+              {
+                "name": "WUF8",
+                "lsb": 7,
+                "msb": 7,
+                "width": 1,
+                "mask_hex": "0x00000080",
+                "access": "read-only",
+                "description": "Wakeup flag 8 This bit is set when a wakeup event is detected on WKUP8 pin. This bit is cleared by writing 1 in the CWUF8 bit of PWR_WUSCR when WUSEL ≠ 11, or by hardware when WUPEN8 = 0. If WUSEL = 11, this bit is clear"
+              }
+            ]
+          },
+          "bitfield_found": false,
+          "reason": "Bitfield 'WUFx / CWUFx' not in PWR->PWR_WUSR"
+        },
+        "snap_check": {
+          "noul": 0.995855987071991,
+          "elapsed_s": 8.61
+        },
+        "fully_grounded": true,
+        "partially_grounded": true
+      },
+      "ground_truth": {
+        "mechanism_hit": false,
+        "grounded_hit": false,
+        "strict_hit": false,
+        "file_match": true,
+        "errata_section_hits": [],
+        "keyword_hits": []
+      }
+    },
+    {
+      "finding": {
+        "id": "ES0499-2.2.2-MSI-200US",
+        "severity": "medium",
+        "title": "No 200 us MSI settling delay after Stop 3 or Standby exit",
+        "doc_code": "ES0499",
+        "doc_section": "2.2.2",
+        "doc_page": 8,
+        "doc_quote": "wait for 200 µs after exiting Standby or Stop 3 mode before using the MSI",
+        "fw_file": "soc/st/stm32/stm32u5x/power.c",
+        "fw_line": 121,
+        "fw_quote": "\t\t\tstm32_clock_control_standby_exit();",
+        "peripheral": "MSI (MSIS/MSIK)",
+        "register": "RCC_CR",
+        "bitfield": "MSION / MSIRDY",
+        "cross_file_deps": [
+          "drivers/clock_control/clock_stm32_ll_c5.c selects MSIS as the Stop wake-up clock when STM32_SYSCLK_SRC_MSIS is configured.",
+          "soc/st/stm32/stm32u5x/power.c restores clocks immediately at line 121 for Stop 3 and line 146 for Standby."
+        ],
+        "root_cause": "MSI can be up to 25% low for up to 200 us after exiting Standby or Stop 3. The firmware starts using it immediately for clock restoration, which can violate timing requirements for peripherals or wake-up code.",
+        "fix_patch": "/* immediately after wake-up from Standby/Stop3, before MSI accuracy matters */\nk_busy_wait(200);\nstm32_clock_control_standby_exit();",
+        "confidence": "medium"
+      },
+      "verification": {
+        "pdf_check": {
+          "status": "verified",
+          "cited_page": 8,
+          "matched_page": 8,
+          "exact_on_cited": true
+        },
+        "fw_check": {
+          "status": "verified",
+          "verified": true,
+          "matched_path": "soc/st/stm32/stm32u5x/power.c",
+          "claimed_line": 121,
+          "matched_line": 122
+        },
+        "svd_check": {
+          "found": false,
+          "reason": "Peripheral 'MSI (MSIS/MSIK)' not in SVD"
+        },
+        "snap_check": {
+          "error": "[WinError 10060] A connection attempt failed because the connected party did not properly respond after a period of time, or established connection failed because connected host has failed to respond"
+        },
+        "fully_grounded": false,
+        "partially_grounded": true
+      },
+      "ground_truth": {
+        "mechanism_hit": false,
+        "grounded_hit": false,
+        "strict_hit": false,
+        "file_match": true,
+        "errata_section_hits": [],
+        "keyword_hits": []
+      }
+    }
+  ]
+}

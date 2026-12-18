@@ -1,0 +1,492 @@
+{
+  "arm": "hybrid_128k",
+  "prompt_tokens": 132492,
+  "cached_tokens": 0,
+  "completion_tokens": 12600,
+  "elapsed_s": 148.77,
+  "total_findings": 4,
+  "cases_total": 6,
+  "cases_recovered": [],
+  "cases_strict": [],
+  "recall_count": 0,
+  "strict_count": 0,
+  "pdf_verified": 4,
+  "fw_verified": 3,
+  "findings": [
+    {
+      "finding": {
+        "id": "U5-I2C-001",
+        "severity": "high",
+        "title": "I2C peripheral left enabled (PE=1) when its clock is released before Stop-mode entry",
+        "doc_code": "RM0456",
+        "doc_section": "Section 65.5, I2C in low-power modes (Table 670)",
+        "doc_page": 2736,
+        "doc_quote": "If WUPEN = 0: the I2C must be disabled before entering Stop mode.",
+        "fw_file": "drivers/i2c/i2c_stm32_common.c",
+        "fw_line": 135,
+        "fw_quote": "ret = clock_control_off(clk, (clock_control_subsys_t)&cfg->pclken[0]);",
+        "peripheral": "I2C1 / I2C2 / I2C3 / I2C4",
+        "register": "I2C_CR1",
+        "bitfield": "PE (peripheral enable), together with WUPEN and DNF[3:0]",
+        "cross_file_deps": [
+          "drivers/i2c/i2c_stm32_common.c:163-165 (i2c_stm32_pm_action -> i2c_stm32_suspend)",
+          "drivers/i2c/i2c_stm32_common.c:178-196 (i2c_stm32_pm_get/put release the PM_STATE_SUSPEND_TO_IDLE and PM_STATE_SUSPEND_TO_RAM locks once the transfer is over, so the SoC may enter Stop 0/1/2)",
+          "drivers/i2c/i2c_stm32_common.c:232 (LL_I2C_Disable is only done in runtime_configure, never in the PM suspend path)"
+        ],
+        "root_cause": "i2c_stm32_suspend() only gates the peripheral clock and applies the sleep pin state. It never clears PE in I2C_CR1 (nor WUPEN/DNF), so when the system subsequently enters a Stop mode with wake-up from Stop disabled, the peripheral is still enabled with its clock removed - exactly the condition RM0456 forbids. The same driver already knows how to disable the peripheral (LL_I2C_Disable in i2c_stm32_runtime_configure), so this is an unguarded path, not a HAL limitation.",
+        "fix_patch": "int i2c_stm32_suspend(const struct device *dev)\n{\n\tconst struct i2c_stm32_config *cfg = dev->config;\n\tI2C_TypeDef *i2c = cfg->i2c;\n\t...\n\t/* RM0456 65.5: PE must be 0 before Stop when WUPEN = 0 */\n\tLL_I2C_Disable(i2c);\n\tret = clock_control_off(clk, (clock_control_subsys_t)&cfg->pclken[0]);\n\t...\n}",
+        "confidence": "high"
+      },
+      "verification": {
+        "pdf_check": {
+          "status": "verified",
+          "cited_page": 2736,
+          "matched_page": 2736,
+          "exact_on_cited": true
+        },
+        "fw_check": {
+          "status": "verified",
+          "verified": true,
+          "matched_path": "drivers/i2c/i2c_stm32_common.c",
+          "claimed_line": 135,
+          "matched_line": 136
+        },
+        "svd_check": {
+          "found": true,
+          "peripheral": "I2C1",
+          "base_address_hex": "0x40005400",
+          "register": "CR1",
+          "absolute_address_hex": "0x40005400",
+          "offset_hex": "0x0000",
+          "reset_value_hex": "0x00000000",
+          "access": "read-write",
+          "register_schema": {
+            "name": "CR1",
+            "offset_hex": "0x0000",
+            "size": 32,
+            "reset_value_hex": "0x00000000",
+            "access": "read-write",
+            "fields": [
+              {
+                "name": "PE",
+                "lsb": 0,
+                "msb": 0,
+                "width": 1,
+                "mask_hex": "0x00000001",
+                "access": "read-write",
+                "description": "Peripheral enable"
+              },
+              {
+                "name": "TXIE",
+                "lsb": 1,
+                "msb": 1,
+                "width": 1,
+                "mask_hex": "0x00000002",
+                "access": "read-write",
+                "description": "TX Interrupt enable"
+              },
+              {
+                "name": "RXIE",
+                "lsb": 2,
+                "msb": 2,
+                "width": 1,
+                "mask_hex": "0x00000004",
+                "access": "read-write",
+                "description": "RX Interrupt enable"
+              },
+              {
+                "name": "ADDRIE",
+                "lsb": 3,
+                "msb": 3,
+                "width": 1,
+                "mask_hex": "0x00000008",
+                "access": "read-write",
+                "description": "Address match interrupt enable (slave only)"
+              },
+              {
+                "name": "NACKIE",
+                "lsb": 4,
+                "msb": 4,
+                "width": 1,
+                "mask_hex": "0x00000010",
+                "access": "read-write",
+                "description": "Not acknowledge received interrupt enable"
+              },
+              {
+                "name": "STOPIE",
+                "lsb": 5,
+                "msb": 5,
+                "width": 1,
+                "mask_hex": "0x00000020",
+                "access": "read-write",
+                "description": "STOP detection Interrupt enable"
+              },
+              {
+                "name": "TCIE",
+                "lsb": 6,
+                "msb": 6,
+                "width": 1,
+                "mask_hex": "0x00000040",
+                "access": "read-write",
+                "description": "Transfer Complete interrupt enable"
+              },
+              {
+                "name": "ERRIE",
+                "lsb": 7,
+                "msb": 7,
+                "width": 1,
+                "mask_hex": "0x00000080",
+                "access": "read-write",
+                "description": "Error interrupts enable"
+              },
+              {
+                "name": "DNF",
+                "lsb": 8,
+                "msb": 11,
+                "width": 4,
+                "mask_hex": "0x00000F00",
+                "access": "read-write",
+                "description": "Digital noise filter"
+              },
+              {
+                "name": "ANFOFF",
+                "lsb": 12,
+                "msb": 12,
+                "width": 1,
+                "mask_hex": "0x00001000",
+                "access": "read-write",
+                "description": "Analog noise filter OFF"
+              },
+              {
+                "name": "TXDMAEN",
+                "lsb": 14,
+                "msb": 14,
+                "width": 1,
+                "mask_hex": "0x00004000",
+                "access": "read-write",
+                "description": "DMA transmission requests enable"
+              },
+              {
+                "name": "RXDMAEN",
+                "lsb": 15,
+                "msb": 15,
+                "width": 1,
+                "mask_hex": "0x00008000",
+                "access": "read-write",
+                "description": "DMA reception requests enable"
+              },
+              {
+                "name": "SBC",
+                "lsb": 16,
+                "msb": 16,
+                "width": 1,
+                "mask_hex": "0x00010000",
+                "access": "read-write",
+                "description": "Slave byte control"
+              },
+              {
+                "name": "NOSTRETCH",
+                "lsb": 17,
+                "msb": 17,
+                "width": 1,
+                "mask_hex": "0x00020000",
+                "access": "read-write",
+                "description": "Clock stretching disable"
+              },
+              {
+                "name": "WUPEN",
+                "lsb": 18,
+                "msb": 18,
+                "width": 1,
+                "mask_hex": "0x00040000",
+                "access": "read-write",
+                "description": "Wakeup from STOP enable"
+              },
+              {
+                "name": "GCEN",
+                "lsb": 19,
+                "msb": 19,
+                "width": 1,
+                "mask_hex": "0x00080000",
+                "access": "read-write",
+                "description": "General call enable"
+              },
+              {
+                "name": "SMBHEN",
+                "lsb": 20,
+                "msb": 20,
+                "width": 1,
+                "mask_hex": "0x00100000",
+                "access": "read-write",
+                "description": "SMBus Host address enable"
+              },
+              {
+                "name": "SMBDEN",
+                "lsb": 21,
+                "msb": 21,
+                "width": 1,
+                "mask_hex": "0x00200000",
+                "access": "read-write",
+                "description": "SMBus Device Default address enable"
+              },
+              {
+                "name": "ALERTEN",
+                "lsb": 22,
+                "msb": 22,
+                "width": 1,
+                "mask_hex": "0x00400000",
+                "access": "read-write",
+                "description": "SMBUS alert enable"
+              },
+              {
+                "name": "PECEN",
+                "lsb": 23,
+                "msb": 23,
+                "width": 1,
+                "mask_hex": "0x00800000",
+                "access": "read-write",
+                "description": "PEC enable"
+              },
+              {
+                "name": "FMP",
+                "lsb": 24,
+                "msb": 24,
+                "width": 1,
+                "mask_hex": "0x01000000",
+                "access": "read-write",
+                "description": "Fast-mode Plus 20 mA drive enable"
+              },
+              {
+                "name": "ADDRACLR",
+                "lsb": 30,
+                "msb": 30,
+                "width": 1,
+                "mask_hex": "0x40000000",
+                "access": "read-write",
+                "description": "Address match flag (ADDR) automatic clear"
+              },
+              {
+                "name": "STOPFACLR",
+                "lsb": 31,
+                "msb": 31,
+                "width": 1,
+                "mask_hex": "0x80000000",
+                "access": "read-write",
+                "description": "STOP detection flag (STOPF) automatic clear"
+              }
+            ]
+          },
+          "bitfield_found": true,
+          "bitfield": {
+            "name": "PE",
+            "lsb": 0,
+            "msb": 0,
+            "width": 1,
+            "mask_hex": "0x00000001",
+            "access": "read-write",
+            "description": "Peripheral enable"
+          }
+        },
+        "snap_check": {
+          "noul": 0.9894631505012512,
+          "elapsed_s": 1.14
+        },
+        "fully_grounded": true,
+        "partially_grounded": true
+      },
+      "matched_cases": {}
+    },
+    {
+      "finding": {
+        "id": "U5-I2C-002",
+        "severity": "medium",
+        "title": "I2C GPIOs may still draw extra VDD current in Stop 2/3 (analog noise filter and pull-ups not addressed on suspend)",
+        "doc_code": "ES0499",
+        "doc_section": "Section 2.4.1, Unexpected current consumption with GPIOs configured as I2C alternate functions",
+        "doc_page": 17,
+        "doc_quote": "Analog noise filter remains enabled (the ANFOFF bit of the I2C_CR1 register is cleared)",
+        "fw_file": "drivers/i2c/i2c_stm32_common.c",
+        "fw_line": 142,
+        "fw_quote": "ret = pinctrl_apply_state(cfg->pcfg, PINCTRL_STATE_SLEEP);",
+        "peripheral": "I2C1 / I2C2 / I2C3 / I2C4 and their SCL/SDA GPIOs",
+        "register": "I2C_CR1 (ANFOFF) and GPIOx_PUPDR",
+        "bitfield": "ANFOFF, PUPDR[1:0]",
+        "cross_file_deps": [
+          "drivers/i2c/i2c_stm32_common.c:128-151 (suspend path)",
+          "RM0456 p.2694: the analog filter is enabled by default and is only disabled by setting ANFOFF"
+        ],
+        "root_cause": "Before Stop 2/Stop 3 entry the erratum requires the pad to be analog, the pull-ups removed, or ANFOFF set. The suspend path only re-applies a board-defined sleep pinctrl state and never touches ANFOFF, so any board whose sleep state keeps the pads in I2C alternate function with a pull-up (the common case) keeps ~5 uA per pin of unexpected consumption. The erratum also notes that, when ANFOFF is disabled late, the I2C must first be configured before the pins - hence the ordering matters.",
+        "fix_patch": "In i2c_stm32_suspend(), before applying the sleep pinctrl:\n\t/* ES0499 2.4.1: disable analog filter before pads go to sleep */\n\ti2c->CR1 |= I2C_CR1_ANFOFF;\n\t/* and make sure the sleep pinctrl state is analog, no pull */\n(and document that pinctrl-1 must use GPIO_INPUT|GPIO_PULL_NONE or analog mode).",
+        "confidence": "medium"
+      },
+      "verification": {
+        "pdf_check": {
+          "status": "verified",
+          "cited_page": 17,
+          "matched_page": 17,
+          "exact_on_cited": true
+        },
+        "fw_check": {
+          "status": "verified",
+          "verified": true,
+          "matched_path": "drivers/i2c/i2c_stm32_common.c",
+          "claimed_line": 142,
+          "matched_line": 143
+        },
+        "svd_check": {
+          "found": false,
+          "reason": "Peripheral 'I2C1 / I2C2 / I2C3 / I2C4 and their SCL/SDA GPIOs' not in SVD"
+        },
+        "snap_check": {
+          "noul": 0.9936308264732361,
+          "elapsed_s": 1.34
+        },
+        "fully_grounded": false,
+        "partially_grounded": true
+      },
+      "matched_cases": {}
+    },
+    {
+      "finding": {
+        "id": "U5-LPUART-001",
+        "severity": "medium",
+        "title": "LPUART baud-rate computation accepts a BRR/kernel-clock ratio in the 3-4 range",
+        "doc_code": "ES0499",
+        "doc_section": "Section 2.22.3, Possible LPUART transmitter issue when using low BRR[15:0] value",
+        "doc_page": 35,
+        "doc_quote": "the ratio between the LPUART kernel clock and the baud rate programmed in the LPUART_BRR register (BRR[15:0]) is not an integer",
+        "fw_file": "drivers/serial/uart_stm32.c",
+        "fw_line": 258,
+        "fw_quote": "if (lpuartdiv >= STM32_LPUART_BRR_MIN_VALUE &&",
+        "peripheral": "LPUART1",
+        "register": "LPUART_BRR",
+        "bitfield": "BRR[15:0] (and PRESC[3:0] in LPUART_PRESC)",
+        "cross_file_deps": [
+          "drivers/serial/uart_stm32.c:255-267 (prescaler search loop, STM32U5 HAL2 path)",
+          "drivers/serial/uart_stm32.c:274-277 (non-prescaler path with the same 0x300 lower bound)",
+          "drivers/serial/uart_stm32.c:286-289 (only a debug __ASSERT, no runtime rejection)"
+        ],
+        "root_cause": "The only lower bound enforced is BRR >= 0x300 (ratio 3.0). With e.g. a 32.768 kHz kernel clock and 9600 baud, lpuartdiv resolves to 874 (ratio 3.41), which passes the check and is programmed, hitting the documented transmitter desynchronization. The prescaler loop cannot help since it only divides the kernel clock further, so the driver must reject the configuration (or require a faster kernel clock).",
+        "fix_patch": "if (lpuartdiv < STM32_LPUART_BRR_MIN_VALUE ||\n    lpuartdiv > STM32_LPUART_BRR_MASK ||\n    lpuartdiv < 0x400U /* ES0499 2.22.3: ratio in [3,4) is unsafe */) {\n\tLOG_ERR(\"Unable to set %s to %d: LPUART kernel clock too low\", dev->name, baud_rate);\n\treturn -EINVAL;\n}",
+        "confidence": "medium"
+      },
+      "verification": {
+        "pdf_check": {
+          "status": "verified",
+          "cited_page": 35,
+          "matched_page": 35,
+          "exact_on_cited": true
+        },
+        "fw_check": {
+          "status": "not_found",
+          "verified": false,
+          "matched_path": "drivers/serial/uart_stm32.c"
+        },
+        "svd_check": {
+          "found": true,
+          "peripheral": "LPUART1",
+          "base_address_hex": "0x46002400",
+          "register": "BRR",
+          "absolute_address_hex": "0x4600240C",
+          "offset_hex": "0x000C",
+          "reset_value_hex": "0x00000000",
+          "access": "read-write",
+          "register_schema": {
+            "name": "BRR",
+            "offset_hex": "0x000C",
+            "size": 32,
+            "reset_value_hex": "0x00000000",
+            "access": "read-write",
+            "fields": [
+              {
+                "name": "BRR",
+                "lsb": 0,
+                "msb": 19,
+                "width": 20,
+                "mask_hex": "0x000FFFFF",
+                "access": "read-write",
+                "description": "BRR"
+              }
+            ]
+          },
+          "bitfield_found": true,
+          "bitfield": {
+            "name": "BRR",
+            "lsb": 0,
+            "msb": 19,
+            "width": 20,
+            "mask_hex": "0x000FFFFF",
+            "access": "read-write",
+            "description": "BRR"
+          }
+        },
+        "snap_check": {
+          "noul": 0.9784969091415405,
+          "elapsed_s": 1.31
+        },
+        "fully_grounded": false,
+        "partially_grounded": false
+      },
+      "matched_cases": {
+        "u5_uart_rxdma_errata": {
+          "mechanism_hit": false,
+          "grounded_hit": false,
+          "strict_hit": false,
+          "file_match": true,
+          "errata_section_hits": [],
+          "keyword_hits": []
+        }
+      }
+    },
+    {
+      "finding": {
+        "id": "U5-PWR-001",
+        "severity": "low",
+        "title": "SoC devicetree hard-wires PC13 as a wake-up source while LSE can be enabled on the same pin",
+        "doc_code": "ES0499",
+        "doc_section": "Section 2.2.1, LSE crystal oscillator may be disturbed by transitions on PC13",
+        "doc_page": 2,
+        "doc_quote": "LSE crystal oscillator may be disturbed by transitions on PC13",
+        "fw_file": "dts/arm/st/u5/stm32u5.dtsi",
+        "fw_line": 969,
+        "fw_quote": "<&gpioc 13 STM32_PWR_WKUP_EVT_SRC_1>,",
+        "peripheral": "PWR wake-up controller / GPIOC PC13 / LSE oscillator",
+        "register": "PWR_WUCR (wake-up source selection), RCC_BDCR (LSEON, LSEDRV)",
+        "bitfield": "WUSELx / LSEON[1:0], LSEDRV[1:0]",
+        "cross_file_deps": [
+          "dts/arm/st/u5/stm32u5.dtsi:949-1013 (wakeup-controller and wkup@2)",
+          "dts/arm/st/u5/stm32u5.dtsi:120-126 (clk_lse node, enabled per board)"
+        ],
+        "root_cause": "PC13 is part of the SoC-level wake-up line description, and a board that enables clk_lse (32.768 kHz RTC clock) plus the wake-up controller will toggle PC13 while the LSE crystal is running, disturbing it. Both features are opt-in, so the impact is board-dependent, but nothing in the tree prevents the combination.",
+        "fix_patch": "Remove PC13 from the default wake-up source list in the SoC dtsi (let boards add it), or add a devicetree build assert forbidding `status = \"okay\"` on both clk_lse and the PC13 wake-up entry - and document that LSE must be bypassed if PC13 is needed.",
+        "confidence": "low"
+      },
+      "verification": {
+        "pdf_check": {
+          "status": "verified",
+          "cited_page": 2,
+          "matched_page": 2,
+          "exact_on_cited": true
+        },
+        "fw_check": {
+          "status": "verified",
+          "verified": true,
+          "matched_path": "dts/arm/st/u5/stm32u5.dtsi",
+          "claimed_line": 969,
+          "matched_line": 970
+        },
+        "svd_check": {
+          "found": false,
+          "reason": "Peripheral 'PWR wake-up controller / GPIOC PC13 / LSE oscillator' not in SVD"
+        },
+        "snap_check": {
+          "noul": 0.8957569599151611,
+          "elapsed_s": 1.16
+        },
+        "fully_grounded": false,
+        "partially_grounded": true
+      },
+      "matched_cases": {}
+    }
+  ]
+}

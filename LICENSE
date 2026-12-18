@@ -1,0 +1,34 @@
+MIT License
+
+Copyright (c) 2026 SiliconProof Contributors
+
+Permission is hereby granted, free of charge, to any person obtaining a copy
+of this software and associated documentation files (the "Software"), to deal
+in the Software without restriction, including without limitation the rights
+to use, copy, modify, merge, publish, distribute, sublicense, and/or sell
+copies of the Software, and to permit persons to whom the Software is
+furnished to do so, subject to the following conditions:
+
+The above copyright notice and this permission notice shall be included in all
+copies or substantial portions of the Software.
+
+THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR
+IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,
+FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE
+AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER
+LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
+OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
+SOFTWARE.
+
+---
+
+Third-Party Source & Documentation Attribution:
+- STMicroelectronics Reference Manuals (RM0456, RM0433, RM0090) and Errata Sheets
+  (ES0499, ES0392, ES0491, ES0182) are copyright STMicroelectronics. Full PDFs are
+  NOT redistributed in this repository; users fetch them directly from st.com via
+  `python -m siliconproof.corpus_fetch`. Short verbatim quotations and highlighted
+  page crops are included solely for technical verification and attribution.
+- ARM CMSIS-SVD files (`data/svd/*.svd`) originate from `cmsis-svd/cmsis-svd-data`
+  (Apache-2.0 / STMicroelectronics BSD-3-Clause headers preserved in source files).
+- Historical firmware excerpts reference upstream Zephyr RTOS commits
+  (Apache-2.0 License, https://github.com/zephyrproject-rtos/zephyr).

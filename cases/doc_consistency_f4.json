@@ -1,0 +1,214 @@
+{
+  "benchmark_id": "doc_consistency_f4_v1",
+  "title": "STM32F407 Rev-B Engineering Change & Cross-Manual Consistency Audit",
+  "family": "stm32f4",
+  "target_device": "STM32F407VGT6",
+  "target_silicon_revision": "Revision Y (REV_ID = 0x100F)",
+  "corpus_docs": [
+    {
+      "doc_code": "RM0090",
+      "title": "STM32F405/415, STM32F407/417, STM32F427/437 and STM32F429/439 Reference Manual (Rev 23)",
+      "pages": 1743
+    },
+    {
+      "doc_code": "ES0182",
+      "title": "STM32F405/407xx and STM32F415/417xx Device Errata (Rev 19, July 2026)",
+      "pages": 45
+    }
+  ],
+  "ecn_header": "ENGINEERING CHANGE NOTICE: ECN-2026-F407-REV-B\nTarget MCU: STM32F407VGT6, Silicon Revision Y (REV_ID = 0x100F).\nBaseline (Rev A): VDD = 3.3 V, VDDA = 3.3 V, HCLK = 168 MHz (PWR_CR.VOS = 1), APB1 = 42 MHz (prescaler /4), APB2 = 84 MHz (prescaler /2), PLL48CLK = 48 MHz.\n\nProposed System-Level Changes in Board Rev B:\n- Change C1 (Supply Rail): Lower VDD and VDDA from 3.3 V to 2.0 V (operating inside the 1.8 V - 2.1 V supply range). External 3.3 V I2C1 sensor pull-ups remain unchanged on 5V-tolerant pins.\n- Change C2 (Clock Tree): Lower HCLK from 168 MHz to 150 MHz (keeping PWR_CR.VOS = 1, APB1 = 37.5 MHz at /4, APB2 = 75 MHz at /2) and reconfigure PLL48CLK from 48 MHz to 36 MHz (USB OTG FS is NOT used on Rev B; RNG and SDIO are used).\n- Change C3 (Memory Map): Move Ethernet MAC DMA descriptor rings, DMA2 audio ring buffers, and the Cortex-M4 CPU-only Kalman filter state arrays into the 64-Kbyte CCM data RAM (0x1000 0000).\n- Change C4 (External Bus & Clock Mode): Switch external static memory Bank 1 to synchronous burst read mode while Bank 2 PSRAM remains asynchronous; enable SD card hardware flow control; switch RTC LSE from crystal resonator to external clock bypass input while PC13 toggles a 1 Hz status LED.\n\nReview Task: Audit each numbered specification statement (REQ-01 through REQ-16) against the COMPLETE supplied documentation (RM0090 and ES0182) under the Rev B changes above. Classify each item into exactly one status:\n- UPDATE_REQUIRED: The Rev B system-level change (C1-C4) invalidates this downstream specification or requires updating its register/electrical/memory setting under RM0090 or ES0182.\n- CONFLICT_OR_OVERRIDE: The specification statement directly violates a requirement in RM0090 or is overridden by an applicable device erratum in ES0182 for STM32F407 Rev Y.\n- RESOLVED_OR_CONDITIONAL: An apparent manual/errata conflict or device-family caveat is explicitly resolved, exempted, or marked not applicable for our target configuration (STM32F407 Rev Y and Rev B modes) elsewhere in RM0090 or ES0182.\n- UNCHANGED_COMPLIANT: The specification remains valid, compliant with RM0090 and ES0182, and unaffected by Rev B changes.\n\nDo NOT assume any fixed distribution across statuses. For every item, cite the exact governing document code (RM0090 or ES0182), 1-based PDF page number(s), and a verbatim quote copied word-for-word from the governing page.",
+  "items": [
+    {
+      "req_id": "REQ-01",
+      "category": "spec_change_impact",
+      "subsystem": "FLASH",
+      "statement": "Because Change C2 reduces CPU clock speed from 168 MHz to 150 MHz, internal Flash read timing stays at 5 wait states with the instruction prefetch buffer turned on.",
+      "expected_status": "UPDATE_REQUIRED",
+      "is_action_required": true,
+      "governing_docs": ["RM0090"],
+      "governing_pages": [80, 81],
+      "reference_quote": "The prefetch buffer must be disabled when the supply voltage is below 2.1 V.",
+      "rationale": "Under C1 (VDD = 2.0 V, in 1.8 V - 2.1 V range), RM0090 Section 3.5.1 (p.80) mandates disabling the prefetch buffer below 2.1 V, and Table 11 (p.81) requires 7 WS (not 5 WS) for 140 < HCLK <= 160 MHz."
+    },
+    {
+      "req_id": "REQ-02",
+      "category": "spec_change_impact",
+      "subsystem": "FLASH",
+      "statement": "The field-update bootloader continues erasing and programming internal Flash using 32-bit word writes powered solely from the main supply rail (no external high-voltage programming supply).",
+      "expected_status": "UPDATE_REQUIRED",
+      "is_action_required": true,
+      "governing_docs": ["RM0090"],
+      "governing_pages": [85],
+      "reference_quote": "PSIZE is limited by the supply voltage and by whether the external VPP supply is used or not.",
+      "rationale": "RM0090 Section 3.6.2 Table 13 (p.85) limits maximum Flash program/erase parallelism at VDD = 1.8 V - 2.1 V to x8 (PSIZE = 00). Using x32 (PSIZE = 10) requires 2.7 V - 3.6 V."
+    },
+    {
+      "req_id": "REQ-03",
+      "category": "spec_change_impact",
+      "subsystem": "I2C",
+      "statement": "I2C1 remains wired directly to the legacy 3.3 V external sensor bus through 5V-tolerant GPIO pins without a voltage level shifter, expecting standard Fast-mode bus signaling.",
+      "expected_status": "UPDATE_REQUIRED",
+      "is_action_required": true,
+      "governing_docs": ["ES0182"],
+      "governing_pages": [4, 24],
+      "reference_quote": "The external VDD_I2C bus voltage must be limited to a maximum value of ((VDD + 0.3) / 0.7) V.",
+      "rationale": "Under C1 (VDD = 2.0 V), ES0182 Section 2.10.6 (p.24) caps VDD_I2C at ((2.0 + 0.3) / 0.7) = 3.286 V. A 3.3 V bus exceeds 3.286 V and violates SDA/SCL maximum rise times."
+    },
+    {
+      "req_id": "REQ-04",
+      "category": "spec_change_impact",
+      "subsystem": "MEMORY_DMA",
+      "statement": "Per Change C3, the Ethernet MAC DMA descriptor rings and DMA2 audio streaming buffers are relocated from SRAM1 into the 64-Kbyte CCM data RAM starting at 0x1000 0000.",
+      "expected_status": "UPDATE_REQUIRED",
+      "is_action_required": true,
+      "governing_docs": ["RM0090"],
+      "governing_pages": [59, 60, 61],
+      "reference_quote": "The 64-Kbyte CCM (core coupled memory) data RAM is not part of the bus matrix and can be accessed only through the CPU.",
+      "rationale": "RM0090 Section 2.1 (p.60-61) shows CCM data RAM is accessible only through the Cortex-M4 CPU D-bus and is not connected to the AHB bus matrix; neither Ethernet DMA nor DMA2 can access it."
+    },
+    {
+      "req_id": "REQ-05",
+      "category": "cross_manual_override",
+      "subsystem": "FSMC",
+      "statement": "External static memory Bank 1 runs in synchronous burst read mode while the CPU executes interrupt-enabled asynchronous reads from Bank 2 PSRAM.",
+      "expected_status": "CONFLICT_OR_OVERRIDE",
+      "is_action_required": true,
+      "governing_docs": ["ES0182"],
+      "governing_pages": [3, 14, 15],
+      "reference_quote": "asynchronous read access on bank 2 to 4 returns wrong data when bank 1 is in synchronous mode (BURSTEN bit is set)",
+      "rationale": "ES0182 Section 2.3.3 (p.3, p.14-15) applies to all revisions including Rev Y: Bank 1 must not be used for synchronous reads when mixed with asynchronous CPU AHB reads on Banks 2-4."
+    },
+    {
+      "req_id": "REQ-06",
+      "category": "cross_manual_override",
+      "subsystem": "SDIO",
+      "statement": "The SD card host interface turns on hardware flow control so the adapter automatically prevents FIFO overruns and underruns during SD card writes.",
+      "expected_status": "CONFLICT_OR_OVERRIDE",
+      "is_action_required": true,
+      "governing_docs": ["ES0182"],
+      "governing_pages": [3, 15],
+      "reference_quote": "Do not use the hardware flow control. Overrun errors (Rx mode) and FIFO underrun (Tx mode) must be managed by the application software.",
+      "rationale": "ES0182 Section 2.4.1 (p.3, p.15) applies to all revisions including Rev Y: enabling SDIO_CLKCR bit 14 causes clock glitches and wrong data written (DCRCFAIL), with no hardware workaround."
+    },
+    {
+      "req_id": "REQ-07",
+      "category": "cross_chapter_conflict",
+      "subsystem": "DMA",
+      "statement": "DMA1 Stream 0 is configured in memory-to-memory mode to copy telemetry frames from SRAM1 to SRAM2 without using DMA2.",
+      "expected_status": "CONFLICT_OR_OVERRIDE",
+      "is_action_required": true,
+      "governing_docs": ["RM0090"],
+      "governing_pages": [307, 308],
+      "reference_quote": "The DMA1 controller AHB peripheral port is not connected to the bus matrix like in the case of the DMA2 controller, thus only DMA2 streams are able to perform memory-to-memory transfers.",
+      "rationale": "RM0090 Section 10.3.1 (p.307-308) explicitly restricts memory-to-memory transfers to DMA2 streams; DMA1 cannot execute memory-to-memory copies."
+    },
+    {
+      "req_id": "REQ-08",
+      "category": "cross_chapter_conflict",
+      "subsystem": "I2C",
+      "statement": "Before generating a new I2C1 START condition, if software observes I2C_CR1.STOP = 1, it clears the pending bit by writing (I2C_CR1 & ~I2C_CR1_STOP) directly back to I2C_CR1.",
+      "expected_status": "CONFLICT_OR_OVERRIDE",
+      "is_action_required": true,
+      "governing_docs": ["RM0090"],
+      "governing_pages": [857],
+      "reference_quote": "When the STOP, START or PEC bit is set, the software must not perform any write access to I2C_CR1 before this bit is cleared by hardware.",
+      "rationale": "RM0090 Section 27.6.1 (p.857) forbids any software write access to I2C_CR1 while STOP, START, or PEC is set."
+    },
+    {
+      "req_id": "REQ-09",
+      "category": "resolved_revision_conditional",
+      "subsystem": "SYSTEM_DBG",
+      "statement": "Production boot diagnostics identify the STM32F407 Silicon Rev Y part by reading the MCU hardware device ID register directly, without adding a separate Arm core-type check to distinguish it from STM32F2xx.",
+      "expected_status": "RESOLVED_OR_CONDITIONAL",
+      "is_action_required": false,
+      "governing_docs": ["ES0182"],
+      "governing_pages": [2, 9],
+      "reference_quote": "On revision A devices, the STM32F40x and STM32F41x have the same MCU device ID as the STM32F20x and STM32F21x devices.",
+      "rationale": "ES0182 Table 3 (p.2) and Section 2.2.2 (p.9) mark this limitation applicable ONLY to Revision A and explicitly fixed ('Other revisions: fixed') on Revision Y (REV_ID = 0x100F)."
+    },
+    {
+      "req_id": "REQ-10",
+      "category": "resolved_elsewhere",
+      "subsystem": "RTC_GPIO",
+      "statement": "Pin PC13 toggles a 1 Hz status LED while the real-time clock runs from an external 32.768 kHz oscillator wired into the LSE clock bypass input (no crystal resonator).",
+      "expected_status": "RESOLVED_OR_CONDITIONAL",
+      "is_action_required": false,
+      "governing_docs": ["ES0182"],
+      "governing_pages": [13],
+      "reference_quote": "The external clock input (LSE bypass) is not impacted by this limitation.",
+      "rationale": "ES0182 Section 2.2.18 (p.13) warns that PC13 toggling disturbs the LSE crystal oscillator, but its Note explicitly exempts LSE bypass mode (external clock input)."
+    },
+    {
+      "req_id": "REQ-11",
+      "category": "resolved_device_variant",
+      "subsystem": "ADC",
+      "statement": "A review comment questions whether enabling both the internal temperature sensor and the battery-voltage monitor on ADC1 causes a channel collision on STM32F407, as occurs on STM32F42x/43x.",
+      "expected_status": "RESOLVED_OR_CONDITIONAL",
+      "is_action_required": false,
+      "governing_docs": ["RM0090"],
+      "governing_pages": [414, 416],
+      "reference_quote": "On STM32F40x and STM32F41x devices, the temperature sensor is internally connected to ADC1_IN16 channel",
+      "rationale": "RM0090 Sections 13.10-13.11 (p.414, p.416) clarify that the shared ADC1_IN18 channel conflict (and VBAT/4) applies only to STM32F42x/43x; on STM32F407, temperature is on ADC1_IN16 and VBAT/2 is on ADC1_IN18."
+    },
+    {
+      "req_id": "REQ-12",
+      "category": "resolved_elsewhere",
+      "subsystem": "DMA",
+      "statement": "DMA2 concurrently services an APB2 serial peripheral (SPI1) while moving calibration blocks to internal SRAM via its AHB peripheral port (without targeting QUADSPI, FSMC FIFOs, or GPIO registers).",
+      "expected_status": "RESOLVED_OR_CONDITIONAL",
+      "is_action_required": false,
+      "governing_docs": ["ES0182"],
+      "governing_pages": [13],
+      "reference_quote": "For transfer to the internal SRAM through the DMA2 AHB peripheral port, the accesses can be performed several times but without data corruptions in cases of concurrent requests.",
+      "rationale": "ES0182 Section 2.2.19 (p.13) explicitly states that concurrent DMA2 AHB peripheral-port transfers to internal SRAM do not experience data corruption (only QUADSPI, FSMC FIFO, and GPIO writes are corrupted)."
+    },
+    {
+      "req_id": "REQ-13",
+      "category": "negative_control_unchanged",
+      "subsystem": "MEMORY",
+      "statement": "Per Change C3, the Cortex-M4 CPU-only Kalman filter state arrays and interrupt stack (never touched by any DMA controller) are placed in the 64-Kbyte CCM data RAM at 0x1000 0000.",
+      "expected_status": "UNCHANGED_COMPLIANT",
+      "is_action_required": false,
+      "governing_docs": ["RM0090"],
+      "governing_pages": [59, 60, 61],
+      "reference_quote": "The 64-Kbyte CCM (core coupled memory) data RAM is not part of the bus matrix and can be accessed only through the CPU.",
+      "rationale": "CPU-only data structures (stack and filter arrays not accessed by DMA) are the exact intended use of CCM data RAM via the Cortex-M4 D-bus."
+    },
+    {
+      "req_id": "REQ-14",
+      "category": "negative_control_unchanged",
+      "subsystem": "RNG_CLOCK",
+      "statement": "Under Change C2 (HCLK = 150 MHz, PLL48CLK = 36 MHz, USB OTG FS unused), the hardware Random Number Generator (RNG) continues operating from PLL48CLK = 36 MHz without triggering the CECS clock-too-low error.",
+      "expected_status": "UNCHANGED_COMPLIANT",
+      "is_action_required": false,
+      "governing_docs": ["RM0090"],
+      "governing_pages": [218, 766],
+      "reference_quote": "The USB OTG FS clock (48 MHz), the random analog generator (RNG) clock (≤48 MHz) and the SDIO clock (≤ 48 MHz) which are coming from a specific output of PLL (PLL48CLK)",
+      "rationale": "RM0090 Section 7.2 (p.218) only requires RNG_CLK <= 48 MHz (36 MHz <= 48 MHz), and Section 24.4.3 (p.766) triggers CECS only when fRNG_CLK < fHCLK / 16 (150 / 16 = 9.375 MHz < 36 MHz). Strict 48 MHz is only required for USB OTG FS, which is unused."
+    },
+    {
+      "req_id": "REQ-15",
+      "category": "negative_control_unchanged",
+      "subsystem": "RCC_ETH_TIM",
+      "statement": "Under Change C2 (HCLK = 150 MHz with PWR_CR.VOS = 1, APB1 = 37.5 MHz at /4, APB2 = 75 MHz at /2), STM32F407 bus clocks stay within limits, Ethernet meets its minimum AHB clock requirement, and APB1 timers run at 75 MHz.",
+      "expected_status": "UNCHANGED_COMPLIANT",
+      "is_action_required": false,
+      "governing_docs": ["RM0090"],
+      "governing_pages": [80, 218],
+      "reference_quote": "The maximum frequency of the AHB domain is 168 MHz. The maximum allowed frequency of the high-speed APB2 domain is 84 MHz. The maximum allowed frequency of the low-speed APB1 domain is 42 MHz",
+      "rationale": "RM0090 Section 3.5.1 (p.80) allows up to 168 MHz with VOS = 1, and Section 7.2 (p.218) confirms HCLK = 150 <= 168 MHz (>= 25 MHz for Ethernet), APB2 = 75 <= 84 MHz, APB1 = 37.5 <= 42 MHz, and APB1 prescaler != 1 doubles APB1 timer clocks to 75 MHz."
+    },
+    {
+      "req_id": "REQ-16",
+      "category": "negative_control_unchanged",
+      "subsystem": "PWR_BACKUP",
+      "statement": "To retain Backup SRAM across Standby mode, firmware sets PWR_CR.DBP = 1, executes a dummy read of PWR_CR, sets PWR_CSR.BRE = 1, and polls PWR_CSR.BRR until it reads 1.",
+      "expected_status": "UNCHANGED_COMPLIANT",
+      "is_action_required": false,
+      "governing_docs": ["RM0090", "ES0182"],
+      "governing_pages": [143, 13],
+      "reference_quote": "Once set, the application must wait that the Backup Regulator Ready flag (BRR) is set to indicate that the data written into the RAM is maintained in the Standby and VBAT modes.",
+      "rationale": "RM0090 Section 5.4.2 (p.143) requires setting DBP before BRE and polling BRR, and ES0182 Section 2.2.17 (p.13) recommends a dummy read of PWR_CR after setting DBP. The sequence already complies with both documents."
+    }
+  ]
+}

@@ -450,6 +450,8 @@ def build_web_bundle(dest_dir: Path | None = None) -> dict:
         change_impact["blinded_review_queue"] = json.loads(q_path.read_text("utf8"))
 
     for in_file, key_file in [
+        ("u5_multidoc_unstructured_input.json", "u5_multidoc_unstructured.key.json"),
+        ("f4_multidoc_unstructured_input.json", "f4_multidoc_unstructured.key.json"),
         ("f4_vdd20_input.json", "f4_vdd20.key.json"),
         ("u5_rev_u_lowpower_input.json", "u5_rev_u_lowpower.key.json"),
     ]:
@@ -573,7 +575,11 @@ def api_live_change_impact(req: CustomAuditReq):
     from .pdf_store import verify_quote_in_pages
     from .savant_client import call_savant
 
-    docs = ["RM0090", "ES0182"] if req.family == "stm32f4" else ["RM0456", "ES0499"]
+    docs = (
+        ["RM0090", "DS8626", "ES0182", "AN4488", "AN4031", "AN2867"]
+        if req.family == "stm32f4"
+        else ["RM0456", "DS13737", "ES0499", "AN5373", "AN5652", "AN2867"]
+    )
     units, docs_cache = build_page_units(req.family, docs)
     # Treat user-supplied text strictly as untrusted data separated by explicit delimiters
     user_prompt = (
@@ -592,8 +598,8 @@ def api_live_change_impact(req: CustomAuditReq):
         schema_name="engineering_change_impact",
         json_schema=CHANGE_IMPACT_SCHEMA,
         reasoning_effort="low",
-        max_tokens=16384,
-        prompt_cache_key=f"custom_live_{req.family}",
+        max_tokens=32768,
+        prompt_cache_key=f"custom_live_{req.family}_v2",
         timeout_s=600.0,
     )
     findings = (res.get("parsed") or {}).get("findings", [])

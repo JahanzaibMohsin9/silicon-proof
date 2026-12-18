@@ -14,8 +14,9 @@ interface Props {
 }
 
 const METHOD_LABELS: Record<string, string> = {
-  full: 'Savant 1.4 Full Context',
-  domain_aware_errata_rag: 'Domain-Aware (Full Errata + 100K RM RAG)',
+  full: 'Savant 1.4 Full Context (low)',
+  full_medium: 'Savant 1.4 Full Context (medium)',
+  domain_aware_errata_rag: 'Domain-Aware (Full Errata + 100K RM/DS RAG)',
   iterative_agentic: 'Iterative 2-Pass Agentic (128K)',
   section_aware_128k: 'Section-Aware Retrieval (128K)',
   hybrid_128k: 'Hybrid RRF Retrieval (128K)',
@@ -26,6 +27,7 @@ const METHOD_LABELS: Record<string, string> = {
 }
 
 const METHOD_ORDER = [
+  'full_medium',
   'full',
   'domain_aware_errata_rag',
   'iterative_agentic',
@@ -38,10 +40,10 @@ const METHOD_ORDER = [
 ]
 
 const MISS_LABELS: Record<string, string> = {
-  evidence_not_retrieved: 'Governing evidence never retrieved',
+  evidence_not_retrieved: 'Governing doc/evidence never retrieved',
   retrieved_but_misunderstood: 'Evidence retrieved, but misunderstood / missed',
   applicability_missed: 'Applicability condition missed',
-  cross_doc_missed: 'Cross-document dependency missed',
+  cross_doc_missed: 'Multi-document synthesis missed (partial citations only)',
   improperly_cited: 'Correct conclusion, improperly cited',
 }
 
@@ -77,6 +79,7 @@ export const ChangeImpactView: React.FC<Props> = ({
   )
   const [selectedItemId, setSelectedItemId] = useState<string>('')
   const [selectedCropIdx, setSelectedCropIdx] = useState<number>(0)
+  const [sideBySidePdf, setSideBySidePdf] = useState<boolean>(true)
   const [inspectedMethod, setInspectedMethod] = useState<string>('full')
   const [decisionFilter, setDecisionFilter] = useState<string>('ALL')
   const [showDossier, setShowDossier] = useState<boolean>(false)
@@ -114,7 +117,7 @@ export const ChangeImpactView: React.FC<Props> = ({
   )
 
   const strongestBaseline = useMemo(() => {
-    const others = runsSorted.filter((r) => r.method !== 'full')
+    const others = runsSorted.filter((r) => r.method !== 'full' && r.method !== 'full_medium')
     if (!others.length) return null
     return [...others].sort(
       (a, b) =>
@@ -131,8 +134,14 @@ export const ChangeImpactView: React.FC<Props> = ({
 
   const activeItem: ChangeImpactKeyItem | null = useMemo(() => {
     if (!filteredItems.length) return null
-    return filteredItems.find((it) => it.item_id === selectedItemId) || filteredItems[0]
-  }, [filteredItems, selectedItemId])
+    const explicit = selectedItemId ? filteredItems.find((it) => it.item_id === selectedItemId) : null
+    if (explicit) return explicit
+    if (scenario?.scenario_id === 'u5_multidoc_unstructured') {
+      const flagship = filteredItems.find((it) => it.item_id === 'U5M-03')
+      if (flagship) return flagship
+    }
+    return filteredItems[0]
+  }, [filteredItems, selectedItemId, scenario])
 
   const runCustomLiveAudit = async () => {
     if (runtimeMode !== 'local_server' || !liveSavantEnabled) return
@@ -328,10 +337,10 @@ export const ChangeImpactView: React.FC<Props> = ({
               <label className="ec-card-label" style={{ display: 'block' }}>Target Family Corpus</label>
               <div className="seg-toggle" style={{ marginBottom: 10 }}>
                 <button type="button" className={`seg-btn ${customFamily === 'stm32f4' ? 'active' : ''}`} onClick={() => setCustomFamily('stm32f4')}>
-                  STM32F4 (RM0090 + ES0182 · 1,788p)
+                  STM32F4 (6 PDFs: RM0090+DS8626+ES0182+ANs · 2,142p)
                 </button>
                 <button type="button" className={`seg-btn ${customFamily === 'stm32u5' ? 'active' : ''}`} onClick={() => setCustomFamily('stm32u5')}>
-                  STM32U5 (RM0456 + ES0499 · 3,702p)
+                  STM32U5 (6 PDFs: RM0456+DS13737+ES0499+ANs · 4,183p)
                 </button>
               </div>
               <label className="ec-card-label" style={{ display: 'block' }}>Engineering Change Request (ECR)</label>
@@ -603,15 +612,27 @@ export const ChangeImpactView: React.FC<Props> = ({
             <div className="stack">
               <div className="panel" style={{ padding: 14 }}>
                 <div className="panel-head" style={{ marginBottom: 8 }}>
-                  <h4 className="panel-title">Official STMicroelectronics PDF (Passage Highlighted)</h4>
+                  <h4 className="panel-title">
+                    Official STMicroelectronics PDF{itemCrops.length > 1 ? `s (${itemCrops.length} Linked)` : ' (Passage Highlighted)'}
+                  </h4>
                   {itemCrops.length > 1 ? (
                     <div className="seg-toggle">
+                      <button
+                        type="button"
+                        className={`seg-btn ${sideBySidePdf ? 'active' : ''}`}
+                        onClick={() => setSideBySidePdf(true)}
+                      >
+                        Side-by-Side ({itemCrops.length})
+                      </button>
                       {itemCrops.map((cr, idx) => (
                         <button
                           key={`${cr.doc_code}-${cr.page}-${idx}`}
                           type="button"
-                          className={`seg-btn ${idx === Math.min(selectedCropIdx, itemCrops.length - 1) ? 'active' : ''}`}
-                          onClick={() => setSelectedCropIdx(idx)}
+                          className={`seg-btn ${!sideBySidePdf && idx === Math.min(selectedCropIdx, itemCrops.length - 1) ? 'active' : ''}`}
+                          onClick={() => {
+                            setSideBySidePdf(false)
+                            setSelectedCropIdx(idx)
+                          }}
                         >
                           {cr.doc_code} p.{cr.page}
                         </button>
@@ -623,7 +644,45 @@ export const ChangeImpactView: React.FC<Props> = ({
                     )
                   )}
                 </div>
-                {primaryCrop ? (
+                {itemCrops.length > 1 && sideBySidePdf ? (
+                  <div
+                    style={{
+                      display: 'grid',
+                      gridTemplateColumns: 'repeat(auto-fit, minmax(220px, 1fr))',
+                      gap: 10,
+                    }}
+                  >
+                    {itemCrops.map((cr, idx) => (
+                      <div key={`grid-${cr.doc_code}-${cr.page}-${idx}`} className="pdf-frame">
+                        <img
+                          src={`./${cr.crop_path}`}
+                          alt={`${cr.doc_code} page ${cr.page} highlighted`}
+                          onClick={() =>
+                            onOpenLightbox({
+                              src: `./${cr.crop_path}`,
+                              caption: `${activeItem.item_id} — ${cr.doc_code} p.${cr.page}`,
+                            })
+                          }
+                        />
+                        <div className="pdf-toolbar">
+                          <span className="mono">{cr.doc_code} · p.{cr.page}</span>
+                          <button
+                            type="button"
+                            className="btn"
+                            onClick={() =>
+                              onOpenLightbox({
+                                src: `./${cr.crop_path}`,
+                                caption: `${activeItem.item_id} — ${cr.doc_code} p.${cr.page}`,
+                              })
+                            }
+                          >
+                            Zoom
+                          </button>
+                        </div>
+                      </div>
+                    ))}
+                  </div>
+                ) : primaryCrop ? (
                   <div className="pdf-frame">
                     <img
                       src={`./${primaryCrop.crop_path}`}
@@ -690,9 +749,22 @@ export const ChangeImpactView: React.FC<Props> = ({
                             {METHOD_LABELS[r.method] || r.method}
                           </div>
                           <div className="mono" style={{ fontSize: 11 }}>
-                            In ctx: <strong>{pr.evidence_in_context ? 'Yes' : 'NO'}</strong> · Pred:{' '}
+                            In ctx: <strong>{pr.evidence_in_context ? 'All Docs ✓' : 'Partial/Missing ✗'}</strong> · Pred:{' '}
                             <strong>{pr.predicted_decision}</strong>
                           </div>
+                          {pr.evidence_groups_in_context && (
+                            <div style={{ display: 'flex', gap: 4, flexWrap: 'wrap', marginTop: 3 }}>
+                              {Object.entries(pr.evidence_groups_in_context).map(([dc, avail]) => (
+                                <span
+                                  key={dc}
+                                  className={`badge ${avail ? 'ok' : 'bad'}`}
+                                  style={{ padding: '1px 6px', fontSize: 10 }}
+                                >
+                                  {dc} {avail ? '✓' : '✗'}
+                                </span>
+                              ))}
+                            </div>
+                          )}
                           <div style={{ marginTop: 4, fontSize: 11.5 }}>
                             {pr.supported_discovery ? (
                               <span style={{ color: 'var(--ok)', fontWeight: 600 }}>✓ Supported Discovery</span>
@@ -742,7 +814,7 @@ export const ChangeImpactView: React.FC<Props> = ({
                   <th>Method</th>
                   <th>Pages / Tokens (Max Call)</th>
                   <th>Supported Recall</th>
-                  <th>Supported Precision</th>
+                  <th>Strict Precision (Audited)</th>
                   <th>Supported F1</th>
                   <th>Action Recall</th>
                   <th>Cross-Doc Recall</th>
@@ -756,7 +828,7 @@ export const ChangeImpactView: React.FC<Props> = ({
                   const m = r.metrics
                   const isStrongestBase = strongestBaseline && r.method === strongestBaseline.method
                   return (
-                    <tr key={r.method} className={r.method === 'full' ? 'highlight-row' : ''}>
+                    <tr key={r.method} className={r.method === 'full' || r.method === 'full_medium' ? 'highlight-row' : ''}>
                       <td>
                         <strong>{METHOD_LABELS[r.method] || r.method}</strong>
                         {isStrongestBase && (
@@ -772,7 +844,14 @@ export const ChangeImpactView: React.FC<Props> = ({
                       <td className="mono">
                         <strong>{m.supported_discoveries}/{m.items_total}</strong> ({fmtPct(m.supported_discovery_recall)})
                       </td>
-                      <td className="mono">{fmtPct(m.supported_discovery_precision)}</td>
+                      <td className="mono">
+                        {fmtPct(m.supported_discovery_precision)}
+                        {m.adjusted_discovery_precision !== undefined && (
+                          <div style={{ fontSize: 11, color: 'var(--muted)' }}>
+                            Audited: {fmtPct(m.adjusted_discovery_precision)}
+                          </div>
+                        )}
+                      </td>
                       <td className="mono"><strong>{m.supported_discovery_f1.toFixed(3)}</strong></td>
                       <td className="mono">{m.action_supported_hits}/{m.action_items_total}</td>
                       <td className="mono">{m.cross_doc_supported}/{m.cross_doc_total}</td>

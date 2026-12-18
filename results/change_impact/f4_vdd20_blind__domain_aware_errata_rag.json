@@ -612,12 +612,14 @@
     }
   ],
   "metrics": {
+    "scorer_version": "change_impact_v2_multidoc",
     "items_total": 12,
     "action_items_total": 8,
     "findings_emitted": 27,
     "supported_discoveries": 9,
     "supported_discovery_recall": 0.75,
     "supported_discovery_precision": 0.3333,
+    "adjusted_discovery_precision": 0.4737,
     "supported_discovery_f1": 0.4615,
     "action_supported_hits": 7,
     "action_recall": 0.875,
@@ -637,36 +639,62 @@
     "insufficient_evidence_supported": 1,
     "abstention_uncertainty_quality": 1.0,
     "negative_control_traps_total": 7,
-    "negative_control_false_alarms_count": 4,
-    "negative_control_accuracy": 0.4286,
-    "negative_control_false_alarms": [
+    "negative_control_false_alarms_count": 0,
+    "negative_control_accuracy": 1.0,
+    "negative_control_false_alarms": [],
+    "secondary_gt_splits_count": 5,
+    "extra_verified_action_count": 3,
+    "extra_verified_action_candidates": [
       {
-        "trap_id": "NC-F4-CCM-CPU",
-        "description": "CPU-only DSP scratchpad in CCM RAM is valid.",
-        "finding_id": "ECI-011",
-        "affected_requirement": "CCM data RAM is used for relocated CPU-only arrays."
-      },
-      {
-        "trap_id": "NC-F4-PC13-BYP",
-        "description": "PC13 with LSE bypass is explicitly exempt.",
         "finding_id": "ECI-018",
-        "affected_requirement": "GPIO PC13 drives a 1 Hz status LED directly."
+        "affected_requirement": "GPIO PC13 drives a 1 Hz status LED directly.",
+        "recommended_review": "Move the LED to a normal GPIO or add a transistor/buffer. Do not use PC13 as an LED current source.",
+        "citations": [
+          [
+            "RM0090",
+            118,
+            "verified"
+          ]
+        ]
       },
       {
-        "trap_id": "NC-F4-ADC-CH",
-        "description": "STM32F407 separates temp sensor (IN16) and VBAT/2 (IN18).",
-        "finding_id": "ECI-008",
-        "affected_requirement": "Firmware samples the VBAT/2 monitor on ADC1_IN18."
+        "finding_id": "ECI-020",
+        "affected_requirement": "The 32.768 kHz LSE crystal is replaced by an external clock oscillator on the LSE bypass input with LSEBYP = 1.",
+        "recommended_review": "Set both LSEBYP and LSEON, drive OSC32_IN, leave OSC32_OUT HI-Z, and ensure DBP is set before modifying RCC_BDCR. If RTCSEL was already programmed, perform a backup-domain reset before changing the RTC clock source.",
+        "citations": [
+          [
+            "RM0090",
+            157,
+            "verified"
+          ],
+          [
+            "RM0090",
+            222,
+            "verified"
+          ]
+        ]
       },
       {
-        "trap_id": "NC-F4-ETH-TIM",
-        "description": "HCLK 150 MHz >= 25 MHz Ethernet floor, APB1 37.5 <= 42 MHz, APB1 timers = 75 MHz.",
-        "finding_id": "ECI-015",
-        "affected_requirement": "APB1 timers TIM2/TIM3 and APB2 timer TIM1 keep their intended time bases, including 20 kHz center-aligned PWM with dead-time insertion."
+        "finding_id": "ECI-023",
+        "affected_requirement": "A shared battery-backed 2.0 V rail must power the backup domain without corrupting backup-domain contents after a supply drop.",
+        "recommended_review": "Implement the power-down workaround or erase the backup domain after power-on. Also verify VBAT is within its documented 1.65 V to 3.6 V range.",
+        "citations": [
+          [
+            "ES0182",
+            14,
+            "verified"
+          ],
+          [
+            "ES0182",
+            14,
+            "verified"
+          ]
+        ]
       }
     ],
-    "false_positives_total": 9,
-    "false_positive_rate": 0.5294,
+    "definite_false_positives": 1,
+    "false_positives_total": 4,
+    "false_positive_rate": 0.0588,
     "citations_total": 47,
     "citations_valid": 44,
     "citation_validity": 0.9362,
@@ -674,8 +702,8 @@
     "exact_page_citation_accuracy": 0.9362,
     "unsupported_claims_count": 1,
     "unsupported_claim_rate": 0.037,
-    "duplicate_matches": 13,
-    "duplicate_finding_rate": 0.4815,
+    "duplicate_matches": 18,
+    "duplicate_finding_rate": 0.6667,
     "miss_root_cause_counts": {
       "improperly_cited": 2,
       "retrieved_but_misunderstood": 1
@@ -687,6 +715,9 @@
         "subsystem": "FLASH_WAIT_STATES_PREFETCH",
         "expected_decision": "ACTION_REQUIRED",
         "requires_cross_doc": false,
+        "evidence_groups_in_context": {
+          "RM0090": true
+        },
         "evidence_in_context": true,
         "matched_finding_id": "ECI-001",
         "predicted_decision": "ACTION_REQUIRED",
@@ -741,6 +772,9 @@
         "subsystem": "FLASH_PSIZE_PARALLELISM",
         "expected_decision": "ACTION_REQUIRED",
         "requires_cross_doc": false,
+        "evidence_groups_in_context": {
+          "RM0090": true
+        },
         "evidence_in_context": true,
         "matched_finding_id": "ECI-003",
         "predicted_decision": "ACTION_REQUIRED",
@@ -807,6 +841,9 @@
         "subsystem": "SYSCFG_IO_COMPENSATION_CELL",
         "expected_decision": "ACTION_REQUIRED",
         "requires_cross_doc": false,
+        "evidence_groups_in_context": {
+          "RM0090": true
+        },
         "evidence_in_context": true,
         "matched_finding_id": "ECI-006",
         "predicted_decision": "ACTION_REQUIRED",
@@ -849,6 +886,9 @@
         "subsystem": "ADC_VDDA_SPEED_LIMIT",
         "expected_decision": "ACTION_REQUIRED",
         "requires_cross_doc": false,
+        "evidence_groups_in_context": {
+          "RM0090": true
+        },
         "evidence_in_context": true,
         "matched_finding_id": "ECI-007",
         "predicted_decision": "ACTION_REQUIRED",
@@ -915,6 +955,9 @@
         "subsystem": "PWR_PVD_THRESHOLD",
         "expected_decision": "ACTION_REQUIRED",
         "requires_cross_doc": false,
+        "evidence_groups_in_context": {
+          "RM0090": true
+        },
         "evidence_in_context": true,
         "matched_finding_id": "ECI-004",
         "predicted_decision": "ACTION_REQUIRED",
@@ -969,6 +1012,9 @@
         "subsystem": "I2C1_VDD_RISE_TIME_ERRATUM",
         "expected_decision": "ACTION_REQUIRED",
         "requires_cross_doc": true,
+        "evidence_groups_in_context": {
+          "ES0182": true
+        },
         "evidence_in_context": true,
         "matched_finding_id": "ECI-017",
         "predicted_decision": "ACTION_REQUIRED",
@@ -1023,6 +1069,9 @@
         "subsystem": "USB_OTG_FS_48MHZ_CLOCK",
         "expected_decision": "ACTION_REQUIRED",
         "requires_cross_doc": false,
+        "evidence_groups_in_context": {
+          "RM0090": true
+        },
         "evidence_in_context": true,
         "matched_finding_id": "ECI-012",
         "predicted_decision": "ACTION_REQUIRED",
@@ -1065,6 +1114,9 @@
         "subsystem": "CCM_RAM_DMA_INACCESSIBLE",
         "expected_decision": "ACTION_REQUIRED",
         "requires_cross_doc": false,
+        "evidence_groups_in_context": {
+          "RM0090": true
+        },
         "evidence_in_context": true,
         "matched_finding_id": "ECI-010",
         "predicted_decision": "ACTION_REQUIRED",
@@ -1119,6 +1171,9 @@
         "subsystem": "FLASH_BOR_LEVEL_3_DATASHEET",
         "expected_decision": "INSUFFICIENT_EVIDENCE",
         "requires_cross_doc": false,
+        "evidence_groups_in_context": {
+          "RM0090": true
+        },
         "evidence_in_context": true,
         "matched_finding_id": "ECI-005",
         "predicted_decision": "INSUFFICIENT_EVIDENCE",
@@ -1173,6 +1228,9 @@
         "subsystem": "PC13_LSE_BYPASS_EXEMPTION",
         "expected_decision": "CONDITIONAL_EXEMPT",
         "requires_cross_doc": true,
+        "evidence_groups_in_context": {
+          "ES0182": true
+        },
         "evidence_in_context": true,
         "matched_finding_id": "ECI-019",
         "predicted_decision": "CONDITIONAL_EXEMPT",
@@ -1215,6 +1273,9 @@
         "subsystem": "RNG_36MHZ_COMPLIANT",
         "expected_decision": "UNAFFECTED_CONFIRMED",
         "requires_cross_doc": false,
+        "evidence_groups_in_context": {
+          "RM0090": true
+        },
         "evidence_in_context": true,
         "matched_finding_id": "ECI-013",
         "predicted_decision": "UNAFFECTED_CONFIRMED",
@@ -1269,6 +1330,9 @@
         "subsystem": "REV_Y_IDCODE_AND_F407_ADC_AND_CPU_CCM",
         "expected_decision": "CONDITIONAL_EXEMPT",
         "requires_cross_doc": true,
+        "evidence_groups_in_context": {
+          "ES0182": true
+        },
         "evidence_in_context": true,
         "matched_finding_id": "ECI-021",
         "predicted_decision": "UNAFFECTED_CONFIRMED",
@@ -1342,6 +1406,64 @@
         "miss_cause": "retrieved_but_misunderstood",
         "affected_requirement": "Production boot diagnostics read DBGMCU_IDCODE directly to verify STM32F407 Rev Y without a Cortex-M4 core-ID workaround.",
         "applicability_condition": "Silicon Revision Y, REV_ID = 0x100F."
+      },
+      {
+        "item_id": "EXTRA_UNKEYED",
+        "expected_decision": "UNKEYED_REVIEW",
+        "predicted_decision": "ACTION_REQUIRED",
+        "miss_cause": "extra_verified_action_candidate",
+        "finding_id": "ECI-018",
+        "affected_requirement": "GPIO PC13 drives a 1 Hz status LED directly.",
+        "recommended_review": "Move the LED to a normal GPIO or add a transistor/buffer. Do not use PC13 as an LED current source.",
+        "citations": [
+          [
+            "RM0090",
+            118,
+            "verified"
+          ]
+        ]
+      },
+      {
+        "item_id": "EXTRA_UNKEYED",
+        "expected_decision": "UNKEYED_REVIEW",
+        "predicted_decision": "ACTION_REQUIRED",
+        "miss_cause": "extra_verified_action_candidate",
+        "finding_id": "ECI-020",
+        "affected_requirement": "The 32.768 kHz LSE crystal is replaced by an external clock oscillator on the LSE bypass input with LSEBYP = 1.",
+        "recommended_review": "Set both LSEBYP and LSEON, drive OSC32_IN, leave OSC32_OUT HI-Z, and ensure DBP is set before modifying RCC_BDCR. If RTCSEL was already programmed, perform a backup-domain reset before changing the RTC clock source.",
+        "citations": [
+          [
+            "RM0090",
+            157,
+            "verified"
+          ],
+          [
+            "RM0090",
+            222,
+            "verified"
+          ]
+        ]
+      },
+      {
+        "item_id": "EXTRA_UNKEYED",
+        "expected_decision": "UNKEYED_REVIEW",
+        "predicted_decision": "ACTION_REQUIRED",
+        "miss_cause": "extra_verified_action_candidate",
+        "finding_id": "ECI-023",
+        "affected_requirement": "A shared battery-backed 2.0 V rail must power the backup domain without corrupting backup-domain contents after a supply drop.",
+        "recommended_review": "Implement the power-down workaround or erase the backup domain after power-on. Also verify VBAT is within its documented 1.65 V to 3.6 V range.",
+        "citations": [
+          [
+            "ES0182",
+            14,
+            "verified"
+          ],
+          [
+            "ES0182",
+            14,
+            "verified"
+          ]
+        ]
       }
     ]
   }

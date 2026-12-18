@@ -406,12 +406,14 @@
     }
   ],
   "metrics": {
+    "scorer_version": "change_impact_v2_multidoc",
     "items_total": 12,
     "action_items_total": 8,
     "findings_emitted": 19,
     "supported_discoveries": 6,
     "supported_discovery_recall": 0.5,
     "supported_discovery_precision": 0.3158,
+    "adjusted_discovery_precision": 0.4,
     "supported_discovery_f1": 0.3871,
     "action_supported_hits": 5,
     "action_recall": 0.625,
@@ -431,24 +433,38 @@
     "insufficient_evidence_supported": 1,
     "abstention_uncertainty_quality": 1.0,
     "negative_control_traps_total": 7,
-    "negative_control_false_alarms_count": 2,
-    "negative_control_accuracy": 0.7143,
-    "negative_control_false_alarms": [
+    "negative_control_false_alarms_count": 0,
+    "negative_control_accuracy": 1.0,
+    "negative_control_false_alarms": [],
+    "secondary_gt_splits_count": 3,
+    "extra_verified_action_count": 1,
+    "extra_verified_action_candidates": [
       {
-        "trap_id": "NC-F4-CCM-CPU",
-        "description": "CPU-only DSP scratchpad in CCM RAM is valid.",
-        "finding_id": "F12",
-        "affected_requirement": "CCM data RAM clock must be enabled before CPU access."
-      },
-      {
-        "trap_id": "NC-F4-ETH-TIM",
-        "description": "HCLK 150 MHz >= 25 MHz Ethernet floor, APB1 37.5 <= 42 MHz, APB1 timers = 75 MHz.",
-        "finding_id": "F17",
-        "affected_requirement": "Timer kernel clocks and PWM frequency must be recalculated."
+        "finding_id": "F16",
+        "affected_requirement": "LSE bypass configuration and backup-domain write sequence.",
+        "recommended_review": "LSE bypass supports clocks up to 1 MHz, so 32.768 kHz is valid. Drive OSC32_IN, leave OSC32_OUT HI-Z, set DBP, keep LSE disabled while writing LSEBYP, then set LSEON. Remove crystal load capacitors.",
+        "citations": [
+          [
+            "RM0090",
+            221,
+            "verified"
+          ],
+          [
+            "RM0090",
+            260,
+            "verified"
+          ],
+          [
+            "RM0090",
+            261,
+            "verified"
+          ]
+        ]
       }
     ],
-    "false_positives_total": 5,
-    "false_positive_rate": 0.4167,
+    "definite_false_positives": 1,
+    "false_positives_total": 2,
+    "false_positive_rate": 0.0833,
     "citations_total": 27,
     "citations_valid": 25,
     "citation_validity": 0.9259,
@@ -456,8 +472,8 @@
     "exact_page_citation_accuracy": 0.9259,
     "unsupported_claims_count": 1,
     "unsupported_claim_rate": 0.0526,
-    "duplicate_matches": 10,
-    "duplicate_finding_rate": 0.5263,
+    "duplicate_matches": 13,
+    "duplicate_finding_rate": 0.6842,
     "miss_root_cause_counts": {
       "improperly_cited": 3,
       "evidence_not_retrieved": 3
@@ -469,6 +485,9 @@
         "subsystem": "FLASH_WAIT_STATES_PREFETCH",
         "expected_decision": "ACTION_REQUIRED",
         "requires_cross_doc": false,
+        "evidence_groups_in_context": {
+          "RM0090": true
+        },
         "evidence_in_context": true,
         "matched_finding_id": "F01",
         "predicted_decision": "ACTION_REQUIRED",
@@ -523,6 +542,9 @@
         "subsystem": "FLASH_PSIZE_PARALLELISM",
         "expected_decision": "ACTION_REQUIRED",
         "requires_cross_doc": false,
+        "evidence_groups_in_context": {
+          "RM0090": true
+        },
         "evidence_in_context": true,
         "matched_finding_id": "F03",
         "predicted_decision": "ACTION_REQUIRED",
@@ -565,6 +587,9 @@
         "subsystem": "SYSCFG_IO_COMPENSATION_CELL",
         "expected_decision": "ACTION_REQUIRED",
         "requires_cross_doc": false,
+        "evidence_groups_in_context": {
+          "RM0090": true
+        },
         "evidence_in_context": true,
         "matched_finding_id": "F06",
         "predicted_decision": "ACTION_REQUIRED",
@@ -607,6 +632,9 @@
         "subsystem": "ADC_VDDA_SPEED_LIMIT",
         "expected_decision": "ACTION_REQUIRED",
         "requires_cross_doc": false,
+        "evidence_groups_in_context": {
+          "RM0090": true
+        },
         "evidence_in_context": true,
         "matched_finding_id": "F08",
         "predicted_decision": "ACTION_REQUIRED",
@@ -649,6 +677,9 @@
         "subsystem": "PWR_PVD_THRESHOLD",
         "expected_decision": "ACTION_REQUIRED",
         "requires_cross_doc": false,
+        "evidence_groups_in_context": {
+          "RM0090": true
+        },
         "evidence_in_context": true,
         "matched_finding_id": "F04",
         "predicted_decision": "ACTION_REQUIRED",
@@ -703,6 +734,9 @@
         "subsystem": "I2C1_VDD_RISE_TIME_ERRATUM",
         "expected_decision": "ACTION_REQUIRED",
         "requires_cross_doc": true,
+        "evidence_groups_in_context": {
+          "ES0182": false
+        },
         "evidence_in_context": false,
         "matched_finding_id": null,
         "predicted_decision": "MISSED",
@@ -720,6 +754,9 @@
         "subsystem": "USB_OTG_FS_48MHZ_CLOCK",
         "expected_decision": "ACTION_REQUIRED",
         "requires_cross_doc": false,
+        "evidence_groups_in_context": {
+          "RM0090": true
+        },
         "evidence_in_context": true,
         "matched_finding_id": "F13",
         "predicted_decision": "ACTION_REQUIRED",
@@ -762,6 +799,9 @@
         "subsystem": "CCM_RAM_DMA_INACCESSIBLE",
         "expected_decision": "ACTION_REQUIRED",
         "requires_cross_doc": false,
+        "evidence_groups_in_context": {
+          "RM0090": true
+        },
         "evidence_in_context": true,
         "matched_finding_id": "F10",
         "predicted_decision": "ACTION_REQUIRED",
@@ -816,6 +856,9 @@
         "subsystem": "FLASH_BOR_LEVEL_3_DATASHEET",
         "expected_decision": "INSUFFICIENT_EVIDENCE",
         "requires_cross_doc": false,
+        "evidence_groups_in_context": {
+          "RM0090": true
+        },
         "evidence_in_context": true,
         "matched_finding_id": "F05",
         "predicted_decision": "INSUFFICIENT_EVIDENCE",
@@ -858,6 +901,9 @@
         "subsystem": "PC13_LSE_BYPASS_EXEMPTION",
         "expected_decision": "CONDITIONAL_EXEMPT",
         "requires_cross_doc": true,
+        "evidence_groups_in_context": {
+          "ES0182": false
+        },
         "evidence_in_context": false,
         "matched_finding_id": null,
         "predicted_decision": "MISSED",
@@ -875,6 +921,9 @@
         "subsystem": "RNG_36MHZ_COMPLIANT",
         "expected_decision": "UNAFFECTED_CONFIRMED",
         "requires_cross_doc": false,
+        "evidence_groups_in_context": {
+          "RM0090": true
+        },
         "evidence_in_context": true,
         "matched_finding_id": "F14",
         "predicted_decision": "UNAFFECTED_CONFIRMED",
@@ -929,6 +978,9 @@
         "subsystem": "REV_Y_IDCODE_AND_F407_ADC_AND_CPU_CCM",
         "expected_decision": "CONDITIONAL_EXEMPT",
         "requires_cross_doc": true,
+        "evidence_groups_in_context": {
+          "ES0182": false
+        },
         "evidence_in_context": false,
         "matched_finding_id": "F19",
         "predicted_decision": "INSUFFICIENT_EVIDENCE",
@@ -998,6 +1050,32 @@
         "miss_cause": "evidence_not_retrieved",
         "affected_requirement": "Silicon-revision-specific erratum applicability.",
         "applicability_condition": "Rev Y, ES0182 applicability table."
+      },
+      {
+        "item_id": "EXTRA_UNKEYED",
+        "expected_decision": "UNKEYED_REVIEW",
+        "predicted_decision": "ACTION_REQUIRED",
+        "miss_cause": "extra_verified_action_candidate",
+        "finding_id": "F16",
+        "affected_requirement": "LSE bypass configuration and backup-domain write sequence.",
+        "recommended_review": "LSE bypass supports clocks up to 1 MHz, so 32.768 kHz is valid. Drive OSC32_IN, leave OSC32_OUT HI-Z, set DBP, keep LSE disabled while writing LSEBYP, then set LSEON. Remove crystal load capacitors.",
+        "citations": [
+          [
+            "RM0090",
+            221,
+            "verified"
+          ],
+          [
+            "RM0090",
+            260,
+            "verified"
+          ],
+          [
+            "RM0090",
+            261,
+            "verified"
+          ]
+        ]
       }
     ]
   }

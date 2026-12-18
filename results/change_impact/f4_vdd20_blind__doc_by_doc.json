@@ -1102,12 +1102,14 @@
     }
   ],
   "metrics": {
+    "scorer_version": "change_impact_v2_multidoc",
     "items_total": 12,
     "action_items_total": 8,
     "findings_emitted": 50,
     "supported_discoveries": 9,
     "supported_discovery_recall": 0.75,
     "supported_discovery_precision": 0.18,
+    "adjusted_discovery_precision": 0.3,
     "supported_discovery_f1": 0.2903,
     "action_supported_hits": 6,
     "action_recall": 0.75,
@@ -1127,30 +1129,282 @@
     "insufficient_evidence_supported": 1,
     "abstention_uncertainty_quality": 1.0,
     "negative_control_traps_total": 7,
-    "negative_control_false_alarms_count": 3,
-    "negative_control_accuracy": 0.5714,
-    "negative_control_false_alarms": [
+    "negative_control_false_alarms_count": 0,
+    "negative_control_accuracy": 1.0,
+    "negative_control_false_alarms": [],
+    "secondary_gt_splits_count": 2,
+    "extra_verified_action_count": 18,
+    "extra_verified_action_candidates": [
       {
-        "trap_id": "NC-F4-RNG",
-        "description": "RNG at 36 MHz / HCLK 150 MHz is valid.",
+        "finding_id": "F-009",
+        "affected_requirement": "OTG_FS VDD minimum.",
+        "recommended_review": "Constrain the OTG_FS rail to at least 2.0 V, or disable/otherwise qualify OTG_FS at the 1.8 V band minimum.",
+        "citations": [
+          [
+            "RM0090",
+            1239,
+            "verified"
+          ]
+        ]
+      },
+      {
         "finding_id": "F-011",
-        "affected_requirement": "FIPS-required first RNG output discard."
+        "affected_requirement": "FIPS-required first RNG output discard.",
+        "recommended_review": "Save and discard the first RNG output after enabling, then use subsequent values. The dossier does not state this control.",
+        "citations": [
+          [
+            "RM0090",
+            764,
+            "verified"
+          ]
+        ]
       },
       {
-        "trap_id": "NC-F4-PC13-BYP",
-        "description": "PC13 with LSE bypass is explicitly exempt.",
-        "finding_id": "F-036",
-        "affected_requirement": "PC13 output current/speed restriction."
+        "finding_id": "F-012",
+        "affected_requirement": "PLL VCO input/output and divider constraints.",
+        "recommended_review": "Provide and verify PLLM/N/P/Q for 150 MHz HCLK and 36 MHz PLL48CLK, including VCO input and output limits.",
+        "citations": [
+          [
+            "RM0090",
+            228,
+            "verified"
+          ]
+        ]
       },
       {
-        "trap_id": "NC-F4-ETH-TIM",
-        "description": "HCLK 150 MHz >= 25 MHz Ethernet floor, APB1 37.5 <= 42 MHz, APB1 timers = 75 MHz.",
+        "finding_id": "F-017",
+        "affected_requirement": "TIM1 prescaler/ARR/CCR and dead-time values.",
+        "recommended_review": "Recompute ARR/CCR for 20 kHz and recompute DTG/CKD for the intended dead time and filter sampling.",
+        "citations": [
+          [
+            "RM0090",
+            582,
+            "verified"
+          ],
+          [
+            "RM0090",
+            218,
+            "verified"
+          ]
+        ]
+      },
+      {
         "finding_id": "F-018",
-        "affected_requirement": "TIM2/TIM3 counter clock and prescaler/ARR values."
+        "affected_requirement": "TIM2/TIM3 counter clock and prescaler/ARR values.",
+        "recommended_review": "Recompute PSC/ARR to preserve periods; verify the F407 RCC timer multiplier in the RCC section.",
+        "citations": [
+          [
+            "RM0090",
+            577,
+            "verified"
+          ],
+          [
+            "RM0090",
+            218,
+            "verified"
+          ]
+        ]
+      },
+      {
+        "finding_id": "F-019",
+        "affected_requirement": "WWDG prescaler, counter, and window values.",
+        "recommended_review": "Recompute WDGTB, T[5:0], and W[6:0] for the required timeout and window at 37.5 MHz.",
+        "citations": [
+          [
+            "RM0090",
+            713,
+            "verified"
+          ]
+        ]
+      },
+      {
+        "finding_id": "F-024",
+        "affected_requirement": "SPI1 baud rate and SCK output speed.",
+        "recommended_review": "Choose an achievable SPI prescaler (e.g. 9.375 MHz), verify FRAM timing, and use high/very-high SCK OSPEEDR at 75 MHz and 2.0 V.",
+        "citations": [
+          [
+            "RM0090",
+            912,
+            "verified"
+          ],
+          [
+            "RM0090",
+            869,
+            "verified"
+          ],
+          [
+            "ES0182",
+            27,
+            "verified"
+          ]
+        ]
+      },
+      {
+        "finding_id": "F-025",
+        "affected_requirement": "USARTDIV and baud error for USART1/USART3.",
+        "recommended_review": "Recalculate USARTDIV and verify total baud error is within the USART tolerance for both instances.",
+        "citations": [
+          [
+            "RM0090",
+            973,
+            "verified"
+          ],
+          [
+            "RM0090",
+            980,
+            "verified"
+          ]
+        ]
+      },
+      {
+        "finding_id": "F-026",
+        "affected_requirement": "CAN_BTR BRP/TS1/TS2 and bit rate.",
+        "recommended_review": "Recompute BRP/TS1/TS2 for 37.5 MHz, verify sample point and SJW, and confirm 500 kbps.",
+        "citations": [
+          [
+            "RM0090",
+            1087,
+            "verified"
+          ],
+          [
+            "RM0090",
+            1069,
+            "verified"
+          ]
+        ]
+      },
+      {
+        "finding_id": "F-030",
+        "affected_requirement": "LSE bypass wiring and RCC_BDCR programming sequence.",
+        "recommended_review": "Set DBP, clear LSEON, set LSEBYP, set LSEON, configure OSC32_IN as clock input and OSC32_OUT HI-Z. Verify the oscillator frequency is exactly 32.768 kHz for RTC math.",
+        "citations": [
+          [
+            "RM0090",
+            221,
+            "verified"
+          ],
+          [
+            "RM0090",
+            260,
+            "wrong_page"
+          ],
+          [
+            "RM0090",
+            260,
+            "verified"
+          ]
+        ]
+      },
+      {
+        "finding_id": "F-031",
+        "affected_requirement": "OSC32 pin ownership.",
+        "recommended_review": "Verify no Board Rev B function uses PC14/PC15 as GPIO while LSEON=1; if needed, reassign those functions.",
+        "citations": [
+          [
+            "RM0090",
+            280,
+            "verified"
+          ]
+        ]
+      },
+      {
+        "finding_id": "F-035",
+        "affected_requirement": "Backup-domain reset after a supply drop.",
+        "recommended_review": "Implement either a controlled discharge below 100 mV for >200 ms before power-on, or a software erase of the backup domain after POR.",
+        "citations": [
+          [
+            "ES0182",
+            14,
+            "verified"
+          ]
+        ]
+      },
+      {
+        "finding_id": "F-036",
+        "affected_requirement": "PC13 output current/speed restriction.",
+        "recommended_review": "Move the LED to another pin or add a buffer/transistor. Do not source LED current from PC13.",
+        "citations": [
+          [
+            "RM0090",
+            118,
+            "verified"
+          ]
+        ]
+      },
+      {
+        "finding_id": "F-037",
+        "affected_requirement": "PC13 RTC_AF1 ownership.",
+        "recommended_review": "Reconcile the LED function with RTC_CALIB/ALARM. If the LED is meant to be RTC_CALIB, design PC13 as the RTC AF pin; otherwise move the LED.",
+        "citations": [
+          [
+            "RM0090",
+            796,
+            "verified"
+          ],
+          [
+            "RM0090",
+            810,
+            "verified"
+          ],
+          [
+            "RM0090",
+            795,
+            "verified"
+          ]
+        ]
+      },
+      {
+        "finding_id": "F-041",
+        "affected_requirement": "DMA write access during APB prescaler change.",
+        "recommended_review": "Stop or complete DMA transfers before changing APB clocks. Sequence clock reconfiguration before enabling DMA traffic.",
+        "citations": [
+          [
+            "ES0182",
+            11,
+            "verified"
+          ]
+        ]
+      },
+      {
+        "finding_id": "F-042",
+        "affected_requirement": "TRGO/TRGO2 trigger reliability during clock change.",
+        "recommended_review": "Complete the clock change with destination peripheral clocks enabled before enabling TRGO-based triggers. Reinitialize affected timer/ADC trigger chains.",
+        "citations": [
+          [
+            "ES0182",
+            17,
+            "wrong_page"
+          ]
+        ]
+      },
+      {
+        "finding_id": "F-043",
+        "affected_requirement": "BOR option-byte programming.",
+        "recommended_review": "Use AHB prescaler 1 or 2 during option-byte programming, or reset between consecutive BOR writes. Verify the programmed BOR value.",
+        "citations": [
+          [
+            "ES0182",
+            11,
+            "verified"
+          ]
+        ]
+      },
+      {
+        "finding_id": "F-050",
+        "affected_requirement": "Ethernet errata workarounds.",
+        "recommended_review": "Retain TSF and the RxFIFO overflow workaround, respect the four TX_CLK/RX_CLK cycle register-write limit, and do not rely on automatic pause-frame support. Bring up Ethernet after placing descriptors in DMA-accessible SRAM.",
+        "citations": [
+          [
+            "ES0182",
+            32,
+            "verified"
+          ]
+        ]
       }
     ],
-    "false_positives_total": 23,
-    "false_positive_rate": 0.7419,
+    "definite_false_positives": 3,
+    "false_positives_total": 21,
+    "false_positive_rate": 0.0968,
     "citations_total": 85,
     "citations_valid": 75,
     "citation_validity": 0.8824,
@@ -1158,8 +1412,8 @@
     "exact_page_citation_accuracy": 0.8471,
     "unsupported_claims_count": 5,
     "unsupported_claim_rate": 0.1,
-    "duplicate_matches": 11,
-    "duplicate_finding_rate": 0.22,
+    "duplicate_matches": 13,
+    "duplicate_finding_rate": 0.26,
     "miss_root_cause_counts": {
       "improperly_cited": 2,
       "retrieved_but_misunderstood": 1
@@ -1171,6 +1425,9 @@
         "subsystem": "FLASH_WAIT_STATES_PREFETCH",
         "expected_decision": "ACTION_REQUIRED",
         "requires_cross_doc": false,
+        "evidence_groups_in_context": {
+          "RM0090": true
+        },
         "evidence_in_context": true,
         "matched_finding_id": "F-005",
         "predicted_decision": "ACTION_REQUIRED",
@@ -1237,6 +1494,9 @@
         "subsystem": "FLASH_PSIZE_PARALLELISM",
         "expected_decision": "ACTION_REQUIRED",
         "requires_cross_doc": false,
+        "evidence_groups_in_context": {
+          "RM0090": true
+        },
         "evidence_in_context": true,
         "matched_finding_id": "F-006",
         "predicted_decision": "ACTION_REQUIRED",
@@ -1279,6 +1539,9 @@
         "subsystem": "SYSCFG_IO_COMPENSATION_CELL",
         "expected_decision": "ACTION_REQUIRED",
         "requires_cross_doc": false,
+        "evidence_groups_in_context": {
+          "RM0090": true
+        },
         "evidence_in_context": true,
         "matched_finding_id": "F-007",
         "predicted_decision": "ACTION_REQUIRED",
@@ -1321,6 +1584,9 @@
         "subsystem": "ADC_VDDA_SPEED_LIMIT",
         "expected_decision": "ACTION_REQUIRED",
         "requires_cross_doc": false,
+        "evidence_groups_in_context": {
+          "RM0090": true
+        },
         "evidence_in_context": true,
         "matched_finding_id": "F-002",
         "predicted_decision": "ACTION_REQUIRED",
@@ -1387,6 +1653,9 @@
         "subsystem": "PWR_PVD_THRESHOLD",
         "expected_decision": "ACTION_REQUIRED",
         "requires_cross_doc": false,
+        "evidence_groups_in_context": {
+          "RM0090": true
+        },
         "evidence_in_context": true,
         "matched_finding_id": "F-003",
         "predicted_decision": "ACTION_REQUIRED",
@@ -1429,6 +1698,9 @@
         "subsystem": "I2C1_VDD_RISE_TIME_ERRATUM",
         "expected_decision": "ACTION_REQUIRED",
         "requires_cross_doc": true,
+        "evidence_groups_in_context": {
+          "ES0182": true
+        },
         "evidence_in_context": true,
         "matched_finding_id": "F-023",
         "predicted_decision": "ACTION_REQUIRED",
@@ -1471,6 +1743,9 @@
         "subsystem": "USB_OTG_FS_48MHZ_CLOCK",
         "expected_decision": "ACTION_REQUIRED",
         "requires_cross_doc": false,
+        "evidence_groups_in_context": {
+          "RM0090": true
+        },
         "evidence_in_context": true,
         "matched_finding_id": "F-008",
         "predicted_decision": "ACTION_REQUIRED",
@@ -1537,6 +1812,9 @@
         "subsystem": "CCM_RAM_DMA_INACCESSIBLE",
         "expected_decision": "ACTION_REQUIRED",
         "requires_cross_doc": false,
+        "evidence_groups_in_context": {
+          "RM0090": true
+        },
         "evidence_in_context": true,
         "matched_finding_id": "F-028",
         "predicted_decision": "ACTION_REQUIRED",
@@ -1603,6 +1881,9 @@
         "subsystem": "FLASH_BOR_LEVEL_3_DATASHEET",
         "expected_decision": "INSUFFICIENT_EVIDENCE",
         "requires_cross_doc": false,
+        "evidence_groups_in_context": {
+          "RM0090": true
+        },
         "evidence_in_context": true,
         "matched_finding_id": "F-004",
         "predicted_decision": "INSUFFICIENT_EVIDENCE",
@@ -1645,6 +1926,9 @@
         "subsystem": "PC13_LSE_BYPASS_EXEMPTION",
         "expected_decision": "CONDITIONAL_EXEMPT",
         "requires_cross_doc": true,
+        "evidence_groups_in_context": {
+          "ES0182": true
+        },
         "evidence_in_context": true,
         "matched_finding_id": "F-032",
         "predicted_decision": "CONDITIONAL_EXEMPT",
@@ -1687,6 +1971,9 @@
         "subsystem": "RNG_36MHZ_COMPLIANT",
         "expected_decision": "UNAFFECTED_CONFIRMED",
         "requires_cross_doc": false,
+        "evidence_groups_in_context": {
+          "RM0090": true
+        },
         "evidence_in_context": true,
         "matched_finding_id": "F-010",
         "predicted_decision": "UNAFFECTED_CONFIRMED",
@@ -1741,6 +2028,9 @@
         "subsystem": "REV_Y_IDCODE_AND_F407_ADC_AND_CPU_CCM",
         "expected_decision": "CONDITIONAL_EXEMPT",
         "requires_cross_doc": true,
+        "evidence_groups_in_context": {
+          "ES0182": true
+        },
         "evidence_in_context": true,
         "matched_finding_id": "F-038",
         "predicted_decision": "ACTION_REQUIRED",
@@ -1826,6 +2116,344 @@
         "miss_cause": "retrieved_but_misunderstood",
         "affected_requirement": "Unique silicon revision identification.",
         "applicability_condition": "0x100F is shared by Revision Y and Revision 4. DEV_ID identifies only the F405/407/F415/417 group, and tooling is told to use DEV_ID only."
+      },
+      {
+        "item_id": "EXTRA_UNKEYED",
+        "expected_decision": "UNKEYED_REVIEW",
+        "predicted_decision": "ACTION_REQUIRED",
+        "miss_cause": "extra_verified_action_candidate",
+        "finding_id": "F-009",
+        "affected_requirement": "OTG_FS VDD minimum.",
+        "recommended_review": "Constrain the OTG_FS rail to at least 2.0 V, or disable/otherwise qualify OTG_FS at the 1.8 V band minimum.",
+        "citations": [
+          [
+            "RM0090",
+            1239,
+            "verified"
+          ]
+        ]
+      },
+      {
+        "item_id": "EXTRA_UNKEYED",
+        "expected_decision": "UNKEYED_REVIEW",
+        "predicted_decision": "ACTION_REQUIRED",
+        "miss_cause": "extra_verified_action_candidate",
+        "finding_id": "F-011",
+        "affected_requirement": "FIPS-required first RNG output discard.",
+        "recommended_review": "Save and discard the first RNG output after enabling, then use subsequent values. The dossier does not state this control.",
+        "citations": [
+          [
+            "RM0090",
+            764,
+            "verified"
+          ]
+        ]
+      },
+      {
+        "item_id": "EXTRA_UNKEYED",
+        "expected_decision": "UNKEYED_REVIEW",
+        "predicted_decision": "ACTION_REQUIRED",
+        "miss_cause": "extra_verified_action_candidate",
+        "finding_id": "F-012",
+        "affected_requirement": "PLL VCO input/output and divider constraints.",
+        "recommended_review": "Provide and verify PLLM/N/P/Q for 150 MHz HCLK and 36 MHz PLL48CLK, including VCO input and output limits.",
+        "citations": [
+          [
+            "RM0090",
+            228,
+            "verified"
+          ]
+        ]
+      },
+      {
+        "item_id": "EXTRA_UNKEYED",
+        "expected_decision": "UNKEYED_REVIEW",
+        "predicted_decision": "ACTION_REQUIRED",
+        "miss_cause": "extra_verified_action_candidate",
+        "finding_id": "F-017",
+        "affected_requirement": "TIM1 prescaler/ARR/CCR and dead-time values.",
+        "recommended_review": "Recompute ARR/CCR for 20 kHz and recompute DTG/CKD for the intended dead time and filter sampling.",
+        "citations": [
+          [
+            "RM0090",
+            582,
+            "verified"
+          ],
+          [
+            "RM0090",
+            218,
+            "verified"
+          ]
+        ]
+      },
+      {
+        "item_id": "EXTRA_UNKEYED",
+        "expected_decision": "UNKEYED_REVIEW",
+        "predicted_decision": "ACTION_REQUIRED",
+        "miss_cause": "extra_verified_action_candidate",
+        "finding_id": "F-018",
+        "affected_requirement": "TIM2/TIM3 counter clock and prescaler/ARR values.",
+        "recommended_review": "Recompute PSC/ARR to preserve periods; verify the F407 RCC timer multiplier in the RCC section.",
+        "citations": [
+          [
+            "RM0090",
+            577,
+            "verified"
+          ],
+          [
+            "RM0090",
+            218,
+            "verified"
+          ]
+        ]
+      },
+      {
+        "item_id": "EXTRA_UNKEYED",
+        "expected_decision": "UNKEYED_REVIEW",
+        "predicted_decision": "ACTION_REQUIRED",
+        "miss_cause": "extra_verified_action_candidate",
+        "finding_id": "F-019",
+        "affected_requirement": "WWDG prescaler, counter, and window values.",
+        "recommended_review": "Recompute WDGTB, T[5:0], and W[6:0] for the required timeout and window at 37.5 MHz.",
+        "citations": [
+          [
+            "RM0090",
+            713,
+            "verified"
+          ]
+        ]
+      },
+      {
+        "item_id": "EXTRA_UNKEYED",
+        "expected_decision": "UNKEYED_REVIEW",
+        "predicted_decision": "ACTION_REQUIRED",
+        "miss_cause": "extra_verified_action_candidate",
+        "finding_id": "F-024",
+        "affected_requirement": "SPI1 baud rate and SCK output speed.",
+        "recommended_review": "Choose an achievable SPI prescaler (e.g. 9.375 MHz), verify FRAM timing, and use high/very-high SCK OSPEEDR at 75 MHz and 2.0 V.",
+        "citations": [
+          [
+            "RM0090",
+            912,
+            "verified"
+          ],
+          [
+            "RM0090",
+            869,
+            "verified"
+          ],
+          [
+            "ES0182",
+            27,
+            "verified"
+          ]
+        ]
+      },
+      {
+        "item_id": "EXTRA_UNKEYED",
+        "expected_decision": "UNKEYED_REVIEW",
+        "predicted_decision": "ACTION_REQUIRED",
+        "miss_cause": "extra_verified_action_candidate",
+        "finding_id": "F-025",
+        "affected_requirement": "USARTDIV and baud error for USART1/USART3.",
+        "recommended_review": "Recalculate USARTDIV and verify total baud error is within the USART tolerance for both instances.",
+        "citations": [
+          [
+            "RM0090",
+            973,
+            "verified"
+          ],
+          [
+            "RM0090",
+            980,
+            "verified"
+          ]
+        ]
+      },
+      {
+        "item_id": "EXTRA_UNKEYED",
+        "expected_decision": "UNKEYED_REVIEW",
+        "predicted_decision": "ACTION_REQUIRED",
+        "miss_cause": "extra_verified_action_candidate",
+        "finding_id": "F-026",
+        "affected_requirement": "CAN_BTR BRP/TS1/TS2 and bit rate.",
+        "recommended_review": "Recompute BRP/TS1/TS2 for 37.5 MHz, verify sample point and SJW, and confirm 500 kbps.",
+        "citations": [
+          [
+            "RM0090",
+            1087,
+            "verified"
+          ],
+          [
+            "RM0090",
+            1069,
+            "verified"
+          ]
+        ]
+      },
+      {
+        "item_id": "EXTRA_UNKEYED",
+        "expected_decision": "UNKEYED_REVIEW",
+        "predicted_decision": "ACTION_REQUIRED",
+        "miss_cause": "extra_verified_action_candidate",
+        "finding_id": "F-030",
+        "affected_requirement": "LSE bypass wiring and RCC_BDCR programming sequence.",
+        "recommended_review": "Set DBP, clear LSEON, set LSEBYP, set LSEON, configure OSC32_IN as clock input and OSC32_OUT HI-Z. Verify the oscillator frequency is exactly 32.768 kHz for RTC math.",
+        "citations": [
+          [
+            "RM0090",
+            221,
+            "verified"
+          ],
+          [
+            "RM0090",
+            260,
+            "wrong_page"
+          ],
+          [
+            "RM0090",
+            260,
+            "verified"
+          ]
+        ]
+      },
+      {
+        "item_id": "EXTRA_UNKEYED",
+        "expected_decision": "UNKEYED_REVIEW",
+        "predicted_decision": "ACTION_REQUIRED",
+        "miss_cause": "extra_verified_action_candidate",
+        "finding_id": "F-031",
+        "affected_requirement": "OSC32 pin ownership.",
+        "recommended_review": "Verify no Board Rev B function uses PC14/PC15 as GPIO while LSEON=1; if needed, reassign those functions.",
+        "citations": [
+          [
+            "RM0090",
+            280,
+            "verified"
+          ]
+        ]
+      },
+      {
+        "item_id": "EXTRA_UNKEYED",
+        "expected_decision": "UNKEYED_REVIEW",
+        "predicted_decision": "ACTION_REQUIRED",
+        "miss_cause": "extra_verified_action_candidate",
+        "finding_id": "F-035",
+        "affected_requirement": "Backup-domain reset after a supply drop.",
+        "recommended_review": "Implement either a controlled discharge below 100 mV for >200 ms before power-on, or a software erase of the backup domain after POR.",
+        "citations": [
+          [
+            "ES0182",
+            14,
+            "verified"
+          ]
+        ]
+      },
+      {
+        "item_id": "EXTRA_UNKEYED",
+        "expected_decision": "UNKEYED_REVIEW",
+        "predicted_decision": "ACTION_REQUIRED",
+        "miss_cause": "extra_verified_action_candidate",
+        "finding_id": "F-036",
+        "affected_requirement": "PC13 output current/speed restriction.",
+        "recommended_review": "Move the LED to another pin or add a buffer/transistor. Do not source LED current from PC13.",
+        "citations": [
+          [
+            "RM0090",
+            118,
+            "verified"
+          ]
+        ]
+      },
+      {
+        "item_id": "EXTRA_UNKEYED",
+        "expected_decision": "UNKEYED_REVIEW",
+        "predicted_decision": "ACTION_REQUIRED",
+        "miss_cause": "extra_verified_action_candidate",
+        "finding_id": "F-037",
+        "affected_requirement": "PC13 RTC_AF1 ownership.",
+        "recommended_review": "Reconcile the LED function with RTC_CALIB/ALARM. If the LED is meant to be RTC_CALIB, design PC13 as the RTC AF pin; otherwise move the LED.",
+        "citations": [
+          [
+            "RM0090",
+            796,
+            "verified"
+          ],
+          [
+            "RM0090",
+            810,
+            "verified"
+          ],
+          [
+            "RM0090",
+            795,
+            "verified"
+          ]
+        ]
+      },
+      {
+        "item_id": "EXTRA_UNKEYED",
+        "expected_decision": "UNKEYED_REVIEW",
+        "predicted_decision": "ACTION_REQUIRED",
+        "miss_cause": "extra_verified_action_candidate",
+        "finding_id": "F-041",
+        "affected_requirement": "DMA write access during APB prescaler change.",
+        "recommended_review": "Stop or complete DMA transfers before changing APB clocks. Sequence clock reconfiguration before enabling DMA traffic.",
+        "citations": [
+          [
+            "ES0182",
+            11,
+            "verified"
+          ]
+        ]
+      },
+      {
+        "item_id": "EXTRA_UNKEYED",
+        "expected_decision": "UNKEYED_REVIEW",
+        "predicted_decision": "ACTION_REQUIRED",
+        "miss_cause": "extra_verified_action_candidate",
+        "finding_id": "F-042",
+        "affected_requirement": "TRGO/TRGO2 trigger reliability during clock change.",
+        "recommended_review": "Complete the clock change with destination peripheral clocks enabled before enabling TRGO-based triggers. Reinitialize affected timer/ADC trigger chains.",
+        "citations": [
+          [
+            "ES0182",
+            17,
+            "wrong_page"
+          ]
+        ]
+      },
+      {
+        "item_id": "EXTRA_UNKEYED",
+        "expected_decision": "UNKEYED_REVIEW",
+        "predicted_decision": "ACTION_REQUIRED",
+        "miss_cause": "extra_verified_action_candidate",
+        "finding_id": "F-043",
+        "affected_requirement": "BOR option-byte programming.",
+        "recommended_review": "Use AHB prescaler 1 or 2 during option-byte programming, or reset between consecutive BOR writes. Verify the programmed BOR value.",
+        "citations": [
+          [
+            "ES0182",
+            11,
+            "verified"
+          ]
+        ]
+      },
+      {
+        "item_id": "EXTRA_UNKEYED",
+        "expected_decision": "UNKEYED_REVIEW",
+        "predicted_decision": "ACTION_REQUIRED",
+        "miss_cause": "extra_verified_action_candidate",
+        "finding_id": "F-050",
+        "affected_requirement": "Ethernet errata workarounds.",
+        "recommended_review": "Retain TSF and the RxFIFO overflow workaround, respect the four TX_CLK/RX_CLK cycle register-write limit, and do not rely on automatic pause-frame support. Bring up Ethernet after placing descriptors in DMA-accessible SRAM.",
+        "citations": [
+          [
+            "ES0182",
+            32,
+            "verified"
+          ]
+        ]
       }
     ]
   }

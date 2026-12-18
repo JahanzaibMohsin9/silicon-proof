@@ -1,0 +1,1209 @@
+{
+  "scenario_id": "u5_multidoc_unstructured",
+  "method": "section_aware_128k",
+  "model": "subq-savant-1.4",
+  "reasoning_effort": "low",
+  "timestamp_utc": "2026-12-18T18:36:37Z",
+  "selection": {
+    "strategy": "section_aware_128k",
+    "num_queries": 17,
+    "budget_tokens": 128000,
+    "pages_included": 179,
+    "pages_total": 4183
+  },
+  "usage": {
+    "requests": 1,
+    "input_tokens_total": 145853,
+    "max_single_call_tokens": 145853,
+    "cached_tokens": 0,
+    "output_tokens_total": 24255,
+    "elapsed_s": 389.78,
+    "estimated_cost_usd": 0.0,
+    "pricing_note": "SubQ Savant API is free ($0.00) during the Dec 2026 competition period (verified on subq.ai/pricing)."
+  },
+  "request_sha256": "01d7a978c38fa32209a1aa0f8209062f61d057946b17674753d95a99124a4692",
+  "response_sha256": "f614100470215fc213c48e516e9b2b970cd41adc04f8acc40e7ccf5466135624",
+  "raw_findings": [
+    {
+      "affected_requirement": "Silicon stepping target is STM32U575ZIT6, LQFP144, Rev U (REV_ID 0x3007).",
+      "applicability_condition": "Always for this ECR.",
+      "citations": [
+        {
+          "doc_code": "ES0499",
+          "page": 1,
+          "quote": "U 0x3007"
+        },
+        {
+          "doc_code": "RM0456",
+          "page": 3617,
+          "quote": "0x3007: revision U"
+        }
+      ],
+      "confidence": "high",
+      "decision": "UNAFFECTED_CONFIRMED",
+      "finding_id": "F-001",
+      "original_assumption": "Rev A used Silicon Revision X (0x2001); Rev B targets Revision U (0x3007).",
+      "proposed_change": "Step U1 to STM32U575ZIT6 Rev U.",
+      "recommended_review": "No design change. Use Rev U applicability columns for errata screening.",
+      "unresolved_uncertainty": "None for revision identity."
+    },
+    {
+      "affected_requirement": "Select the internal SMPS step-down regulator by setting PWR_CR3.REGSEL = 1 on the existing non-Q STM32U575ZIT6 board.",
+      "applicability_condition": "STM32U575ZIT6 is LQFP144 non-Q with no VLXSMPS/L1 SMPS hardware.",
+      "citations": [
+        {
+          "doc_code": "RM0456",
+          "page": 449,
+          "quote": "Note: REGSEL is reserved and must be kept at reset value in packages without SMPS."
+        },
+        {
+          "doc_code": "DS13737",
+          "page": 338,
+          "quote": "Q = Dedicated pinout supporting SMPS step-down converter"
+        },
+        {
+          "doc_code": "AN5652",
+          "page": 1,
+          "quote": "STM32U5 series devices with a \"Q\" suffix (such as STM32U5xxxxQ) support the use of an internal SMPS"
+        },
+        {
+          "doc_code": "AN5373",
+          "page": 24,
+          "quote": "Caution: Packages with and without SMPS are not compatible, in almost all power supply pins of Table 2."
+        }
+      ],
+      "confidence": "high",
+      "decision": "ACTION_REQUIRED",
+      "finding_id": "F-002",
+      "original_assumption": "AN5652 energy figures justify enabling SMPS on the existing layout.",
+      "proposed_change": "Firmware sets PWR_CR3.REGSEL = 1.",
+      "recommended_review": "Keep REGSEL = 0 (LDO). Either remove the SMPS claim or change BOM/package to the Q variant and add the required SMPS inductor/capacitors.",
+      "unresolved_uncertainty": "None: the package is explicitly non-Q."
+    },
+    {
+      "affected_requirement": "Retain BKPSRAM crash logs across power-off/Shutdown cycles with BREN = 1.",
+      "applicability_condition": "BREN is set while SMPS is selected in firmware order, and Shutdown retention is claimed.",
+      "citations": [
+        {
+          "doc_code": "RM0456",
+          "page": 457,
+          "quote": "the regulator is LDO, which must be configured before switching to SMPS."
+        },
+        {
+          "doc_code": "RM0456",
+          "page": 457,
+          "quote": "Note: Backup RAM cannot be preserved in Shutdown mode."
+        }
+      ],
+      "confidence": "high",
+      "decision": "ACTION_REQUIRED",
+      "finding_id": "F-003",
+      "original_assumption": "BREN retains 2 KB BKPSRAM through Shutdown/power-off.",
+      "proposed_change": "Set BREN = 1 before entering Shutdown.",
+      "recommended_review": "Do not claim BKPSRAM retention in Shutdown. Use Standby/VBAT retention if crash logs must survive, and write BREN only while the regulator is LDO.",
+      "unresolved_uncertainty": "Which low-power mode is acceptable for the crash-log use case."
+    },
+    {
+      "affected_requirement": "Rely on DBP = 0 to write-protect PWR_BDCR1 after programming BREN.",
+      "applicability_condition": "Applies to all silicon revisions, including Rev U.",
+      "citations": [
+        {
+          "doc_code": "ES0499",
+          "page": 12,
+          "quote": "However, PWR_BDCR1 register is not write-protected when DBP = 0."
+        },
+        {
+          "doc_code": "RM0456",
+          "page": 456,
+          "quote": "This register is write-protected when DBP is cleared in PWR_DBPR."
+        }
+      ],
+      "confidence": "high",
+      "decision": "ACTION_REQUIRED",
+      "finding_id": "F-004",
+      "original_assumption": "Clearing DBP protects the backup-domain configuration.",
+      "proposed_change": "Clear DBP immediately after writing BREN and rely on it for protection.",
+      "recommended_review": "Do not rely on DBP to protect PWR_BDCR1. Treat the erratum as permanent and add independent software safeguards.",
+      "unresolved_uncertainty": "None; erratum applies on Rev U."
+    },
+    {
+      "affected_requirement": "Switch active operation to VOS Range 4 at 24 MHz while keeping Range-1 flash/SRAM wait states.",
+      "applicability_condition": "Voltage scaling change from Range 1 to Range 4.",
+      "citations": [
+        {
+          "doc_code": "RM0456",
+          "page": 411,
+          "quote": "1. Reduce the system frequency to a value lower than range L maximum frequency."
+        },
+        {
+          "doc_code": "RM0456",
+          "page": 411,
+          "quote": "Adjust number of wait states according new frequency target"
+        },
+        {
+          "doc_code": "AN5652",
+          "page": 6,
+          "quote": "24 MHz (0 WS)"
+        }
+      ],
+      "confidence": "high",
+      "decision": "ACTION_REQUIRED",
+      "finding_id": "F-005",
+      "original_assumption": "Leaving FLASH_ACR = 4 WS and RAMCFG WSC = 0 from Range 1 saves validation effort.",
+      "proposed_change": "MODIFY_REG(PWR->VOSR, VOS|BOOSTEN, 0) at 24 MHz without reprogramming wait states.",
+      "recommended_review": "Follow the documented Range-P-to-Range-L sequence: reduce clock, program Range-4 FLASH latency and RAMCFG WSC, clear BOOSTEN if needed, set VOS, and wait for VOSRDY.",
+      "unresolved_uncertainty": "Exact RAMCFG WSC value for the retained SRAM configuration."
+    },
+    {
+      "affected_requirement": "Use ECS-.327-6-34R-TR (CL = 6 pF) while retaining Rev A's 18 pF load capacitors C1/C2.",
+      "applicability_condition": "LSE crystal load-capacitor selection.",
+      "citations": [
+        {
+          "doc_code": "AN2867",
+          "page": 55,
+          "quote": "external load capacitors, to select in accordance with the CL specification of the crystal"
+        },
+        {
+          "doc_code": "DS13737",
+          "page": 215,
+          "quote": "Note: CL1 and CL2 are external load capacitances. Cs (stray capacitance) is the sum of the device OSC32_IN/OSC32_OUT pins\n equivalent parasitic capacitance (CS_PARA), and the PCB parasitic capacitance."
+        }
+      ],
+      "confidence": "high",
+      "decision": "ACTION_REQUIRED",
+      "finding_id": "F-006",
+      "original_assumption": "18 pF C1/C2 from the Rev-X BOM remain adequate for a 6 pF crystal.",
+      "proposed_change": "Swap Y1 to ECS-.327-6-34R-TR and keep C1/C2 = 18 pF.",
+      "recommended_review": "Recalculate C1/C2 from the 6 pF crystal CL, the Rev-U CS_PARA, and PCB stray capacitance; do not reuse 18 pF without justification.",
+      "unresolved_uncertainty": "PCB stray capacitance and final crystal tolerance budget."
+    },
+    {
+      "affected_requirement": "Drive the 6 pF LSE crystal with LSEDRV = 00 low drive.",
+      "applicability_condition": "Rev U has the LSE low-drive erratum fixed, but the oscillator gain margin must still satisfy AN2867.",
+      "citations": [
+        {
+          "doc_code": "ES0499",
+          "page": 2,
+          "quote": "2.2.3 LSE low drive mode is not functional N -"
+        },
+        {
+          "doc_code": "AN2867",
+          "page": 19,
+          "quote": "For the LSE oscillator, the oscillation is considered safe for Sf \u2265 3"
+        },
+        {
+          "doc_code": "AN2867",
+          "page": 42,
+          "quote": "ECS-.327-6-34R-TR\n50\n1,3\n6 0.4517"
+        },
+        {
+          "doc_code": "DS13737",
+          "page": 215,
+          "quote": "LSEDRV[1:0] = 00, low-drive capability - - 0.5"
+        }
+      ],
+      "confidence": "high",
+      "decision": "ACTION_REQUIRED",
+      "finding_id": "F-007",
+      "original_assumption": "Low drive is sufficient and lowest power.",
+      "proposed_change": "MODIFY_REG(RCC->BDCR, LSEDRV_Msk, 0).",
+      "recommended_review": "Increase LSEDRV. With gmcrit \u2248 0.45 \u00b5A/V and Sf \u2265 3 required, low drive (0.5 \u00b5A/V) and medium-low drive (0.75 \u00b5A/V) are insufficient; medium-high or high drive is needed. Verify startup and consumption.",
+      "unresolved_uncertainty": "Final drive setting versus battery-life target."
+    },
+    {
+      "affected_requirement": "Keep VREFBUF at VRS = 011 (2.5 V) with VDDA = 1.8 V and active across Stop 1/2.",
+      "applicability_condition": "VDDA = 1.80 V dedicated LDO; VREF+ uses internal VREFBUF.",
+      "citations": [
+        {
+          "doc_code": "RM0456",
+          "page": 406,
+          "quote": "\u2013VREF+ around 2.5 V. This requires VDDA \u2265 2.8 V."
+        },
+        {
+          "doc_code": "DS13737",
+          "page": 35,
+          "quote": "\u2013VREF+ around 2.5 V. This requires VDDA \u2265 2.8 V."
+        },
+        {
+          "doc_code": "RM0456",
+          "page": 430,
+          "quote": "The ADCx (x = 1, 2, 4), the DAC1 (two channels), the temperature sensor and the \nVREFBUF can consume power during Stop 2 mode, unless they are disabled before \nentering this mode."
+        }
+      ],
+      "confidence": "high",
+      "decision": "ACTION_REQUIRED",
+      "finding_id": "F-008",
+      "original_assumption": "2.5 V VREF is available because VDDA is 1.8 V.",
+      "proposed_change": "Program VRS = 011 and ENVR, leaving VREFBUF active in Stop 1/2.",
+      "recommended_review": "Use VRS = 000 (1.5 V) with VDDA = 1.8 V, or raise VDDA to at least 2.8 V. Disable VREFBUF before Stop 2 if not needed.",
+      "unresolved_uncertainty": "Whether the sensor analog path needs more than 1.5 V reference."
+    },
+    {
+      "affected_requirement": "Retain memory-mapped OCTOSPI1 NOR writes at 40 MHz with DQSE = 0.",
+      "applicability_condition": "Memory-mapped write to external NOR on OCTOSPI1.",
+      "citations": [
+        {
+          "doc_code": "ES0499",
+          "page": 19,
+          "quote": "If the DQSE control bit of the OCTOSPI_WCCR register is cleared for memories without DQS pin, it results in an \nerror response for every memory-mapped write request."
+        }
+      ],
+      "confidence": "high",
+      "decision": "ACTION_REQUIRED",
+      "finding_id": "F-009",
+      "original_assumption": "DQSE = 0 is correct because the NOR interface is SDR.",
+      "proposed_change": "OCTOSPI1->WCCR &= ~OCTOSPI_WCCR_DQSE.",
+      "recommended_review": "Set DQSE = 1 for memory-mapped writes, even when the memory has no DQS pin.",
+      "unresolved_uncertainty": "None for the errata condition; verify external memory DQS wiring."
+    },
+    {
+      "affected_requirement": "Use WUSEL = 11 internal RTC wakeup for Stop 3 with PWR_S3WU IRQ priority 0.",
+      "applicability_condition": "Applies to all revisions, including Rev U.",
+      "citations": [
+        {
+          "doc_code": "ES0499",
+          "page": 12,
+          "quote": "Set the PWR_S3WU interrupt with a lower priority than the internal source interrupt (RTC or TAMP)."
+        }
+      ],
+      "confidence": "high",
+      "decision": "ACTION_REQUIRED",
+      "finding_id": "F-010",
+      "original_assumption": "Highest priority for PWR_S3WU is safe.",
+      "proposed_change": "NVIC_SetPriority(PWR_S3WU_IRQn, 0).",
+      "recommended_review": "Give PWR_S3WU a lower priority than RTC/TAMP so the internal wakeup source is serviced first.",
+      "unresolved_uncertainty": "Final priority assignments for RTC/TAMP and PWR_S3WU."
+    },
+    {
+      "affected_requirement": "Retain existing Rev-X Stop 2/3 software workarounds only if still needed on Rev U.",
+      "applicability_condition": "Errata 2.2.5 and 2.2.11 applicability on Rev U.",
+      "citations": [
+        {
+          "doc_code": "ES0499",
+          "page": 2,
+          "quote": "2.2.5 Device hang-up can occur when wakeup request received a few clock \ncycles before entering Stop 2 or Stop 3 mode A A -"
+        },
+        {
+          "doc_code": "ES0499",
+          "page": 2,
+          "quote": "2.2.11 ICACHE and DCACHE access might be corrupted after exiting Stop 2 \nand Stop 3 modes A - -"
+        }
+      ],
+      "confidence": "high",
+      "decision": "CONDITIONAL_EXEMPT",
+      "finding_id": "F-011",
+      "original_assumption": "Rev-X Stop hooks may still be required.",
+      "proposed_change": "Keep linked legacy hooks disabling PLL2/HSI48 and ICACHE/DCACHE around Stop 2/3.",
+      "recommended_review": "The 2.2.5 and 2.2.11 workarounds can be retired on Rev U. Keep only workarounds for errata still marked applicable, such as 2.2.14 PWR_S3WU priority.",
+      "unresolved_uncertainty": "Any non-ST-documented dependencies in the legacy hook code."
+    },
+    {
+      "affected_requirement": "Run at 24 MHz in VOS Range 4 with BOOSTEN cleared.",
+      "applicability_condition": "Rev U, LQFP144 non-Q, LDO.",
+      "citations": [
+        {
+          "doc_code": "RM0456",
+          "page": 410,
+          "quote": "Range 4: low-power range\nIt provides a typical output voltage at 0.9 V. The system clock frequency can be\nup to 25 MHz."
+        },
+        {
+          "doc_code": "RM0456",
+          "page": 411,
+          "quote": "If new SYSCLK \u2264 55 MHz, clear BOOSTEN in PWR_VOSR if it was set."
+        }
+      ],
+      "confidence": "high",
+      "decision": "UNAFFECTED_CONFIRMED",
+      "finding_id": "F-012",
+      "original_assumption": "24 MHz fits Range 4.",
+      "proposed_change": "Use 24 MHz and clear BOOSTEN.",
+      "recommended_review": "The 24 MHz target and BOOSTEN clearing are compatible with Range 4. The wait-state and VOS sequencing issues are covered separately.",
+      "unresolved_uncertainty": "None for frequency limit."
+    },
+    {
+      "affected_requirement": "Use PG2/PG3 on daughter header J4 with VDDIO2 rail jumper J4_PWR TBD (1.2 V vs 3.3 V) and TBD sequencing.",
+      "applicability_condition": "VDDIO2 supplies PG[15:2]; rail and sensor vendor are not finalized.",
+      "citations": [
+        {
+          "doc_code": "RM0456",
+          "page": 407,
+          "quote": "After reset, the I/Os supplied by VDDIO2 are logically and electrically isolated and therefore \nare not available. The isolation must be removed before using any I/O from PG[15:2], by \nsetting the IO2SV bit in the PWR_SVMCR register, once the VDDIO2 supply is present."
+        },
+        {
+          "doc_code": "AN5373",
+          "page": 11,
+          "quote": "The isolation must be removed before using any I/O from PG[15:2], by setting the IO2SV bit in PWR_SVMR, once \nthe VDDIO2 supply is present."
+        },
+        {
+          "doc_code": "AN5373",
+          "page": 18,
+          "quote": "When VDD is below 1 V, other power supplies (VDDA, VDDIO2, and VDDUSB) must remain below \nVDD + 300 mV."
+        },
+        {
+          "doc_code": "DS13737",
+          "page": 234,
+          "quote": "CL = 30 pF, 1.08 V \u2264 VDDIOx < 1.58 V - 5"
+        }
+      ],
+      "confidence": "medium",
+      "decision": "INSUFFICIENT_EVIDENCE",
+      "finding_id": "F-013",
+      "original_assumption": "Either 1.2 V or 3.3 V can be selected later.",
+      "proposed_change": "Leave J4_PWR TBD pending sensor vendor selection.",
+      "recommended_review": "Define the rail and power sequence before release; set IO2SV only after VDDIO2 is valid. If 1.2 V is chosen, verify PG2/PG3 timing against the reduced 1.08\u20131.58 V I/O speed (max 5 MHz at the fastest OSPEEDR setting).",
+      "unresolved_uncertainty": "Sensor vendor rail requirement and CS/DRDY timing."
+    },
+    {
+      "affected_requirement": "VCAP1/VCAP2 decoupling with 2 \u00d7 2.2 \u00b5F ceramic on the non-Q LDO layout.",
+      "applicability_condition": "STM32U575ZIT6 non-Q uses VCAP pins for the LDO.",
+      "citations": [
+        {
+          "doc_code": "DS13737",
+          "page": 151,
+          "quote": "The external capacitor on VCAP pin requires the following characteristics:\n\u2022 COUT = 4.7 \u00b5F or 2 \u00d7 2.2 \u00b5F \u00b120%\n\u2022 COUT ESR < 20 m\u03a9 at 3 MHz\n\u2022 COUT rated voltage \u2265 10 V"
+        }
+      ],
+      "confidence": "medium",
+      "decision": "INSUFFICIENT_EVIDENCE",
+      "finding_id": "F-014",
+      "original_assumption": "2 \u00d7 2.2 \u00b5F ceramic is sufficient.",
+      "proposed_change": "Keep Rev A VCAP1/VCAP2 = 2 \u00d7 2.2 \u00b5F ceramic.",
+      "recommended_review": "Verify capacitor tolerance, ESR < 20 m\u03a9 at 3 MHz, and rated voltage \u2265 10 V in the BOM. Capacitance alone is not enough.",
+      "unresolved_uncertainty": "Actual ESR and voltage rating of selected capacitors."
+    },
+    {
+      "affected_requirement": "Backup-domain crash-log integrity across power-off when VBAT and VDD may be supplied differently.",
+      "applicability_condition": "VBAT source is not specified in the board dossier; MONEN is not set in firmware.",
+      "citations": [
+        {
+          "doc_code": "ES0499",
+          "page": 10,
+          "quote": "The issue only occurs when MONEN = 0 in the \nPWR_BDCR1 register (backup domain supply and temperature monitoring are disabled)."
+        },
+        {
+          "doc_code": "ES0499",
+          "page": 11,
+          "quote": "enable backup domain supply and temperature monitoring \n(MONEN = 1 in PWR_BDCR1)."
+        }
+      ],
+      "confidence": "medium",
+      "decision": "INSUFFICIENT_EVIDENCE",
+      "finding_id": "F-015",
+      "original_assumption": "Backup domain contents remain valid across power cycles.",
+      "proposed_change": "Enable BREN for BKPSRAM retention.",
+      "recommended_review": "Specify the VBAT source. If VBAT and VDD are different sources, enable MONEN or implement the documented backup-domain reset/CRC workaround.",
+      "unresolved_uncertainty": "Whether VBAT is tied to VDD or supplied by a separate battery/supercap."
+    }
+  ],
+  "metrics": {
+    "scorer_version": "change_impact_v2_multidoc",
+    "items_total": 11,
+    "action_items_total": 9,
+    "findings_emitted": 15,
+    "supported_discoveries": 4,
+    "supported_discovery_recall": 0.3636,
+    "supported_discovery_precision": 0.2667,
+    "adjusted_discovery_precision": 0.2857,
+    "supported_discovery_f1": 0.3077,
+    "action_supported_hits": 4,
+    "action_recall": 0.4444,
+    "action_precision": 0.4444,
+    "action_f1": 0.4444,
+    "exact_decision_hits": 10,
+    "exact_decision_accuracy": 0.9091,
+    "complete_evidence_chain_hits": 4,
+    "complete_evidence_chain_accuracy": 0.3636,
+    "cross_doc_total": 10,
+    "cross_doc_supported": 3,
+    "cross_doc_discovery_recall": 0.3,
+    "revision_applicability_total": 1,
+    "revision_applicability_supported": 0,
+    "revision_applicability_accuracy": 0.0,
+    "insufficient_evidence_total": 1,
+    "insufficient_evidence_supported": 0,
+    "abstention_uncertainty_quality": 0.0,
+    "negative_control_traps_total": 4,
+    "negative_control_false_alarms_count": 0,
+    "negative_control_accuracy": 1.0,
+    "negative_control_false_alarms": [],
+    "secondary_gt_splits_count": 0,
+    "extra_verified_action_count": 1,
+    "extra_verified_action_candidates": [
+      {
+        "finding_id": "F-007",
+        "affected_requirement": "Drive the 6 pF LSE crystal with LSEDRV = 00 low drive.",
+        "recommended_review": "Increase LSEDRV. With gmcrit \u2248 0.45 \u00b5A/V and Sf \u2265 3 required, low drive (0.5 \u00b5A/V) and medium-low drive (0.75 \u00b5A/V) are insufficient; medium-high or high drive is needed. Verify startup and consumption.",
+        "citations": [
+          [
+            "ES0499",
+            2,
+            "verified"
+          ],
+          [
+            "AN2867",
+            19,
+            "verified"
+          ],
+          [
+            "AN2867",
+            42,
+            "verified"
+          ],
+          [
+            "DS13737",
+            215,
+            "verified"
+          ]
+        ]
+      }
+    ],
+    "definite_false_positives": 0,
+    "false_positives_total": 1,
+    "false_positive_rate": 0.0,
+    "citations_total": 35,
+    "citations_valid": 33,
+    "citation_validity": 0.9429,
+    "exact_page_citations": 33,
+    "exact_page_citation_accuracy": 0.9429,
+    "unsupported_claims_count": 1,
+    "unsupported_claim_rate": 0.0667,
+    "duplicate_matches": 4,
+    "duplicate_finding_rate": 0.2667,
+    "miss_root_cause_counts": {
+      "evidence_not_retrieved": 5,
+      "cross_doc_missed": 2
+    },
+    "per_item": [
+      {
+        "item_id": "U5M-01",
+        "category": "cross_document_dependency",
+        "subsystem": "NON_Q_PACKAGE_NO_SMPS_REGSEL",
+        "expected_decision": "ACTION_REQUIRED",
+        "requires_cross_doc": true,
+        "evidence_groups_in_context": {
+          "DS13737": true,
+          "RM0456": true
+        },
+        "evidence_in_context": true,
+        "matched_finding_id": "F-002",
+        "predicted_decision": "ACTION_REQUIRED",
+        "decision_exact": true,
+        "applicability_ok": true,
+        "evidence_complete": true,
+        "supported_discovery": true,
+        "miss_cause": null,
+        "citations_checked": [
+          {
+            "doc_code": "RM0456",
+            "cited_page": 449,
+            "matched_page": 449,
+            "status": "verified",
+            "quote": "Note: REGSEL is reserved and must be kept at reset value in packages without SMPS."
+          },
+          {
+            "doc_code": "DS13737",
+            "cited_page": 338,
+            "matched_page": 338,
+            "status": "verified",
+            "quote": "Q = Dedicated pinout supporting SMPS step-down converter"
+          },
+          {
+            "doc_code": "AN5652",
+            "cited_page": 1,
+            "matched_page": 1,
+            "status": "verified",
+            "quote": "STM32U5 series devices with a \"Q\" suffix (such as STM32U5xxxxQ) support the use of an internal SMPS"
+          },
+          {
+            "doc_code": "AN5373",
+            "cited_page": 24,
+            "matched_page": 24,
+            "status": "verified",
+            "quote": "Caution: Packages with and without SMPS are not compatible, in almost all power supply pins of Table 2."
+          }
+        ],
+        "finding": {
+          "affected_requirement": "Select the internal SMPS step-down regulator by setting PWR_CR3.REGSEL = 1 on the existing non-Q STM32U575ZIT6 board.",
+          "applicability_condition": "STM32U575ZIT6 is LQFP144 non-Q with no VLXSMPS/L1 SMPS hardware.",
+          "citations": [
+            {
+              "doc_code": "RM0456",
+              "page": 449,
+              "quote": "Note: REGSEL is reserved and must be kept at reset value in packages without SMPS."
+            },
+            {
+              "doc_code": "DS13737",
+              "page": 338,
+              "quote": "Q = Dedicated pinout supporting SMPS step-down converter"
+            },
+            {
+              "doc_code": "AN5652",
+              "page": 1,
+              "quote": "STM32U5 series devices with a \"Q\" suffix (such as STM32U5xxxxQ) support the use of an internal SMPS"
+            },
+            {
+              "doc_code": "AN5373",
+              "page": 24,
+              "quote": "Caution: Packages with and without SMPS are not compatible, in almost all power supply pins of Table 2."
+            }
+          ],
+          "confidence": "high",
+          "decision": "ACTION_REQUIRED",
+          "finding_id": "F-002",
+          "original_assumption": "AN5652 energy figures justify enabling SMPS on the existing layout.",
+          "proposed_change": "Firmware sets PWR_CR3.REGSEL = 1.",
+          "recommended_review": "Keep REGSEL = 0 (LDO). Either remove the SMPS claim or change BOM/package to the Q variant and add the required SMPS inductor/capacitors.",
+          "unresolved_uncertainty": "None: the package is explicitly non-Q."
+        }
+      },
+      {
+        "item_id": "U5M-02",
+        "category": "cross_document_dependency",
+        "subsystem": "VREFBUF_2V5_DEGRADED_OVERSHOOT",
+        "expected_decision": "ACTION_REQUIRED",
+        "requires_cross_doc": true,
+        "evidence_groups_in_context": {
+          "RM0456": true,
+          "DS13737": true,
+          "ES0499": false
+        },
+        "evidence_in_context": false,
+        "matched_finding_id": "F-008",
+        "predicted_decision": "ACTION_REQUIRED",
+        "decision_exact": true,
+        "applicability_ok": true,
+        "evidence_complete": false,
+        "supported_discovery": false,
+        "miss_cause": "evidence_not_retrieved",
+        "citations_checked": [
+          {
+            "doc_code": "RM0456",
+            "cited_page": 406,
+            "matched_page": 406,
+            "status": "verified",
+            "quote": "\u2013VREF+ around 2.5 V. This requires VDDA \u2265 2.8 V."
+          },
+          {
+            "doc_code": "DS13737",
+            "cited_page": 35,
+            "matched_page": 35,
+            "status": "verified",
+            "quote": "\u2013VREF+ around 2.5 V. This requires VDDA \u2265 2.8 V."
+          },
+          {
+            "doc_code": "RM0456",
+            "cited_page": 430,
+            "matched_page": 430,
+            "status": "verified",
+            "quote": "The ADCx (x = 1, 2, 4), the DAC1 (two channels), the temperature sensor and the \nVREFBUF can consume power during Stop 2 mode, unless they are disabled before \nentering this mode."
+          }
+        ],
+        "finding": {
+          "affected_requirement": "Keep VREFBUF at VRS = 011 (2.5 V) with VDDA = 1.8 V and active across Stop 1/2.",
+          "applicability_condition": "VDDA = 1.80 V dedicated LDO; VREF+ uses internal VREFBUF.",
+          "citations": [
+            {
+              "doc_code": "RM0456",
+              "page": 406,
+              "quote": "\u2013VREF+ around 2.5 V. This requires VDDA \u2265 2.8 V."
+            },
+            {
+              "doc_code": "DS13737",
+              "page": 35,
+              "quote": "\u2013VREF+ around 2.5 V. This requires VDDA \u2265 2.8 V."
+            },
+            {
+              "doc_code": "RM0456",
+              "page": 430,
+              "quote": "The ADCx (x = 1, 2, 4), the DAC1 (two channels), the temperature sensor and the \nVREFBUF can consume power during Stop 2 mode, unless they are disabled before \nentering this mode."
+            }
+          ],
+          "confidence": "high",
+          "decision": "ACTION_REQUIRED",
+          "finding_id": "F-008",
+          "original_assumption": "2.5 V VREF is available because VDDA is 1.8 V.",
+          "proposed_change": "Program VRS = 011 and ENVR, leaving VREFBUF active in Stop 1/2.",
+          "recommended_review": "Use VRS = 000 (1.5 V) with VDDA = 1.8 V, or raise VDDA to at least 2.8 V. Disable VREFBUF before Stop 2 if not needed.",
+          "unresolved_uncertainty": "Whether the sensor analog path needs more than 1.5 V reference."
+        }
+      },
+      {
+        "item_id": "U5M-03",
+        "category": "cross_document_dependency",
+        "subsystem": "OCTOSPI_RANGE4_24MHZ_AND_DQSE0",
+        "expected_decision": "ACTION_REQUIRED",
+        "requires_cross_doc": true,
+        "evidence_groups_in_context": {
+          "DS13737": false,
+          "ES0499": true
+        },
+        "evidence_in_context": false,
+        "matched_finding_id": "F-009",
+        "predicted_decision": "ACTION_REQUIRED",
+        "decision_exact": true,
+        "applicability_ok": true,
+        "evidence_complete": false,
+        "supported_discovery": false,
+        "miss_cause": "evidence_not_retrieved",
+        "citations_checked": [
+          {
+            "doc_code": "ES0499",
+            "cited_page": 19,
+            "matched_page": 19,
+            "status": "verified",
+            "quote": "If the DQSE control bit of the OCTOSPI_WCCR register is cleared for memories without DQS pin, it results in an \nerror response for every memory-mapped write request."
+          }
+        ],
+        "finding": {
+          "affected_requirement": "Retain memory-mapped OCTOSPI1 NOR writes at 40 MHz with DQSE = 0.",
+          "applicability_condition": "Memory-mapped write to external NOR on OCTOSPI1.",
+          "citations": [
+            {
+              "doc_code": "ES0499",
+              "page": 19,
+              "quote": "If the DQSE control bit of the OCTOSPI_WCCR register is cleared for memories without DQS pin, it results in an \nerror response for every memory-mapped write request."
+            }
+          ],
+          "confidence": "high",
+          "decision": "ACTION_REQUIRED",
+          "finding_id": "F-009",
+          "original_assumption": "DQSE = 0 is correct because the NOR interface is SDR.",
+          "proposed_change": "OCTOSPI1->WCCR &= ~OCTOSPI_WCCR_DQSE.",
+          "recommended_review": "Set DQSE = 1 for memory-mapped writes, even when the memory has no DQS pin.",
+          "unresolved_uncertainty": "None for the errata condition; verify external memory DQS wiring."
+        }
+      },
+      {
+        "item_id": "U5M-04",
+        "category": "cross_document_dependency",
+        "subsystem": "BREN1_BLOCKS_SHUTDOWN_DS_TABLE10",
+        "expected_decision": "ACTION_REQUIRED",
+        "requires_cross_doc": true,
+        "evidence_groups_in_context": {
+          "RM0456": false,
+          "DS13737": false
+        },
+        "evidence_in_context": false,
+        "matched_finding_id": "F-003",
+        "predicted_decision": "ACTION_REQUIRED",
+        "decision_exact": true,
+        "applicability_ok": true,
+        "evidence_complete": false,
+        "supported_discovery": false,
+        "miss_cause": "evidence_not_retrieved",
+        "citations_checked": [
+          {
+            "doc_code": "RM0456",
+            "cited_page": 457,
+            "matched_page": 457,
+            "status": "verified",
+            "quote": "the regulator is LDO, which must be configured before switching to SMPS."
+          },
+          {
+            "doc_code": "RM0456",
+            "cited_page": 457,
+            "matched_page": 457,
+            "status": "verified",
+            "quote": "Note: Backup RAM cannot be preserved in Shutdown mode."
+          }
+        ],
+        "finding": {
+          "affected_requirement": "Retain BKPSRAM crash logs across power-off/Shutdown cycles with BREN = 1.",
+          "applicability_condition": "BREN is set while SMPS is selected in firmware order, and Shutdown retention is claimed.",
+          "citations": [
+            {
+              "doc_code": "RM0456",
+              "page": 457,
+              "quote": "the regulator is LDO, which must be configured before switching to SMPS."
+            },
+            {
+              "doc_code": "RM0456",
+              "page": 457,
+              "quote": "Note: Backup RAM cannot be preserved in Shutdown mode."
+            }
+          ],
+          "confidence": "high",
+          "decision": "ACTION_REQUIRED",
+          "finding_id": "F-003",
+          "original_assumption": "BREN retains 2 KB BKPSRAM through Shutdown/power-off.",
+          "proposed_change": "Set BREN = 1 before entering Shutdown.",
+          "recommended_review": "Do not claim BKPSRAM retention in Shutdown. Use Standby/VBAT retention if crash logs must survive, and write BREN only while the regulator is LDO.",
+          "unresolved_uncertainty": "Which low-power mode is acceptable for the crash-log use case."
+        }
+      },
+      {
+        "item_id": "U5M-05",
+        "category": "superseded_guidance",
+        "subsystem": "PWR_BDCR1_NOT_DBP_PROTECTED",
+        "expected_decision": "ACTION_REQUIRED",
+        "requires_cross_doc": true,
+        "evidence_groups_in_context": {
+          "RM0456": true,
+          "ES0499": true
+        },
+        "evidence_in_context": true,
+        "matched_finding_id": "F-004",
+        "predicted_decision": "ACTION_REQUIRED",
+        "decision_exact": true,
+        "applicability_ok": true,
+        "evidence_complete": true,
+        "supported_discovery": true,
+        "miss_cause": null,
+        "citations_checked": [
+          {
+            "doc_code": "ES0499",
+            "cited_page": 12,
+            "matched_page": 12,
+            "status": "verified",
+            "quote": "However, PWR_BDCR1 register is not write-protected when DBP = 0."
+          },
+          {
+            "doc_code": "RM0456",
+            "cited_page": 456,
+            "matched_page": 456,
+            "status": "verified",
+            "quote": "This register is write-protected when DBP is cleared in PWR_DBPR."
+          }
+        ],
+        "finding": {
+          "affected_requirement": "Rely on DBP = 0 to write-protect PWR_BDCR1 after programming BREN.",
+          "applicability_condition": "Applies to all silicon revisions, including Rev U.",
+          "citations": [
+            {
+              "doc_code": "ES0499",
+              "page": 12,
+              "quote": "However, PWR_BDCR1 register is not write-protected when DBP = 0."
+            },
+            {
+              "doc_code": "RM0456",
+              "page": 456,
+              "quote": "This register is write-protected when DBP is cleared in PWR_DBPR."
+            }
+          ],
+          "confidence": "high",
+          "decision": "ACTION_REQUIRED",
+          "finding_id": "F-004",
+          "original_assumption": "Clearing DBP protects the backup-domain configuration.",
+          "proposed_change": "Clear DBP immediately after writing BREN and rely on it for protection.",
+          "recommended_review": "Do not rely on DBP to protect PWR_BDCR1. Treat the erratum as permanent and add independent software safeguards.",
+          "unresolved_uncertainty": "None; erratum applies on Rev U."
+        }
+      },
+      {
+        "item_id": "U5M-06",
+        "category": "cross_document_dependency",
+        "subsystem": "PWR_S3WU_PRIORITY_0_VS_RTC",
+        "expected_decision": "ACTION_REQUIRED",
+        "requires_cross_doc": false,
+        "evidence_groups_in_context": {
+          "ES0499": true
+        },
+        "evidence_in_context": true,
+        "matched_finding_id": "F-010",
+        "predicted_decision": "ACTION_REQUIRED",
+        "decision_exact": true,
+        "applicability_ok": true,
+        "evidence_complete": true,
+        "supported_discovery": true,
+        "miss_cause": null,
+        "citations_checked": [
+          {
+            "doc_code": "ES0499",
+            "cited_page": 12,
+            "matched_page": 12,
+            "status": "verified",
+            "quote": "Set the PWR_S3WU interrupt with a lower priority than the internal source interrupt (RTC or TAMP)."
+          }
+        ],
+        "finding": {
+          "affected_requirement": "Use WUSEL = 11 internal RTC wakeup for Stop 3 with PWR_S3WU IRQ priority 0.",
+          "applicability_condition": "Applies to all revisions, including Rev U.",
+          "citations": [
+            {
+              "doc_code": "ES0499",
+              "page": 12,
+              "quote": "Set the PWR_S3WU interrupt with a lower priority than the internal source interrupt (RTC or TAMP)."
+            }
+          ],
+          "confidence": "high",
+          "decision": "ACTION_REQUIRED",
+          "finding_id": "F-010",
+          "original_assumption": "Highest priority for PWR_S3WU is safe.",
+          "proposed_change": "NVIC_SetPriority(PWR_S3WU_IRQn, 0).",
+          "recommended_review": "Give PWR_S3WU a lower priority than RTC/TAMP so the internal wakeup source is serviced first.",
+          "unresolved_uncertainty": "Final priority assignments for RTC/TAMP and PWR_S3WU."
+        }
+      },
+      {
+        "item_id": "U5M-07",
+        "category": "cross_document_dependency",
+        "subsystem": "RANGE4_FLASH_AND_SRAM_WAIT_STATES",
+        "expected_decision": "ACTION_REQUIRED",
+        "requires_cross_doc": true,
+        "evidence_groups_in_context": {
+          "RM0456": true,
+          "AN5652": true
+        },
+        "evidence_in_context": true,
+        "matched_finding_id": "F-005",
+        "predicted_decision": "ACTION_REQUIRED",
+        "decision_exact": true,
+        "applicability_ok": true,
+        "evidence_complete": true,
+        "supported_discovery": true,
+        "miss_cause": null,
+        "citations_checked": [
+          {
+            "doc_code": "RM0456",
+            "cited_page": 411,
+            "matched_page": 411,
+            "status": "verified",
+            "quote": "1. Reduce the system frequency to a value lower than range L maximum frequency."
+          },
+          {
+            "doc_code": "RM0456",
+            "cited_page": 411,
+            "matched_page": 411,
+            "status": "verified",
+            "quote": "Adjust number of wait states according new frequency target"
+          },
+          {
+            "doc_code": "AN5652",
+            "cited_page": 6,
+            "matched_page": 6,
+            "status": "verified",
+            "quote": "24 MHz (0 WS)"
+          }
+        ],
+        "finding": {
+          "affected_requirement": "Switch active operation to VOS Range 4 at 24 MHz while keeping Range-1 flash/SRAM wait states.",
+          "applicability_condition": "Voltage scaling change from Range 1 to Range 4.",
+          "citations": [
+            {
+              "doc_code": "RM0456",
+              "page": 411,
+              "quote": "1. Reduce the system frequency to a value lower than range L maximum frequency."
+            },
+            {
+              "doc_code": "RM0456",
+              "page": 411,
+              "quote": "Adjust number of wait states according new frequency target"
+            },
+            {
+              "doc_code": "AN5652",
+              "page": 6,
+              "quote": "24 MHz (0 WS)"
+            }
+          ],
+          "confidence": "high",
+          "decision": "ACTION_REQUIRED",
+          "finding_id": "F-005",
+          "original_assumption": "Leaving FLASH_ACR = 4 WS and RAMCFG WSC = 0 from Range 1 saves validation effort.",
+          "proposed_change": "MODIFY_REG(PWR->VOSR, VOS|BOOSTEN, 0) at 24 MHz without reprogramming wait states.",
+          "recommended_review": "Follow the documented Range-P-to-Range-L sequence: reduce clock, program Range-4 FLASH latency and RAMCFG WSC, clear BOOSTEN if needed, set VOS, and wait for VOSRDY.",
+          "unresolved_uncertainty": "Exact RAMCFG WSC value for the retained SRAM configuration."
+        }
+      },
+      {
+        "item_id": "U5M-08",
+        "category": "cross_document_dependency",
+        "subsystem": "GPDMA_SUSPF_POLL_AND_STOP2",
+        "expected_decision": "ACTION_REQUIRED",
+        "requires_cross_doc": true,
+        "evidence_groups_in_context": {
+          "RM0456": false,
+          "DS13737": false
+        },
+        "evidence_in_context": false,
+        "matched_finding_id": null,
+        "predicted_decision": "MISSED",
+        "decision_exact": false,
+        "applicability_ok": false,
+        "evidence_complete": false,
+        "supported_discovery": false,
+        "miss_cause": "evidence_not_retrieved",
+        "citations_checked": [],
+        "finding": null
+      },
+      {
+        "item_id": "U5M-09",
+        "category": "cross_document_dependency",
+        "subsystem": "REV_U_LSE_CSPARA_LOAD_CAPS",
+        "expected_decision": "ACTION_REQUIRED",
+        "requires_cross_doc": true,
+        "evidence_groups_in_context": {
+          "DS13737": true,
+          "AN2867": true
+        },
+        "evidence_in_context": true,
+        "matched_finding_id": "F-006",
+        "predicted_decision": "ACTION_REQUIRED",
+        "decision_exact": true,
+        "applicability_ok": true,
+        "evidence_complete": false,
+        "supported_discovery": false,
+        "miss_cause": "cross_doc_missed",
+        "citations_checked": [
+          {
+            "doc_code": "AN2867",
+            "cited_page": 55,
+            "matched_page": 55,
+            "status": "verified",
+            "quote": "external load capacitors, to select in accordance with the CL specification of the crystal"
+          },
+          {
+            "doc_code": "DS13737",
+            "cited_page": 215,
+            "matched_page": 215,
+            "status": "verified",
+            "quote": "Note: CL1 and CL2 are external load capacitances. Cs (stray capacitance) is the sum of the device OSC32_IN/OSC32_OUT pins\n equivalent parasitic capacitance (CS_PARA), and the PCB parasitic capacitance."
+          }
+        ],
+        "finding": {
+          "affected_requirement": "Use ECS-.327-6-34R-TR (CL = 6 pF) while retaining Rev A's 18 pF load capacitors C1/C2.",
+          "applicability_condition": "LSE crystal load-capacitor selection.",
+          "citations": [
+            {
+              "doc_code": "AN2867",
+              "page": 55,
+              "quote": "external load capacitors, to select in accordance with the CL specification of the crystal"
+            },
+            {
+              "doc_code": "DS13737",
+              "page": 215,
+              "quote": "Note: CL1 and CL2 are external load capacitances. Cs (stray capacitance) is the sum of the device OSC32_IN/OSC32_OUT pins\n equivalent parasitic capacitance (CS_PARA), and the PCB parasitic capacitance."
+            }
+          ],
+          "confidence": "high",
+          "decision": "ACTION_REQUIRED",
+          "finding_id": "F-006",
+          "original_assumption": "18 pF C1/C2 from the Rev-X BOM remain adequate for a 6 pF crystal.",
+          "proposed_change": "Swap Y1 to ECS-.327-6-34R-TR and keep C1/C2 = 18 pF.",
+          "recommended_review": "Recalculate C1/C2 from the 6 pF crystal CL, the Rev-U CS_PARA, and PCB stray capacitance; do not reuse 18 pF without justification.",
+          "unresolved_uncertainty": "PCB stray capacitance and final crystal tolerance budget."
+        }
+      },
+      {
+        "item_id": "U5M-10",
+        "category": "revision_applicability",
+        "subsystem": "REV_U_RETIRED_STOP_AND_LSEDRV_WORKAROUNDS",
+        "expected_decision": "CONDITIONAL_EXEMPT",
+        "requires_cross_doc": true,
+        "evidence_groups_in_context": {
+          "ES0499": true,
+          "AN2867": true
+        },
+        "evidence_in_context": true,
+        "matched_finding_id": "F-011",
+        "predicted_decision": "CONDITIONAL_EXEMPT",
+        "decision_exact": true,
+        "applicability_ok": true,
+        "evidence_complete": false,
+        "supported_discovery": false,
+        "miss_cause": "cross_doc_missed",
+        "citations_checked": [
+          {
+            "doc_code": "ES0499",
+            "cited_page": 2,
+            "matched_page": 2,
+            "status": "verified",
+            "quote": "2.2.5 Device hang-up can occur when wakeup request received a few clock \ncycles before entering Stop 2 or Stop 3 mode A A -"
+          },
+          {
+            "doc_code": "ES0499",
+            "cited_page": 2,
+            "matched_page": 2,
+            "status": "verified",
+            "quote": "2.2.11 ICACHE and DCACHE access might be corrupted after exiting Stop 2 \nand Stop 3 modes A - -"
+          }
+        ],
+        "finding": {
+          "affected_requirement": "Retain existing Rev-X Stop 2/3 software workarounds only if still needed on Rev U.",
+          "applicability_condition": "Errata 2.2.5 and 2.2.11 applicability on Rev U.",
+          "citations": [
+            {
+              "doc_code": "ES0499",
+              "page": 2,
+              "quote": "2.2.5 Device hang-up can occur when wakeup request received a few clock \ncycles before entering Stop 2 or Stop 3 mode A A -"
+            },
+            {
+              "doc_code": "ES0499",
+              "page": 2,
+              "quote": "2.2.11 ICACHE and DCACHE access might be corrupted after exiting Stop 2 \nand Stop 3 modes A - -"
+            }
+          ],
+          "confidence": "high",
+          "decision": "CONDITIONAL_EXEMPT",
+          "finding_id": "F-011",
+          "original_assumption": "Rev-X Stop hooks may still be required.",
+          "proposed_change": "Keep linked legacy hooks disabling PLL2/HSI48 and ICACHE/DCACHE around Stop 2/3.",
+          "recommended_review": "The 2.2.5 and 2.2.11 workarounds can be retired on Rev U. Keep only workarounds for errata still marked applicable, such as 2.2.14 PWR_S3WU priority.",
+          "unresolved_uncertainty": "Any non-ST-documented dependencies in the legacy hook code."
+        }
+      },
+      {
+        "item_id": "U5M-11",
+        "category": "insufficient_evidence",
+        "subsystem": "VDDIO2_DAUGHTER_J4_RAIL_TBD",
+        "expected_decision": "INSUFFICIENT_EVIDENCE",
+        "requires_cross_doc": true,
+        "evidence_groups_in_context": {
+          "RM0456": true,
+          "DS13737": false
+        },
+        "evidence_in_context": false,
+        "matched_finding_id": "F-013",
+        "predicted_decision": "INSUFFICIENT_EVIDENCE",
+        "decision_exact": true,
+        "applicability_ok": true,
+        "evidence_complete": false,
+        "supported_discovery": false,
+        "miss_cause": "evidence_not_retrieved",
+        "citations_checked": [
+          {
+            "doc_code": "RM0456",
+            "cited_page": 407,
+            "matched_page": 407,
+            "status": "verified",
+            "quote": "After reset, the I/Os supplied by VDDIO2 are logically and electrically isolated and therefore \nare not available. The isolation must be removed before using any I/O from PG[15:2], by \nsetting the IO2SV bit in the PWR_SVMCR register, once the VDDIO2 supply is present."
+          },
+          {
+            "doc_code": "AN5373",
+            "cited_page": 11,
+            "matched_page": 11,
+            "status": "verified",
+            "quote": "The isolation must be removed before using any I/O from PG[15:2], by setting the IO2SV bit in PWR_SVMR, once \nthe VDDIO2 supply is present."
+          },
+          {
+            "doc_code": "AN5373",
+            "cited_page": 18,
+            "matched_page": 18,
+            "status": "verified",
+            "quote": "When VDD is below 1 V, other power supplies (VDDA, VDDIO2, and VDDUSB) must remain below \nVDD + 300 mV."
+          },
+          {
+            "doc_code": "DS13737",
+            "cited_page": 234,
+            "matched_page": 234,
+            "status": "verified",
+            "quote": "CL = 30 pF, 1.08 V \u2264 VDDIOx < 1.58 V - 5"
+          }
+        ],
+        "finding": {
+          "affected_requirement": "Use PG2/PG3 on daughter header J4 with VDDIO2 rail jumper J4_PWR TBD (1.2 V vs 3.3 V) and TBD sequencing.",
+          "applicability_condition": "VDDIO2 supplies PG[15:2]; rail and sensor vendor are not finalized.",
+          "citations": [
+            {
+              "doc_code": "RM0456",
+              "page": 407,
+              "quote": "After reset, the I/Os supplied by VDDIO2 are logically and electrically isolated and therefore \nare not available. The isolation must be removed before using any I/O from PG[15:2], by \nsetting the IO2SV bit in the PWR_SVMCR register, once the VDDIO2 supply is present."
+            },
+            {
+              "doc_code": "AN5373",
+              "page": 11,
+              "quote": "The isolation must be removed before using any I/O from PG[15:2], by setting the IO2SV bit in PWR_SVMR, once \nthe VDDIO2 supply is present."
+            },
+            {
+              "doc_code": "AN5373",
+              "page": 18,
+              "quote": "When VDD is below 1 V, other power supplies (VDDA, VDDIO2, and VDDUSB) must remain below \nVDD + 300 mV."
+            },
+            {
+              "doc_code": "DS13737",
+              "page": 234,
+              "quote": "CL = 30 pF, 1.08 V \u2264 VDDIOx < 1.58 V - 5"
+            }
+          ],
+          "confidence": "medium",
+          "decision": "INSUFFICIENT_EVIDENCE",
+          "finding_id": "F-013",
+          "original_assumption": "Either 1.2 V or 3.3 V can be selected later.",
+          "proposed_change": "Leave J4_PWR TBD pending sensor vendor selection.",
+          "recommended_review": "Define the rail and power sequence before release; set IO2SV only after VDDIO2 is valid. If 1.2 V is chosen, verify PG2/PG3 timing against the reduced 1.08\u20131.58 V I/O speed (max 5 MHz at the fastest OSPEEDR setting).",
+          "unresolved_uncertainty": "Sensor vendor rail requirement and CS/DRDY timing."
+        }
+      }
+    ],
+    "review_queue": [
+      {
+        "item_id": "U5M-02",
+        "expected_decision": "ACTION_REQUIRED",
+        "predicted_decision": "ACTION_REQUIRED",
+        "miss_cause": "evidence_not_retrieved",
+        "affected_requirement": "Keep VREFBUF at VRS = 011 (2.5 V) with VDDA = 1.8 V and active across Stop 1/2.",
+        "applicability_condition": "VDDA = 1.80 V dedicated LDO; VREF+ uses internal VREFBUF."
+      },
+      {
+        "item_id": "U5M-03",
+        "expected_decision": "ACTION_REQUIRED",
+        "predicted_decision": "ACTION_REQUIRED",
+        "miss_cause": "evidence_not_retrieved",
+        "affected_requirement": "Retain memory-mapped OCTOSPI1 NOR writes at 40 MHz with DQSE = 0.",
+        "applicability_condition": "Memory-mapped write to external NOR on OCTOSPI1."
+      },
+      {
+        "item_id": "U5M-04",
+        "expected_decision": "ACTION_REQUIRED",
+        "predicted_decision": "ACTION_REQUIRED",
+        "miss_cause": "evidence_not_retrieved",
+        "affected_requirement": "Retain BKPSRAM crash logs across power-off/Shutdown cycles with BREN = 1.",
+        "applicability_condition": "BREN is set while SMPS is selected in firmware order, and Shutdown retention is claimed."
+      },
+      {
+        "item_id": "U5M-09",
+        "expected_decision": "ACTION_REQUIRED",
+        "predicted_decision": "ACTION_REQUIRED",
+        "miss_cause": "cross_doc_missed",
+        "affected_requirement": "Use ECS-.327-6-34R-TR (CL = 6 pF) while retaining Rev A's 18 pF load capacitors C1/C2.",
+        "applicability_condition": "LSE crystal load-capacitor selection."
+      },
+      {
+        "item_id": "U5M-10",
+        "expected_decision": "CONDITIONAL_EXEMPT",
+        "predicted_decision": "CONDITIONAL_EXEMPT",
+        "miss_cause": "cross_doc_missed",
+        "affected_requirement": "Retain existing Rev-X Stop 2/3 software workarounds only if still needed on Rev U.",
+        "applicability_condition": "Errata 2.2.5 and 2.2.11 applicability on Rev U."
+      },
+      {
+        "item_id": "U5M-11",
+        "expected_decision": "INSUFFICIENT_EVIDENCE",
+        "predicted_decision": "INSUFFICIENT_EVIDENCE",
+        "miss_cause": "evidence_not_retrieved",
+        "affected_requirement": "Use PG2/PG3 on daughter header J4 with VDDIO2 rail jumper J4_PWR TBD (1.2 V vs 3.3 V) and TBD sequencing.",
+        "applicability_condition": "VDDIO2 supplies PG[15:2]; rail and sensor vendor are not finalized."
+      },
+      {
+        "item_id": "EXTRA_UNKEYED",
+        "expected_decision": "UNKEYED_REVIEW",
+        "predicted_decision": "ACTION_REQUIRED",
+        "miss_cause": "extra_verified_action_candidate",
+        "finding_id": "F-007",
+        "affected_requirement": "Drive the 6 pF LSE crystal with LSEDRV = 00 low drive.",
+        "recommended_review": "Increase LSEDRV. With gmcrit \u2248 0.45 \u00b5A/V and Sf \u2265 3 required, low drive (0.5 \u00b5A/V) and medium-low drive (0.75 \u00b5A/V) are insufficient; medium-high or high drive is needed. Verify startup and consumption.",
+        "citations": [
+          [
+            "ES0499",
+            2,
+            "verified"
+          ],
+          [
+            "AN2867",
+            19,
+            "verified"
+          ],
+          [
+            "AN2867",
+            42,
+            "verified"
+          ],
+          [
+            "DS13737",
+            215,
+            "verified"
+          ]
+        ]
+      }
+    ]
+  }
+}

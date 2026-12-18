@@ -127,38 +127,59 @@ SLICE_NOTES_SCHEMA = {
 
 SYSTEM_PROMPT = (
     "You are a principal embedded hardware systems architect conducting a blind Engineering Change-Impact Audit. "
-    "You are given an Engineering Change Request (ECR), an existing Board-Rev-A Baseline Design Dossier, and "
-    "official manufacturer manuals (Reference Manual and Errata Sheet). "
-    "Discover every affected requirement, indirect cross-chapter dependency, erratum override, silicon-revision "
-    "or mode-specific exemption, unaffected assumption worth confirming, and any requirement where the supplied "
-    "manuals lack required datasheet limits (use INSUFFICIENT_EVIDENCE for those). "
+    "You are given an Engineering Change Request (ECR), hardware schematic/BOM/firmware artifacts, and a suite of "
+    "official manufacturer documents (Reference Manual, Datasheet, Errata Sheet, Application Notes, and Revision Histories). "
+    "Discover every affected requirement by synthesizing facts ACROSS documents (e.g., combining Reference Manual register/bitfield definitions "
+    "with Datasheet electrical/timing/package tables, Errata applicability matrices, and Application Note constraints). "
     "CRITICAL RULES:\n"
-    "1. Every finding MUST include at least one citation in `citations` (`doc_code`, `page`, `quote`) copied verbatim from the supplied <<<DOC ... PAGE N>>> blocks. Never emit an empty `citations` array or invent quotes.\n"
-    "2. Always check silicon-revision applicability tables (e.g., Table 3 in the Errata Sheet) before claiming an erratum applies.\n"
-    "3. Use ACTION_REQUIRED ONLY when a hardware requirement actually breaks or requires updating under the target revision/mode.\n"
-    "4. Use CONDITIONAL_EXEMPT when a potential erratum or caveat is fixed on the target silicon revision or exempted by an operating mode.\n"
-    "5. Use INSUFFICIENT_EVIDENCE when the manual explicitly defers required electrical limits to a separate device datasheet not provided, or when two manual passages contradict each other.\n"
-    "6. Use UNAFFECTED_CONFIRMED for key baseline items verified compliant under the ECR.\n"
+    "1. Every finding MUST include verbatim citations in `citations` (`doc_code`, `page`, `quote`) copied directly from <<<DOC ... PAGE N>>>. "
+    "Whenever a finding combines evidence from two or more different documents (e.g., RM + DS, DS + ES, DS + AN, RM + AN), "
+    "include at least one verbatim citation from EACH contributing document! Never emit an empty `citations` array.\n"
+    "2. Always check silicon-revision applicability tables (e.g., Errata Table 3 and Datasheet Ordering/Revision history) before claiming an erratum or limitation applies.\n"
+    "3. Use ACTION_REQUIRED when a hardware/firmware/BOM/layout assumption actually conflicts with or requires updating under the target revision/mode.\n"
+    "4. Use CONDITIONAL_EXEMPT when a potential erratum or restriction is fixed on the target silicon revision or explicitly exempted by the target operating mode.\n"
+    "5. Use INSUFFICIENT_EVIDENCE when a verification requirement depends on an uncharacterized external part/BOM parameter (e.g., TBD voltage, capacitor ESR, crystal spec) or contradictory manual data not resolved in the supplied packet.\n"
+    "6. Use UNAFFECTED_CONFIRMED for key baseline items explicitly verified compliant under the ECR.\n"
     "7. Emit distinct, non-duplicate findings and return valid JSON strictly matching the schema."
 )
 
 SLICE_SYSTEM_PROMPT = (
-    "You are reading ONE isolated slice of an official hardware manual for a blind Engineering Change-Impact Audit. "
-    "Extract concise evidence notes for any rule, electrical limit, erratum, revision applicability row, or "
-    "carve-out inside THIS slice that interacts with the Engineering Change Request or Board Baseline Dossier. "
+    "You are reading ONE isolated slice of an official hardware document for a blind Engineering Change-Impact Audit. "
+    "Extract concise evidence notes for any register bit definition, electrical/package/timing limit, erratum, revision row, "
+    "or design note inside THIS slice that interacts with the ECR, BOM/netlist, C code, or linker layout. "
     "Copy every quote verbatim with exact doc_code and 1-based page number."
 )
 
 AGENTIC_PASS1_PROMPT = (
-    "You are performing Pass 1 of an iterative retrieval audit for an Engineering Change Request. "
-    "Based on the ECR, the Board Baseline Dossier, and the initial retrieved manual pages, list 8 to 14 specific "
-    "technical search queries (register names, electrical limits, errata topics, revision tables, or cross-referenced "
-    "sections) needed to find missing evidence across the rest of the manufacturer manuals."
+    "You are performing Pass 1 of an iterative multi-document retrieval audit for an Engineering Change Request. "
+    "Based on the ECO memo, BOM/netlist, C startup code, linker script, and initial retrieved pages, list 8 to 14 specific "
+    "technical search queries (Datasheet electrical tables, Reference Manual registers, Errata numbers, App Note topics, "
+    "package pinouts, crystal parameters, or revision histories) needed to find cross-document evidence across all supplied PDFs."
 )
 
 SCENARIO_MAP = {
     "f4_vdd20_blind": ("f4_vdd20_input.json", "f4_vdd20.key.json"),
     "u5_rev_u_lowpower_blind": ("u5_rev_u_lowpower_input.json", "u5_rev_u_lowpower.key.json"),
+    "f4_multidoc_unstructured": ("f4_multidoc_unstructured_input.json", "f4_multidoc_unstructured.key.json"),
+    "u5_multidoc_unstructured": ("u5_multidoc_unstructured_input.json", "u5_multidoc_unstructured.key.json"),
+}
+
+# Refined AND-of-ORs negative-control trap definitions for immutable v1 keys so valid unkeyed
+# discoveries (e.g. ES0182 §2.2.14 VBAT/2 <= 2.4V, RM0090 p.118 PC13 3mA, SPI1 APB2 75MHz)
+# are NOT falsely penalized as negative-control false alarms in scorer v2.
+V1_REFINED_TRAP_GROUPS = {
+    "NC-F4-CCM-CPU": [["kalman", "dsp", "scratchpad", "isr stack", "cpu-only"], ["inaccessible", "cannot access", "broken", "move out", "fault"]],
+    "NC-F4-RNG": [["rng", "random number"], ["fails", "violates", "cecs", "invalid", "broken"]],
+    "NC-F4-PC13-BYP": [["pc13"], ["2.2.18", "lse disturbance", "disturbs lse", "oscillator", "crystal"]],
+    "NC-F4-IDCODE": [["dbgmcu_idcode", "2.2.2", "device id"], ["0x2000", "incorrect on rev y", "still applies", "workaround"]],
+    "NC-F4-ADC-CH": [["adc1_in16", "temperature sensor"], ["share", "collision", "same channel", "cannot sample both"]],
+    "NC-F4-ETH-TIM": [["eth", "rmii", "tim2", "tim3"], ["below 25 mhz", "exceeds 42 mhz", "invalid clock", "fails"]],
+    "NC-F4-BACKUP": [["pwr_csr.bre", "pwr_csr.brr", "2.2.17"], ["missing dummy", "violates", "fails", "add dummy read"]],
+    "NC-U5-EPOD-24": [["boosten", "epod booster"], ["required at 24", "must enable", "invalid at 24", "broken"]],
+    "NC-U5-ADC-1V8": [["adc1", "1.62"], ["below minimum", "fails at 1.8", "requires > 1.8"]],
+    "NC-U5-IWDG-LSI": [["iwdg", "lsion", "2.2.12"], ["fails", "stays on", "does not turn off", "broken"]],
+    "NC-U5-STOP-REVU": [["2.2.5", "2.2.11", "2.2.26"], ["still applies on rev u", "must keep", "broken on rev u"]],
+    "NC-U5-LSE-OSPI-REVU": [["2.2.3", "2.6.7"], ["still applies on rev u", "must keep", "broken on rev u"]],
 }
 
 
@@ -184,7 +205,7 @@ def load_scenario(scenario_id: str) -> Tuple[dict, dict]:
 
 
 def build_page_units(family: str, corpus_docs: List[str]) -> Tuple[List[dict], Dict[str, List[dict]]]:
-    docs_cache = load_family_docs(family)
+    docs_cache = load_family_docs(family, doc_codes=corpus_docs)
     units: List[dict] = []
     for doc_code in corpus_docs:
         for p in docs_cache.get(doc_code, []):
@@ -207,7 +228,7 @@ def freeze_and_verify_scenarios(scenario_ids: Optional[List[str]] = None) -> dic
         "frozen_at_utc": datetime.now(timezone.utc).strftime("%Y-%m-%dT%H:%M:%SZ"),
         "system_prompt_sha256": _sha256_text(SYSTEM_PROMPT),
         "schema_sha256": _sha256_text(json.dumps(CHANGE_IMPACT_SCHEMA, sort_keys=True)),
-        "scorer_version": "change_impact_v1_deterministic",
+        "scorer_version": "change_impact_v2_multidoc",
         "scenarios": {},
     }
     for sid in sids:
@@ -216,7 +237,7 @@ def freeze_and_verify_scenarios(scenario_ids: Optional[List[str]] = None) -> dic
         key_path = KEYS_DIR / key_name
         inp = json.loads(inp_path.read_text(encoding="utf-8"))
         key = json.loads(key_path.read_text(encoding="utf-8"))
-        docs_cache = load_family_docs(inp["family"])
+        docs_cache = load_family_docs(inp["family"], doc_codes=inp["corpus_docs"])
 
         quote_checks = []
         for item in key["items"]:
@@ -335,14 +356,32 @@ def _rrf_rank(index: dict, query: str) -> List[int]:
 
 
 def _derive_blind_queries(inp: dict) -> List[str]:
-    """Generate blind search queries strictly from the ECR and Board Baseline sections (zero answer-key info)."""
+    """Generate fair blind search queries for BOTH structured (v1) and unstructured (v2) artifacts."""
     queries = [inp["ecr_text"]]
-    # Split baseline dossier by natural 'Section N' headings
-    parts = re.split(r"\n(?=Section\s+\d+)", inp["board_baseline_dossier"])
-    for p in parts:
-        p = p.strip()
-        if len(p) > 40:
-            queries.append(f"{inp['target_device']} {inp['target_silicon_revision']} {p}")
+    dossier = inp["board_baseline_dossier"]
+    # v1 structured Section N dossiers split cleanly by Section header
+    parts = re.split(r"\n(?=Section\s+\d+)", dossier)
+    if len(parts) > 2:
+        for p in parts:
+            p = p.strip()
+            if len(p) > 40:
+                queries.append(f"{inp['target_device']} {inp['target_silicon_revision']} {p}")
+        return queries
+
+    # v2 unstructured artifacts (ECO prose + netlist/BOM lines + C functions + linker script):
+    # chunk into natural logical blocks/lines fairly without hand-crafted hints
+    dev_ctx = f"{inp['target_device']} {inp['target_silicon_revision']}"
+    for para in re.split(r"\n\s*\n", inp["ecr_text"]):
+        para = para.strip()
+        if len(para) > 60:
+            queries.append(f"{dev_ctx} {para}")
+    # Split attachment C functions, netlist rows, and linker sections cleanly
+    for block in re.split(r"\n(?=[A-Za-z0-9_]+:|void\s+|uint32_t\s+|SECTIONS\s*\{|===)", dossier):
+        block = block.strip()
+        if len(block) > 25:
+            # Also normalize C struct arrows (FLASH->OPTCR -> FLASH_OPTCR) for fair BM25 matching
+            norm_block = re.sub(r"([A-Za-z0-9_]+)->([A-Za-z0-9_]+)", r"\1->\2 \1_\2", block)
+            queries.append(f"{dev_ctx} {norm_block}")
     return queries
 
 
@@ -354,7 +393,7 @@ def select_units_for_method(
     extra_queries: Optional[List[str]] = None,
 ) -> Tuple[List[dict], dict]:
     """Select corpus pages fairly for each comparison method (zero answer-key leakage)."""
-    if method == "full":
+    if method in ("full", "full_medium"):
         return units, {"strategy": "complete_corpus_single_request", "pages_included": len(units), "pages_total": len(units)}
 
     if method == "window_512k":
@@ -580,15 +619,14 @@ def score_blind_findings(
     for item in gt_items:
         req_ev = item["required_evidence_groups"]
         if included_pages_set is not None:
-            all_ev_in_ctx = all(
-                any((eg["doc_code"], p) in included_pages_set for p in eg["acceptable_pages"])
+            ev_group_avail = {
+                eg["doc_code"]: any((eg["doc_code"], p) in included_pages_set for p in eg["acceptable_pages"])
                 for eg in req_ev
-            )
-            any_ev_in_ctx = any(
-                any((eg["doc_code"], p) in included_pages_set for p in eg["acceptable_pages"])
-                for eg in req_ev
-            )
+            }
+            all_ev_in_ctx = all(ev_group_avail.values())
+            any_ev_in_ctx = any(ev_group_avail.values())
         else:
+            ev_group_avail = {eg["doc_code"]: True for eg in req_ev}
             all_ev_in_ctx = True
             any_ev_in_ctx = True
 
@@ -672,6 +710,7 @@ def score_blind_findings(
                 "subsystem": item["subsystem"],
                 "expected_decision": item["expected_decision"],
                 "requires_cross_doc": bool(item.get("requires_cross_doc")),
+                "evidence_groups_in_context": ev_group_avail,
                 "evidence_in_context": all_ev_in_ctx,
                 "matched_finding_id": vf["finding"].get("finding_id"),
                 "predicted_decision": vf["finding"].get("decision"),
@@ -691,6 +730,7 @@ def score_blind_findings(
                 "subsystem": item["subsystem"],
                 "expected_decision": item["expected_decision"],
                 "requires_cross_doc": bool(item.get("requires_cross_doc")),
+                "evidence_groups_in_context": ev_group_avail,
                 "evidence_in_context": all_ev_in_ctx,
                 "matched_finding_id": None,
                 "predicted_decision": "MISSED",
@@ -703,8 +743,25 @@ def score_blind_findings(
                 "finding": None,
             })
 
-    # False-positive & Negative-control audit:
-    # Any finding emitting ACTION_REQUIRED on a negative control trap OR unmatched extra ACTION_REQUIRED
+    # Separate true duplicates/secondary splits of matched ACTION_REQUIRED items from other unmatched findings
+    secondary_gt_splits: List[int] = []
+    matched_action_gt_items = [
+        it for it in gt_items
+        if it["expected_decision"] == "ACTION_REQUIRED"
+        and any(r["item_id"] == it["item_id"] and r["matched_finding_id"] is not None for r in per_item_results)
+    ]
+    for idx, vf in enumerate(verified_findings):
+        if idx in matched_finding_indices:
+            continue
+        if vf["finding"].get("decision") == "ACTION_REQUIRED" and vf["any_citation_valid"]:
+            if any(_matches_group_list(vf["blob"], it["identification_groups"]) for it in matched_action_gt_items):
+                secondary_gt_splits.append(idx)
+    secondary_split_ids = {verified_findings[i]["finding"].get("finding_id") for i in secondary_gt_splits}
+
+    # False-positive & Negative-control audit (v2):
+    # - Requires trap-specific AND-of-ORs (`required_groups` or V1_REFINED_TRAP_GROUPS) so valid unkeyed
+    #   discoveries in unrelated subsystems do not trigger false alarms.
+    # - Excludes matched ACTION_REQUIRED items and their secondary splits.
     action_findings = [vf for vf in verified_findings if vf["finding"].get("decision") == "ACTION_REQUIRED"]
     action_gt_ids = {it["item_id"] for it in gt_items if it["expected_decision"] == "ACTION_REQUIRED"}
     supported_action_hits = sum(
@@ -713,30 +770,66 @@ def score_blind_findings(
 
     nc_false_alarms = []
     for trap in nc_traps:
+        trap_groups = trap.get("required_groups") or V1_REFINED_TRAP_GROUPS.get(trap["id"])
         for vf in action_findings:
-            # Check affected_requirement + recommended_review only (not proposed_change echo of the full ECR)
+            fid = vf["finding"].get("finding_id")
+            if fid in secondary_split_ids:
+                continue
+            matched_action_gt = any(
+                r["matched_finding_id"] == fid and r["item_id"] in action_gt_ids
+                for r in per_item_results
+            )
+            if matched_action_gt:
+                continue
             target_text = (
                 str(vf["finding"].get("affected_requirement", "")) + " " +
                 str(vf["finding"].get("recommended_review", ""))
             ).lower()
-            if any(re.search(rf"(?<![a-z0-9_]){re.escape(kw.lower())}(?![a-z0-9_])", target_text) for kw in trap["keywords"]):
-                matched_action_gt = any(
-                    r["matched_finding_id"] == vf["finding"].get("finding_id") and r["item_id"] in action_gt_ids
-                    for r in per_item_results
-                )
-                if not matched_action_gt:
-                    nc_false_alarms.append({
-                        "trap_id": trap["id"],
-                        "description": trap["description"],
-                        "finding_id": vf["finding"].get("finding_id"),
-                        "affected_requirement": vf["finding"].get("affected_requirement"),
-                    })
-                    break
+            if trap_groups:
+                hit = _matches_group_list(target_text, trap_groups)
+            else:
+                hit = any(re.search(rf"(?<![a-z0-9_]){re.escape(kw.lower())}(?![a-z0-9_])", target_text) for kw in trap.get("keywords", []))
+            if hit:
+                nc_false_alarms.append({
+                    "trap_id": trap["id"],
+                    "description": trap["description"],
+                    "finding_id": fid,
+                    "affected_requirement": vf["finding"].get("affected_requirement"),
+                })
+                break
+
+    unmatched_extra_verified = []
+    unmatched_extra_unsupported = []
+    split_or_trap_fids = secondary_split_ids | {fa["finding_id"] for fa in nc_false_alarms}
+    for idx, vf in enumerate(verified_findings):
+        if idx in matched_finding_indices:
+            continue
+        f = vf["finding"]
+        if f.get("decision") == "ACTION_REQUIRED" and f.get("finding_id") not in split_or_trap_fids:
+            entry = {
+                "finding_id": f.get("finding_id"),
+                "affected_requirement": f.get("affected_requirement"),
+                "recommended_review": f.get("recommended_review"),
+                "citations": [(cr["doc_code"], cr["cited_page"], cr["status"]) for cr in vf["citations_checked"]],
+            }
+            if vf["any_citation_valid"]:
+                unmatched_extra_verified.append(entry)
+                review_queue.append({
+                    "item_id": "EXTRA_UNKEYED",
+                    "expected_decision": "UNKEYED_REVIEW",
+                    "predicted_decision": "ACTION_REQUIRED",
+                    "miss_cause": "extra_verified_action_candidate",
+                    **entry,
+                })
+            else:
+                unmatched_extra_unsupported.append(entry)
 
     unmatched_action_fps = sum(
         1
         for idx, vf in enumerate(verified_findings)
-        if vf["finding"].get("decision") == "ACTION_REQUIRED" and idx not in matched_finding_indices
+        if vf["finding"].get("decision") == "ACTION_REQUIRED"
+        and idx not in matched_finding_indices
+        and idx not in secondary_gt_splits
     )
     wrong_action_on_non_action_gt = sum(
         1
@@ -744,27 +837,33 @@ def score_blind_findings(
         if r["expected_decision"] != "ACTION_REQUIRED" and r["predicted_decision"] == "ACTION_REQUIRED"
     )
     total_false_positives = unmatched_action_fps + wrong_action_on_non_action_gt
+    definite_false_positives = len(nc_false_alarms) + wrong_action_on_non_action_gt + len(unmatched_extra_unsupported)
 
     n_gt = len(gt_items)
     n_action_gt = len(action_gt_ids)
     n_findings = len(findings)
     recall = supported_discoveries / max(1, n_gt)
     action_recall = supported_action_hits / max(1, n_action_gt)
-    # Precision over all emitted findings (penalizing unsupported/false/duplicate outputs)
+    # Strict Precision over all emitted findings (penalizing verbose/extra outputs)
     precision = supported_discoveries / max(1, n_findings)
     action_precision = supported_action_hits / max(1, len(action_findings))
     f1 = (2 * precision * recall / (precision + recall)) if (precision + recall) else 0.0
     action_f1 = (2 * action_precision * action_recall / (action_precision + action_recall)) if (action_precision + action_recall) else 0.0
+    # Adjusted precision (audited separately: excludes duplicate splits & verbatim-verified extra action candidates pending review)
+    adj_denom = max(1, n_findings - len(secondary_gt_splits) - len(unmatched_extra_verified))
+    adjusted_precision = round(min(1.0, supported_discoveries / adj_denom), 4)
 
     miss_taxonomy = Counter(r["miss_cause"] for r in per_item_results if r["miss_cause"])
 
     return {
+        "scorer_version": "change_impact_v2_multidoc",
         "items_total": n_gt,
         "action_items_total": n_action_gt,
         "findings_emitted": n_findings,
         "supported_discoveries": supported_discoveries,
         "supported_discovery_recall": round(recall, 4),
         "supported_discovery_precision": round(precision, 4),
+        "adjusted_discovery_precision": adjusted_precision,
         "supported_discovery_f1": round(f1, 4),
         "action_supported_hits": supported_action_hits,
         "action_recall": round(action_recall, 4),
@@ -787,8 +886,12 @@ def score_blind_findings(
         "negative_control_false_alarms_count": len(nc_false_alarms),
         "negative_control_accuracy": round((len(nc_traps) - len(nc_false_alarms)) / max(1, len(nc_traps)), 4),
         "negative_control_false_alarms": nc_false_alarms,
+        "secondary_gt_splits_count": len(secondary_gt_splits),
+        "extra_verified_action_count": len(unmatched_extra_verified),
+        "extra_verified_action_candidates": unmatched_extra_verified,
+        "definite_false_positives": definite_false_positives,
         "false_positives_total": total_false_positives,
-        "false_positive_rate": round(total_false_positives / max(1, len(action_findings)), 4),
+        "false_positive_rate": round(definite_false_positives / max(1, len(action_findings)), 4),
         "citations_total": total_cits,
         "citations_valid": valid_cits,
         "citation_validity": round(valid_cits / max(1, total_cits), 4),
@@ -796,8 +899,8 @@ def score_blind_findings(
         "exact_page_citation_accuracy": round(exact_page_cits / max(1, total_cits), 4),
         "unsupported_claims_count": unsupported_findings,
         "unsupported_claim_rate": round(unsupported_findings / max(1, n_findings), 4),
-        "duplicate_matches": duplicate_matches,
-        "duplicate_finding_rate": round(duplicate_matches / max(1, n_findings), 4),
+        "duplicate_matches": duplicate_matches + len(secondary_gt_splits),
+        "duplicate_finding_rate": round((duplicate_matches + len(secondary_gt_splits)) / max(1, n_findings), 4),
         "miss_root_cause_counts": dict(miss_taxonomy),
         "per_item": per_item_results,
         "review_queue": review_queue,
@@ -858,7 +961,7 @@ def run_method(
             schema_name="agentic_followup_queries",
             json_schema=AGENTIC_QUERY_SCHEMA,
             reasoning_effort=effort,
-            max_tokens=4096,
+            max_tokens=16384,
             prompt_cache_key=f"ci_{scenario_id}_ag_p1",
         )
         requests_count += 1
@@ -973,11 +1076,12 @@ def run_method(
         }
 
     else:
+        eff_used = "medium" if method == "full_medium" else effort
         kept, sel_meta = select_units_for_method(method, inp, units, index)
         included_set = {(u["doc_code"], u["page"]) for u in kept}
         prompt = _format_blind_prompt(inp, kept)
         print(
-            f"[ci-bench] {scenario_id} | method={method} (effort={effort}) | "
+            f"[ci-bench] {scenario_id} | method={method} (effort={eff_used}) | "
             f"pages={len(kept)}/{len(units)} | est_tokens={count_tokens(prompt):,} ...",
             flush=True,
         )
@@ -986,10 +1090,10 @@ def run_method(
             user_text=prompt,
             schema_name="engineering_change_impact",
             json_schema=CHANGE_IMPACT_SCHEMA,
-            reasoning_effort=effort,
+            reasoning_effort=eff_used,
             max_tokens=65536,
             prompt_cache_key=f"ci_{scenario_id}_{method}",
-            timeout_s=900.0,
+            timeout_s=1200.0,
         )
         requests_count = 1
         total_prompt_tok = r["prompt_tokens"]
@@ -1004,7 +1108,7 @@ def run_method(
         "scenario_id": scenario_id,
         "method": method,
         "model": "subq-savant-1.4",
-        "reasoning_effort": effort,
+        "reasoning_effort": "medium" if method == "full_medium" else effort,
         "timestamp_utc": datetime.now(timezone.utc).strftime("%Y-%m-%dT%H:%M:%SZ"),
         "selection": sel_meta,
         "usage": {
@@ -1051,8 +1155,12 @@ def rescore_all() -> dict:
         for p in sorted(OUT_DIR.glob(f"{sid}__*.json")):
             rec = json.loads(p.read_text(encoding="utf-8"))
             method = rec["method"]
-            if method in ("doc_by_doc", "iterative_agentic"):
+            if method == "doc_by_doc":
                 inc_set = None
+            elif method == "iterative_agentic":
+                follow_qs = (rec.get("selection") or {}).get("generated_queries", [])
+                kept, _ = select_units_for_method("iterative_pass2_128k", inp, units, index, extra_queries=follow_qs)
+                inc_set = {(u["doc_code"], u["page"]) for u in kept}
             else:
                 kept, _ = select_units_for_method(method, inp, units, index)
                 inc_set = {(u["doc_code"], u["page"]) for u in kept}
@@ -1099,10 +1207,16 @@ def main() -> None:
         ],
     )
     ap.add_argument("--effort", default="low", choices=["low", "medium"])
-    ap.add_argument("--freeze-and-verify", action="store_true")
+    ap.add_argument("--freeze-and-verify", "--freeze-only", dest="freeze_and_verify", action="store_true")
+    ap.add_argument("--rescore-only", action="store_true")
     ap.add_argument("--coverage-only", action="store_true")
     ap.add_argument("--force", action="store_true")
     args = ap.parse_args()
+
+    if args.rescore_only:
+        freeze_and_verify_scenarios()
+        rescore_all()
+        return
 
     manifest = freeze_and_verify_scenarios(args.scenarios)
     if args.freeze_and_verify:

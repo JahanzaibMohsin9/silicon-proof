@@ -67,6 +67,62 @@ PDF_SOURCES: Dict[str, dict] = {
         "url": "https://www.st.com/resource/en/errata_sheet/es0182-stm32f405xx407xx-and-stm32f415xx417xx-device-errata-stmicroelectronics.pdf",
         "filename": "ES0182_stm32f4.pdf",
     },
+    "DS8626": {
+        "family": "stm32f4",
+        "kind": "datasheet",
+        "title": "STM32F405xx/STM32F407xx Datasheet (DS8626)",
+        "url": "https://www.st.com/resource/en/datasheet/stm32f407vg.pdf",
+        "filename": "DS8626_stm32f407.pdf",
+    },
+    "AN4488": {
+        "family": "stm32f4",
+        "kind": "application_note",
+        "title": "Getting started with STM32F4xxxx MCU hardware development (AN4488)",
+        "url": "https://www.st.com/resource/en/application_note/an4488-getting-started-with-stm32f4xxxx-mcu-hardware-development-stmicroelectronics.pdf",
+        "filename": "AN4488_f4_hw.pdf",
+    },
+    "AN4031": {
+        "family": "stm32f4",
+        "kind": "application_note",
+        "title": "Using the STM32F2, STM32F4 and STM32F7 Series DMA controller (AN4031)",
+        "url": "https://www.st.com/resource/en/application_note/an4031-using-the-stm32f2-stm32f4-and-stm32f7-series-dma-controller-stmicroelectronics.pdf",
+        "filename": "AN4031_f4_dma.pdf",
+    },
+    "AN4365": {
+        "family": "stm32f4",
+        "kind": "application_note",
+        "title": "Using STM32F4 MCU power modes with best dynamic efficiency (AN4365)",
+        "url": "https://www.st.com/resource/en/application_note/an4365-using-stm32f4-mcu-power-modes-with-best-dynamic-efficiency-stmicroelectronics.pdf",
+        "filename": "AN4365_f4_pwr.pdf",
+    },
+    "DS13737": {
+        "family": "stm32u5",
+        "kind": "datasheet",
+        "title": "STM32U575xx Datasheet (DS13737)",
+        "url": "https://www.st.com/resource/en/datasheet/stm32u575zi.pdf",
+        "filename": "DS13737_stm32u575.pdf",
+    },
+    "AN5373": {
+        "family": "stm32u5",
+        "kind": "application_note",
+        "title": "Getting started with STM32U5 MCU hardware development (AN5373)",
+        "url": "https://www.st.com/resource/en/application_note/an5373-getting-started-with-stm32u5-mcu-hardware-development-stmicroelectronics.pdf",
+        "filename": "AN5373_u5_hw.pdf",
+    },
+    "AN5652": {
+        "family": "stm32u5",
+        "kind": "application_note",
+        "title": "How to optimize power consumption on STM32U5 MCUs (AN5652)",
+        "url": "https://www.st.com/resource/en/application_note/an5652-how-to-optimize-power-consumption-on-stm32u5-mcus-stmicroelectronics.pdf",
+        "filename": "AN5652_u5_opt.pdf",
+    },
+    "AN2867": {
+        "family": "shared",
+        "kind": "application_note",
+        "title": "Guidelines for oscillator design on STM8AF/AL/S and STM32 MCUs/MPUs (AN2867)",
+        "url": "https://www.st.com/resource/en/application_note/an2867-guidelines-for-oscillator-design-on-stm8afals-and-stm32-mcusmpus-stmicroelectronics.pdf",
+        "filename": "AN2867_osc.pdf",
+    },
 }
 
 SVD_SOURCES: Dict[str, str] = {
@@ -119,7 +175,7 @@ def fetch_pdfs(families: set[str] | None = None) -> Dict[str, Path]:
     ensure_dirs()
     out: Dict[str, Path] = {}
     for code, info in PDF_SOURCES.items():
-        if families and info["family"] not in families:
+        if families and info["family"] not in families and info["family"] != "shared":
             continue
         dest = PDF_DIR / info["filename"]
         if not dest.exists() or dest.stat().st_size < 10_000:

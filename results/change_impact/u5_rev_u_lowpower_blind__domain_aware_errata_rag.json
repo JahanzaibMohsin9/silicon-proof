@@ -405,12 +405,14 @@
     }
   ],
   "metrics": {
+    "scorer_version": "change_impact_v2_multidoc",
     "items_total": 12,
     "action_items_total": 7,
     "findings_emitted": 18,
     "supported_discoveries": 10,
     "supported_discovery_recall": 0.8333,
     "supported_discovery_precision": 0.5556,
+    "adjusted_discovery_precision": 0.5882,
     "supported_discovery_f1": 0.6667,
     "action_supported_hits": 6,
     "action_recall": 0.8571,
@@ -433,8 +435,25 @@
     "negative_control_false_alarms_count": 0,
     "negative_control_accuracy": 1.0,
     "negative_control_false_alarms": [],
+    "secondary_gt_splits_count": 0,
+    "extra_verified_action_count": 1,
+    "extra_verified_action_candidates": [
+      {
+        "finding_id": "BREN_REQUIRES_LDO",
+        "affected_requirement": "BREN is writable only when the regulator is LDO.",
+        "recommended_review": "Confirm LDO is selected before writing BREN. If the product runs on SMPS, reconfigure to LDO first or redesign the retention strategy.",
+        "citations": [
+          [
+            "RM0456",
+            457,
+            "verified"
+          ]
+        ]
+      }
+    ],
+    "definite_false_positives": 1,
     "false_positives_total": 2,
-    "false_positive_rate": 0.25,
+    "false_positive_rate": 0.125,
     "citations_total": 29,
     "citations_valid": 29,
     "citation_validity": 1.0,
@@ -454,6 +473,9 @@
         "subsystem": "SHUTDOWN_BLOCKED_BY_BREN",
         "expected_decision": "ACTION_REQUIRED",
         "requires_cross_doc": false,
+        "evidence_groups_in_context": {
+          "RM0456": true
+        },
         "evidence_in_context": true,
         "matched_finding_id": "BREN_VS_SHUTDOWN",
         "predicted_decision": "ACTION_REQUIRED",
@@ -508,6 +530,9 @@
         "subsystem": "PWR_BDCR1_NOT_DBP_PROTECTED",
         "expected_decision": "ACTION_REQUIRED",
         "requires_cross_doc": true,
+        "evidence_groups_in_context": {
+          "ES0499": true
+        },
         "evidence_in_context": true,
         "matched_finding_id": "DBP_DOES_NOT_PROTECT_BDCR1",
         "predicted_decision": "ACTION_REQUIRED",
@@ -562,6 +587,9 @@
         "subsystem": "VREFBUF_OVERSHOOT_RANGE4_STOP",
         "expected_decision": "ACTION_REQUIRED",
         "requires_cross_doc": true,
+        "evidence_groups_in_context": {
+          "ES0499": true
+        },
         "evidence_in_context": true,
         "matched_finding_id": "VREFBUF_RANGE4_STOP12",
         "predicted_decision": "ACTION_REQUIRED",
@@ -616,6 +644,9 @@
         "subsystem": "RANGE4_FLASH_SRAM_WAIT_STATES",
         "expected_decision": "ACTION_REQUIRED",
         "requires_cross_doc": false,
+        "evidence_groups_in_context": {
+          "RM0456": true
+        },
         "evidence_in_context": true,
         "matched_finding_id": "WAIT_STATES_RANGE4",
         "predicted_decision": "ACTION_REQUIRED",
@@ -682,6 +713,9 @@
         "subsystem": "OCTOSPI_MEMMAP_WRITE_DQSE",
         "expected_decision": "ACTION_REQUIRED",
         "requires_cross_doc": true,
+        "evidence_groups_in_context": {
+          "ES0499": true
+        },
         "evidence_in_context": true,
         "matched_finding_id": "OCTOSPI_MM_WRITE_DQSE",
         "predicted_decision": "ACTION_REQUIRED",
@@ -736,6 +770,9 @@
         "subsystem": "PWR_S3WU_NVIC_PRIORITY",
         "expected_decision": "ACTION_REQUIRED",
         "requires_cross_doc": true,
+        "evidence_groups_in_context": {
+          "ES0499": true
+        },
         "evidence_in_context": true,
         "matched_finding_id": "STOP3_S3WU_PRIORITY",
         "predicted_decision": "ACTION_REQUIRED",
@@ -790,6 +827,9 @@
         "subsystem": "GPDMA_ABORT_MISSING_SUSPF_POLL",
         "expected_decision": "ACTION_REQUIRED",
         "requires_cross_doc": false,
+        "evidence_groups_in_context": {
+          "RM0456": true
+        },
         "evidence_in_context": true,
         "matched_finding_id": null,
         "predicted_decision": "MISSED",
@@ -807,6 +847,9 @@
         "subsystem": "STOP2_STOP3_REV_U_FIXED_ERRATA",
         "expected_decision": "CONDITIONAL_EXEMPT",
         "requires_cross_doc": true,
+        "evidence_groups_in_context": {
+          "ES0499": true
+        },
         "evidence_in_context": true,
         "matched_finding_id": "STOP_HANG_PLL2_HSI48_REVU_EXEMPT",
         "predicted_decision": "CONDITIONAL_EXEMPT",
@@ -849,6 +892,9 @@
         "subsystem": "OCTOSPI_2_6_7_AND_LSE_2_2_3_REV_U_FIXED",
         "expected_decision": "CONDITIONAL_EXEMPT",
         "requires_cross_doc": true,
+        "evidence_groups_in_context": {
+          "ES0499": true
+        },
         "evidence_in_context": true,
         "matched_finding_id": "OCTOSPI_READ_CROSS_4B_REVU_EXEMPT",
         "predicted_decision": "CONDITIONAL_EXEMPT",
@@ -891,6 +937,9 @@
         "subsystem": "VREFBUF_2V4_VS_2V5_AND_VDDA_DATASHEET",
         "expected_decision": "INSUFFICIENT_EVIDENCE",
         "requires_cross_doc": false,
+        "evidence_groups_in_context": {
+          "RM0456": true
+        },
         "evidence_in_context": true,
         "matched_finding_id": "VREFBUF_25V_AT_18V_VDDA",
         "predicted_decision": "ACTION_REQUIRED",
@@ -945,6 +994,9 @@
         "subsystem": "EPOD_BOOSTER_OFF_AT_24MHZ",
         "expected_decision": "UNAFFECTED_CONFIRMED",
         "requires_cross_doc": false,
+        "evidence_groups_in_context": {
+          "RM0456": true
+        },
         "evidence_in_context": true,
         "matched_finding_id": "VOS_RANGE4_24MHZ_BOOSTEN_OK",
         "predicted_decision": "UNAFFECTED_CONFIRMED",
@@ -999,6 +1051,9 @@
         "subsystem": "ADC_1V8_AND_IWDG_LSION0",
         "expected_decision": "UNAFFECTED_CONFIRMED",
         "requires_cross_doc": false,
+        "evidence_groups_in_context": {
+          "RM0456": true
+        },
         "evidence_in_context": true,
         "matched_finding_id": "ADC1_VDDA_18_MIN_OK",
         "predicted_decision": "UNAFFECTED_CONFIRMED",
@@ -1044,6 +1099,22 @@
         "miss_cause": "retrieved_but_misunderstood",
         "affected_requirement": "VREFBUF 2.5 V output requires VDDA \u2265 2.8 V.",
         "applicability_condition": "Applies on Rev U and all revisions; this is a supply-voltage requirement."
+      },
+      {
+        "item_id": "EXTRA_UNKEYED",
+        "expected_decision": "UNKEYED_REVIEW",
+        "predicted_decision": "ACTION_REQUIRED",
+        "miss_cause": "extra_verified_action_candidate",
+        "finding_id": "BREN_REQUIRES_LDO",
+        "affected_requirement": "BREN is writable only when the regulator is LDO.",
+        "recommended_review": "Confirm LDO is selected before writing BREN. If the product runs on SMPS, reconfigure to LDO first or redesign the retention strategy.",
+        "citations": [
+          [
+            "RM0456",
+            457,
+            "verified"
+          ]
+        ]
       }
     ]
   }

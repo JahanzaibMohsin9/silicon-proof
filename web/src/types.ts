@@ -359,6 +359,7 @@ export interface ChangeImpactPerItem {
   subsystem: string
   expected_decision: string
   requires_cross_doc: boolean
+  evidence_groups_in_context?: Record<string, boolean>
   evidence_in_context: boolean
   matched_finding_id?: string | null
   predicted_decision: string
@@ -414,13 +415,18 @@ export interface ChangeImpactRun {
     pricing_note: string
   }
   metrics: {
+    scorer_version?: string
     items_total: number
     action_items_total: number
     findings_emitted: number
     supported_discoveries: number
     supported_discovery_recall: number
     supported_discovery_precision: number
+    adjusted_discovery_precision?: number
     supported_discovery_f1: number
+    secondary_gt_splits_count?: number
+    extra_verified_action_count?: number
+    definite_false_positives?: number
     action_supported_hits: number
     action_recall: number
     action_precision: number
@@ -490,6 +496,8 @@ export interface U5DeepAdjudication {
     confirmed_substantive: number
     confirmed_conditional: number
     unsupported_or_refuted: number
+    corroborated_by_independent_published_code?: number
+    project_self_adjudicated_only?: number
     found_by_bm25_128k: number
     found_by_hybrid_128k: number
     found_by_window_512k: number
@@ -501,6 +509,8 @@ export interface U5DeepAdjudication {
     fw_ref: string
     title: string
     verdict: string
+    validation_basis?: string
+    independent_published_evidence?: string
     requires_multi_doc: boolean
     evidence_note: string
     detected_by_arms: string[]

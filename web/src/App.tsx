@@ -1229,8 +1229,12 @@ export function App() {
                     Pooled Source Adjudication of the 6 Deep RM0456 Findings (Full 3.73M vs. All Baselines)
                   </h3>
                   <p className="panel-sub">
-                    Project self-adjudication against official RM0456 pages and local Zephyr/HAL source snapshots
-                    (not independent external human validation). Result:{' '}
+                    Distinguishes findings corroborated by <strong>independent published vendor/upstream code</strong> (
+                    <code>STMicroelectronics/stm32u5xx-hal-driver</code>{' '}
+                    <code>HAL_DMA_Abort</code> &amp; <code>HAL_PWREx_EnableVddA</code>; Zephyr{' '}
+                    <code>adc_stm32.c</code> &amp; <code>dma_stm32u5.c:988-1003</code>) from{' '}
+                    <strong>project self-adjudication</strong> against official RM0456/DS13737 PDFs and local source
+                    snapshots (no external human review panel). Result:{' '}
                     <strong>{bundle.u5_deep_manual_adjudication.summary.confirmed_substantive} confirmed substantive</strong>,{' '}
                     <strong>{bundle.u5_deep_manual_adjudication.summary.confirmed_conditional} confirmed conditional</strong>, and{' '}
                     <strong>{bundle.u5_deep_manual_adjudication.summary.unsupported_or_refuted} refuted/unsupported</strong>{' '}
@@ -1243,9 +1247,9 @@ export function App() {
                           <th>ID</th>
                           <th>RM0456 Ref</th>
                           <th>Source Location</th>
-                          <th>Adjudicated Verdict</th>
+                          <th>Adjudicated Verdict &amp; Validation Basis</th>
                           <th>Baselines Finding It</th>
-                          <th>Source Verification Note</th>
+                          <th>Published Vendor / Source Evidence Note</th>
                         </tr>
                       </thead>
                       <tbody>
@@ -1285,9 +1289,23 @@ export function App() {
                               >
                                 {af.verdict.replace(/_/g, ' ')}
                               </span>
+                              {af.validation_basis && (
+                                <div style={{ fontSize: 11, color: 'var(--muted)', marginTop: 4 }}>
+                                  {af.validation_basis === 'project_self_adjudication_only'
+                                    ? 'Self-adjudicated only'
+                                    : 'Corroborated by ST HAL / Zephyr'}
+                                </div>
+                              )}
                             </td>
                             <td className="mono">0 / 4 baselines</td>
-                            <td style={{ fontSize: 12.5, color: 'var(--ink-2)' }}>{af.evidence_note}</td>
+                            <td style={{ fontSize: 12.5, color: 'var(--ink-2)' }}>
+                              {af.evidence_note}
+                              {af.independent_published_evidence && (
+                                <div style={{ fontSize: 11.5, color: 'var(--muted)', marginTop: 4 }}>
+                                  <strong>Published Ref:</strong> {af.independent_published_evidence}
+                                </div>
+                              )}
+                            </td>
                           </tr>
                         ))}
                       </tbody>
@@ -1356,6 +1374,69 @@ export function App() {
                         </tr>
                       )
                     })}
+                  </tbody>
+                </table>
+              </div>
+            </section>
+
+            {/* PANEL 4B: COMPETITIVE CONTEXT (SELF-REPORTED COMPETITOR METRICS) */}
+            <section className="panel">
+              <div className="panel-head">
+                <div>
+                  <h3 className="panel-title">Public Competition Landscape Comparison</h3>
+                  <p className="panel-sub">
+                    Metrics below summarize publicly posted competitor READMEs (verified Dec 18, 2026) alongside
+                    SiliconProof&apos;s design trade-offs. Competitors operate on different domains and benchmarks.
+                  </p>
+                </div>
+              </div>
+              <div className="table-wrap">
+                <table>
+                  <thead>
+                    <tr>
+                      <th>Project</th>
+                      <th>Domain &amp; Context Scale</th>
+                      <th>Reported Long-Context vs Baseline</th>
+                      <th>Ground-Truth Basis</th>
+                      <th>Interactive / Verification Artifacts</th>
+                    </tr>
+                  </thead>
+                  <tbody>
+                    <tr>
+                      <td><strong>Faultline</strong></td>
+                      <td>Cloud incident traces &amp; telemetry (3.04M tok / trial)</td>
+                      <td className="mono">24/25 faults, 0/30 RH vs 0–1/5 RAG (432/432 cites)</td>
+                      <td>Author-seeded incident faults</td>
+                      <td>RCA replay graph + citation resolver</td>
+                    </tr>
+                    <tr>
+                      <td><strong>ClauseWake</strong></td>
+                      <td>Procurement tender / contract review (856p PDF)</td>
+                      <td className="mono">10/10 vs 7/10 BM25 &amp; Hybrid, 5/10 dense</td>
+                      <td>Pre-seeded / public tender clauses</td>
+                      <td>Public Railway deployment accepting custom PDFs</td>
+                    </tr>
+                    <tr>
+                      <td><strong>Resident</strong></td>
+                      <td>Codebase architectural review (1.30M–3.33M tok)</td>
+                      <td className="mono">15/16 aiohttp vs 0–3/16 split; 10/12 prom vs 0/12 1M</td>
+                      <td>SHA-256 sealed architectural answer keys</td>
+                      <td>CLI + MCP server workflow</td>
+                    </tr>
+                    <tr>
+                      <td><strong>RecallRadar</strong></td>
+                      <td>Automotive NHTSA safety complaints (0.92M–3.66M tok)</td>
+                      <td className="mono">3/5 historical recalls 6 mo pre-action (625/625 ODI IDs)</td>
+                      <td>Real NHTSA recall dates + prospective blind watchlist</td>
+                      <td>Complaint evidence dashboard</td>
+                    </tr>
+                    <tr>
+                      <td><strong>SiliconProof</strong></td>
+                      <td>Official STMicroelectronics PDFs (2,142–4,183p; 1.28M–2.70M tok) + firmware + SVD</td>
+                      <td className="mono">Live blind multi-doc &amp; V1 suite in Top Change-Impact view</td>
+                      <td>Source-backed ST keys + ST HAL/Zephyr commits + C11 probes</td>
+                      <td>Hardware X-Ray, PDF highlighter, 32-bit SVD bitfields, C11 probes, no-key replay</td>
+                    </tr>
                   </tbody>
                 </table>
               </div>

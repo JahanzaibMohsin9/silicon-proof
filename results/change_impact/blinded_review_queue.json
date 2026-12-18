@@ -32,6 +32,52 @@
   {
     "blind_id": "BLIND-004",
     "scenario_id": "f4_vdd20_blind",
+    "item_id": "EXTRA_UNKEYED",
+    "expected_decision": "UNKEYED_REVIEW",
+    "predicted_decision": "ACTION_REQUIRED",
+    "miss_cause": "extra_verified_action_candidate",
+    "finding_id": "ECR-2026-F4-01-F012",
+    "affected_requirement": "Board Rev A Section 10 / clock init: LSE crystal is replaced by an external 32.768 kHz oscillator on LSE bypass (LSEBYP = 1).",
+    "recommended_review": "Update clock initialization: set DBP, dummy-read PWR_CR, set LSEBYP and LSEON, leave OSC32_OUT HI-Z, and poll LSERDY. Reuse the existing DBP sequence where possible.",
+    "citations": [
+      [
+        "RM0090",
+        260,
+        "verified"
+      ],
+      [
+        "RM0090",
+        221,
+        "verified"
+      ],
+      [
+        "RM0090",
+        141,
+        "verified"
+      ]
+    ]
+  },
+  {
+    "blind_id": "BLIND-005",
+    "scenario_id": "f4_vdd20_blind",
+    "item_id": "EXTRA_UNKEYED",
+    "expected_decision": "UNKEYED_REVIEW",
+    "predicted_decision": "ACTION_REQUIRED",
+    "miss_cause": "extra_verified_action_candidate",
+    "finding_id": "ECR-2026-F4-01-F014",
+    "affected_requirement": "Board Rev A Section 2: TIM1 generates 20 kHz center-aligned PWM with dead-time insertion on APB2; TIM2/TIM3 use APB1 timer clocks.",
+    "recommended_review": "Recalculate TIM1 PSC/ARR and dead-time for a 150 MHz timer clock and re-validate 20 kHz center-aligned operation. Re-validate TIM2/TIM3 timebases at 75 MHz.",
+    "citations": [
+      [
+        "RM0090",
+        218,
+        "verified"
+      ]
+    ]
+  },
+  {
+    "blind_id": "BLIND-006",
+    "scenario_id": "f4_vdd20_blind",
     "item_id": "F4-CI-05",
     "expected_decision": "ACTION_REQUIRED",
     "predicted_decision": "ACTION_REQUIRED",
@@ -40,7 +86,7 @@
     "applicability_condition": "VDD/VDDA = 2.0 V; PVD enabled."
   },
   {
-    "blind_id": "BLIND-005",
+    "blind_id": "BLIND-007",
     "scenario_id": "f4_vdd20_blind",
     "item_id": "F4-CI-12",
     "expected_decision": "CONDITIONAL_EXEMPT",
@@ -50,7 +96,66 @@
     "applicability_condition": "Silicon Revision Y (REV_ID = 0x100F)."
   },
   {
-    "blind_id": "BLIND-006",
+    "blind_id": "BLIND-008",
+    "scenario_id": "f4_vdd20_blind",
+    "item_id": "EXTRA_UNKEYED",
+    "expected_decision": "UNKEYED_REVIEW",
+    "predicted_decision": "ACTION_REQUIRED",
+    "miss_cause": "extra_verified_action_candidate",
+    "finding_id": "ECI-012",
+    "affected_requirement": "LSE bypass configuration for an external 32.768 kHz oscillator.",
+    "recommended_review": "Set both LSEBYP and LSEON, leave OSC32_OUT HI-Z, and ensure DBP is set before writing RCC_BDCR. Verify RTCSEL remains correct.",
+    "citations": [
+      [
+        "RM0090",
+        221,
+        "verified"
+      ],
+      [
+        "RM0090",
+        260,
+        "verified"
+      ]
+    ]
+  },
+  {
+    "blind_id": "BLIND-009",
+    "scenario_id": "f4_vdd20_blind",
+    "item_id": "EXTRA_UNKEYED",
+    "expected_decision": "UNKEYED_REVIEW",
+    "predicted_decision": "ACTION_REQUIRED",
+    "miss_cause": "extra_verified_action_candidate",
+    "finding_id": "ECI-014",
+    "affected_requirement": "GPIO PC13 driving a 1 Hz status LED.",
+    "recommended_review": "Buffer the LED with a transistor or move the status LED to a normal GPIO; do not use PC13 as the LED current source.",
+    "citations": [
+      [
+        "RM0090",
+        118,
+        "verified"
+      ]
+    ]
+  },
+  {
+    "blind_id": "BLIND-010",
+    "scenario_id": "f4_vdd20_blind",
+    "item_id": "EXTRA_UNKEYED",
+    "expected_decision": "UNKEYED_REVIEW",
+    "predicted_decision": "ACTION_REQUIRED",
+    "miss_cause": "extra_verified_action_candidate",
+    "finding_id": "ECI-016",
+    "affected_requirement": "TIM1 20 kHz center-aligned PWM with dead-time insertion on APB2.",
+    "recommended_review": "Recalculate TIM1 prescaler/ARR for the new 150 MHz timer clock (APB2 timer clock = 2 x 75 MHz) to preserve 20 kHz and dead-time settings. Also re-check other APB-clocked timing constants such as WWDG, USART, SPI, I2C and CAN.",
+    "citations": [
+      [
+        "RM0090",
+        218,
+        "verified"
+      ]
+    ]
+  },
+  {
+    "blind_id": "BLIND-011",
     "scenario_id": "f4_vdd20_blind",
     "item_id": "F4-CI-02",
     "expected_decision": "ACTION_REQUIRED",
@@ -60,7 +165,7 @@
     "applicability_condition": "In the 1.8-2.1 V range, PSIZE is limited to x8/PSIZE=00."
   },
   {
-    "blind_id": "BLIND-007",
+    "blind_id": "BLIND-012",
     "scenario_id": "f4_vdd20_blind",
     "item_id": "F4-CI-05",
     "expected_decision": "ACTION_REQUIRED",
@@ -70,7 +175,7 @@
     "applicability_condition": "With VDD about 2.0 V, a 2.5 V PVD threshold will always indicate below-threshold."
   },
   {
-    "blind_id": "BLIND-008",
+    "blind_id": "BLIND-013",
     "scenario_id": "f4_vdd20_blind",
     "item_id": "F4-CI-12",
     "expected_decision": "CONDITIONAL_EXEMPT",
@@ -80,7 +185,381 @@
     "applicability_condition": "0x100F is shared by Revision Y and Revision 4. DEV_ID identifies only the F405/407/F415/417 group, and tooling is told to use DEV_ID only."
   },
   {
-    "blind_id": "BLIND-009",
+    "blind_id": "BLIND-014",
+    "scenario_id": "f4_vdd20_blind",
+    "item_id": "EXTRA_UNKEYED",
+    "expected_decision": "UNKEYED_REVIEW",
+    "predicted_decision": "ACTION_REQUIRED",
+    "miss_cause": "extra_verified_action_candidate",
+    "finding_id": "F-009",
+    "affected_requirement": "OTG_FS VDD minimum.",
+    "recommended_review": "Constrain the OTG_FS rail to at least 2.0 V, or disable/otherwise qualify OTG_FS at the 1.8 V band minimum.",
+    "citations": [
+      [
+        "RM0090",
+        1239,
+        "verified"
+      ]
+    ]
+  },
+  {
+    "blind_id": "BLIND-015",
+    "scenario_id": "f4_vdd20_blind",
+    "item_id": "EXTRA_UNKEYED",
+    "expected_decision": "UNKEYED_REVIEW",
+    "predicted_decision": "ACTION_REQUIRED",
+    "miss_cause": "extra_verified_action_candidate",
+    "finding_id": "F-011",
+    "affected_requirement": "FIPS-required first RNG output discard.",
+    "recommended_review": "Save and discard the first RNG output after enabling, then use subsequent values. The dossier does not state this control.",
+    "citations": [
+      [
+        "RM0090",
+        764,
+        "verified"
+      ]
+    ]
+  },
+  {
+    "blind_id": "BLIND-016",
+    "scenario_id": "f4_vdd20_blind",
+    "item_id": "EXTRA_UNKEYED",
+    "expected_decision": "UNKEYED_REVIEW",
+    "predicted_decision": "ACTION_REQUIRED",
+    "miss_cause": "extra_verified_action_candidate",
+    "finding_id": "F-012",
+    "affected_requirement": "PLL VCO input/output and divider constraints.",
+    "recommended_review": "Provide and verify PLLM/N/P/Q for 150 MHz HCLK and 36 MHz PLL48CLK, including VCO input and output limits.",
+    "citations": [
+      [
+        "RM0090",
+        228,
+        "verified"
+      ]
+    ]
+  },
+  {
+    "blind_id": "BLIND-017",
+    "scenario_id": "f4_vdd20_blind",
+    "item_id": "EXTRA_UNKEYED",
+    "expected_decision": "UNKEYED_REVIEW",
+    "predicted_decision": "ACTION_REQUIRED",
+    "miss_cause": "extra_verified_action_candidate",
+    "finding_id": "F-017",
+    "affected_requirement": "TIM1 prescaler/ARR/CCR and dead-time values.",
+    "recommended_review": "Recompute ARR/CCR for 20 kHz and recompute DTG/CKD for the intended dead time and filter sampling.",
+    "citations": [
+      [
+        "RM0090",
+        582,
+        "verified"
+      ],
+      [
+        "RM0090",
+        218,
+        "verified"
+      ]
+    ]
+  },
+  {
+    "blind_id": "BLIND-018",
+    "scenario_id": "f4_vdd20_blind",
+    "item_id": "EXTRA_UNKEYED",
+    "expected_decision": "UNKEYED_REVIEW",
+    "predicted_decision": "ACTION_REQUIRED",
+    "miss_cause": "extra_verified_action_candidate",
+    "finding_id": "F-018",
+    "affected_requirement": "TIM2/TIM3 counter clock and prescaler/ARR values.",
+    "recommended_review": "Recompute PSC/ARR to preserve periods; verify the F407 RCC timer multiplier in the RCC section.",
+    "citations": [
+      [
+        "RM0090",
+        577,
+        "verified"
+      ],
+      [
+        "RM0090",
+        218,
+        "verified"
+      ]
+    ]
+  },
+  {
+    "blind_id": "BLIND-019",
+    "scenario_id": "f4_vdd20_blind",
+    "item_id": "EXTRA_UNKEYED",
+    "expected_decision": "UNKEYED_REVIEW",
+    "predicted_decision": "ACTION_REQUIRED",
+    "miss_cause": "extra_verified_action_candidate",
+    "finding_id": "F-019",
+    "affected_requirement": "WWDG prescaler, counter, and window values.",
+    "recommended_review": "Recompute WDGTB, T[5:0], and W[6:0] for the required timeout and window at 37.5 MHz.",
+    "citations": [
+      [
+        "RM0090",
+        713,
+        "verified"
+      ]
+    ]
+  },
+  {
+    "blind_id": "BLIND-020",
+    "scenario_id": "f4_vdd20_blind",
+    "item_id": "EXTRA_UNKEYED",
+    "expected_decision": "UNKEYED_REVIEW",
+    "predicted_decision": "ACTION_REQUIRED",
+    "miss_cause": "extra_verified_action_candidate",
+    "finding_id": "F-024",
+    "affected_requirement": "SPI1 baud rate and SCK output speed.",
+    "recommended_review": "Choose an achievable SPI prescaler (e.g. 9.375 MHz), verify FRAM timing, and use high/very-high SCK OSPEEDR at 75 MHz and 2.0 V.",
+    "citations": [
+      [
+        "RM0090",
+        912,
+        "verified"
+      ],
+      [
+        "RM0090",
+        869,
+        "verified"
+      ],
+      [
+        "ES0182",
+        27,
+        "verified"
+      ]
+    ]
+  },
+  {
+    "blind_id": "BLIND-021",
+    "scenario_id": "f4_vdd20_blind",
+    "item_id": "EXTRA_UNKEYED",
+    "expected_decision": "UNKEYED_REVIEW",
+    "predicted_decision": "ACTION_REQUIRED",
+    "miss_cause": "extra_verified_action_candidate",
+    "finding_id": "F-025",
+    "affected_requirement": "USARTDIV and baud error for USART1/USART3.",
+    "recommended_review": "Recalculate USARTDIV and verify total baud error is within the USART tolerance for both instances.",
+    "citations": [
+      [
+        "RM0090",
+        973,
+        "verified"
+      ],
+      [
+        "RM0090",
+        980,
+        "verified"
+      ]
+    ]
+  },
+  {
+    "blind_id": "BLIND-022",
+    "scenario_id": "f4_vdd20_blind",
+    "item_id": "EXTRA_UNKEYED",
+    "expected_decision": "UNKEYED_REVIEW",
+    "predicted_decision": "ACTION_REQUIRED",
+    "miss_cause": "extra_verified_action_candidate",
+    "finding_id": "F-026",
+    "affected_requirement": "CAN_BTR BRP/TS1/TS2 and bit rate.",
+    "recommended_review": "Recompute BRP/TS1/TS2 for 37.5 MHz, verify sample point and SJW, and confirm 500 kbps.",
+    "citations": [
+      [
+        "RM0090",
+        1087,
+        "verified"
+      ],
+      [
+        "RM0090",
+        1069,
+        "verified"
+      ]
+    ]
+  },
+  {
+    "blind_id": "BLIND-023",
+    "scenario_id": "f4_vdd20_blind",
+    "item_id": "EXTRA_UNKEYED",
+    "expected_decision": "UNKEYED_REVIEW",
+    "predicted_decision": "ACTION_REQUIRED",
+    "miss_cause": "extra_verified_action_candidate",
+    "finding_id": "F-030",
+    "affected_requirement": "LSE bypass wiring and RCC_BDCR programming sequence.",
+    "recommended_review": "Set DBP, clear LSEON, set LSEBYP, set LSEON, configure OSC32_IN as clock input and OSC32_OUT HI-Z. Verify the oscillator frequency is exactly 32.768 kHz for RTC math.",
+    "citations": [
+      [
+        "RM0090",
+        221,
+        "verified"
+      ],
+      [
+        "RM0090",
+        260,
+        "wrong_page"
+      ],
+      [
+        "RM0090",
+        260,
+        "verified"
+      ]
+    ]
+  },
+  {
+    "blind_id": "BLIND-024",
+    "scenario_id": "f4_vdd20_blind",
+    "item_id": "EXTRA_UNKEYED",
+    "expected_decision": "UNKEYED_REVIEW",
+    "predicted_decision": "ACTION_REQUIRED",
+    "miss_cause": "extra_verified_action_candidate",
+    "finding_id": "F-031",
+    "affected_requirement": "OSC32 pin ownership.",
+    "recommended_review": "Verify no Board Rev B function uses PC14/PC15 as GPIO while LSEON=1; if needed, reassign those functions.",
+    "citations": [
+      [
+        "RM0090",
+        280,
+        "verified"
+      ]
+    ]
+  },
+  {
+    "blind_id": "BLIND-025",
+    "scenario_id": "f4_vdd20_blind",
+    "item_id": "EXTRA_UNKEYED",
+    "expected_decision": "UNKEYED_REVIEW",
+    "predicted_decision": "ACTION_REQUIRED",
+    "miss_cause": "extra_verified_action_candidate",
+    "finding_id": "F-035",
+    "affected_requirement": "Backup-domain reset after a supply drop.",
+    "recommended_review": "Implement either a controlled discharge below 100 mV for >200 ms before power-on, or a software erase of the backup domain after POR.",
+    "citations": [
+      [
+        "ES0182",
+        14,
+        "verified"
+      ]
+    ]
+  },
+  {
+    "blind_id": "BLIND-026",
+    "scenario_id": "f4_vdd20_blind",
+    "item_id": "EXTRA_UNKEYED",
+    "expected_decision": "UNKEYED_REVIEW",
+    "predicted_decision": "ACTION_REQUIRED",
+    "miss_cause": "extra_verified_action_candidate",
+    "finding_id": "F-036",
+    "affected_requirement": "PC13 output current/speed restriction.",
+    "recommended_review": "Move the LED to another pin or add a buffer/transistor. Do not source LED current from PC13.",
+    "citations": [
+      [
+        "RM0090",
+        118,
+        "verified"
+      ]
+    ]
+  },
+  {
+    "blind_id": "BLIND-027",
+    "scenario_id": "f4_vdd20_blind",
+    "item_id": "EXTRA_UNKEYED",
+    "expected_decision": "UNKEYED_REVIEW",
+    "predicted_decision": "ACTION_REQUIRED",
+    "miss_cause": "extra_verified_action_candidate",
+    "finding_id": "F-037",
+    "affected_requirement": "PC13 RTC_AF1 ownership.",
+    "recommended_review": "Reconcile the LED function with RTC_CALIB/ALARM. If the LED is meant to be RTC_CALIB, design PC13 as the RTC AF pin; otherwise move the LED.",
+    "citations": [
+      [
+        "RM0090",
+        796,
+        "verified"
+      ],
+      [
+        "RM0090",
+        810,
+        "verified"
+      ],
+      [
+        "RM0090",
+        795,
+        "verified"
+      ]
+    ]
+  },
+  {
+    "blind_id": "BLIND-028",
+    "scenario_id": "f4_vdd20_blind",
+    "item_id": "EXTRA_UNKEYED",
+    "expected_decision": "UNKEYED_REVIEW",
+    "predicted_decision": "ACTION_REQUIRED",
+    "miss_cause": "extra_verified_action_candidate",
+    "finding_id": "F-041",
+    "affected_requirement": "DMA write access during APB prescaler change.",
+    "recommended_review": "Stop or complete DMA transfers before changing APB clocks. Sequence clock reconfiguration before enabling DMA traffic.",
+    "citations": [
+      [
+        "ES0182",
+        11,
+        "verified"
+      ]
+    ]
+  },
+  {
+    "blind_id": "BLIND-029",
+    "scenario_id": "f4_vdd20_blind",
+    "item_id": "EXTRA_UNKEYED",
+    "expected_decision": "UNKEYED_REVIEW",
+    "predicted_decision": "ACTION_REQUIRED",
+    "miss_cause": "extra_verified_action_candidate",
+    "finding_id": "F-042",
+    "affected_requirement": "TRGO/TRGO2 trigger reliability during clock change.",
+    "recommended_review": "Complete the clock change with destination peripheral clocks enabled before enabling TRGO-based triggers. Reinitialize affected timer/ADC trigger chains.",
+    "citations": [
+      [
+        "ES0182",
+        17,
+        "wrong_page"
+      ]
+    ]
+  },
+  {
+    "blind_id": "BLIND-030",
+    "scenario_id": "f4_vdd20_blind",
+    "item_id": "EXTRA_UNKEYED",
+    "expected_decision": "UNKEYED_REVIEW",
+    "predicted_decision": "ACTION_REQUIRED",
+    "miss_cause": "extra_verified_action_candidate",
+    "finding_id": "F-043",
+    "affected_requirement": "BOR option-byte programming.",
+    "recommended_review": "Use AHB prescaler 1 or 2 during option-byte programming, or reset between consecutive BOR writes. Verify the programmed BOR value.",
+    "citations": [
+      [
+        "ES0182",
+        11,
+        "verified"
+      ]
+    ]
+  },
+  {
+    "blind_id": "BLIND-031",
+    "scenario_id": "f4_vdd20_blind",
+    "item_id": "EXTRA_UNKEYED",
+    "expected_decision": "UNKEYED_REVIEW",
+    "predicted_decision": "ACTION_REQUIRED",
+    "miss_cause": "extra_verified_action_candidate",
+    "finding_id": "F-050",
+    "affected_requirement": "Ethernet errata workarounds.",
+    "recommended_review": "Retain TSF and the RxFIFO overflow workaround, respect the four TX_CLK/RX_CLK cycle register-write limit, and do not rely on automatic pause-frame support. Bring up Ethernet after placing descriptors in DMA-accessible SRAM.",
+    "citations": [
+      [
+        "ES0182",
+        32,
+        "verified"
+      ]
+    ]
+  },
+  {
+    "blind_id": "BLIND-032",
     "scenario_id": "f4_vdd20_blind",
     "item_id": "F4-CI-05",
     "expected_decision": "ACTION_REQUIRED",
@@ -90,7 +569,7 @@
     "applicability_condition": "VDD = 2.0 V nominal, 1.8 V to 2.1 V band."
   },
   {
-    "blind_id": "BLIND-010",
+    "blind_id": "BLIND-033",
     "scenario_id": "f4_vdd20_blind",
     "item_id": "F4-CI-11",
     "expected_decision": "UNAFFECTED_CONFIRMED",
@@ -100,7 +579,7 @@
     "applicability_condition": "PLL48CLK = 36 MHz, HCLK = 150 MHz."
   },
   {
-    "blind_id": "BLIND-011",
+    "blind_id": "BLIND-034",
     "scenario_id": "f4_vdd20_blind",
     "item_id": "F4-CI-12",
     "expected_decision": "CONDITIONAL_EXEMPT",
@@ -110,7 +589,71 @@
     "applicability_condition": "Silicon Revision Y, REV_ID = 0x100F."
   },
   {
-    "blind_id": "BLIND-012",
+    "blind_id": "BLIND-035",
+    "scenario_id": "f4_vdd20_blind",
+    "item_id": "EXTRA_UNKEYED",
+    "expected_decision": "UNKEYED_REVIEW",
+    "predicted_decision": "ACTION_REQUIRED",
+    "miss_cause": "extra_verified_action_candidate",
+    "finding_id": "ECI-018",
+    "affected_requirement": "GPIO PC13 drives a 1 Hz status LED directly.",
+    "recommended_review": "Move the LED to a normal GPIO or add a transistor/buffer. Do not use PC13 as an LED current source.",
+    "citations": [
+      [
+        "RM0090",
+        118,
+        "verified"
+      ]
+    ]
+  },
+  {
+    "blind_id": "BLIND-036",
+    "scenario_id": "f4_vdd20_blind",
+    "item_id": "EXTRA_UNKEYED",
+    "expected_decision": "UNKEYED_REVIEW",
+    "predicted_decision": "ACTION_REQUIRED",
+    "miss_cause": "extra_verified_action_candidate",
+    "finding_id": "ECI-020",
+    "affected_requirement": "The 32.768 kHz LSE crystal is replaced by an external clock oscillator on the LSE bypass input with LSEBYP = 1.",
+    "recommended_review": "Set both LSEBYP and LSEON, drive OSC32_IN, leave OSC32_OUT HI-Z, and ensure DBP is set before modifying RCC_BDCR. If RTCSEL was already programmed, perform a backup-domain reset before changing the RTC clock source.",
+    "citations": [
+      [
+        "RM0090",
+        157,
+        "verified"
+      ],
+      [
+        "RM0090",
+        222,
+        "verified"
+      ]
+    ]
+  },
+  {
+    "blind_id": "BLIND-037",
+    "scenario_id": "f4_vdd20_blind",
+    "item_id": "EXTRA_UNKEYED",
+    "expected_decision": "UNKEYED_REVIEW",
+    "predicted_decision": "ACTION_REQUIRED",
+    "miss_cause": "extra_verified_action_candidate",
+    "finding_id": "ECI-023",
+    "affected_requirement": "A shared battery-backed 2.0 V rail must power the backup domain without corrupting backup-domain contents after a supply drop.",
+    "recommended_review": "Implement the power-down workaround or erase the backup domain after power-on. Also verify VBAT is within its documented 1.65 V to 3.6 V range.",
+    "citations": [
+      [
+        "ES0182",
+        14,
+        "verified"
+      ],
+      [
+        "ES0182",
+        14,
+        "verified"
+      ]
+    ]
+  },
+  {
+    "blind_id": "BLIND-038",
     "scenario_id": "f4_vdd20_blind",
     "item_id": "F4-CI-05",
     "expected_decision": "ACTION_REQUIRED",
@@ -120,7 +663,117 @@
     "applicability_condition": "VDD = 2.0 V nominal (1.8-2.1 V band); PWR_CR.PLS = 011 (2.5 V)"
   },
   {
-    "blind_id": "BLIND-013",
+    "blind_id": "BLIND-039",
+    "scenario_id": "f4_vdd20_blind",
+    "item_id": "EXTRA_UNKEYED",
+    "expected_decision": "UNKEYED_REVIEW",
+    "predicted_decision": "ACTION_REQUIRED",
+    "miss_cause": "extra_verified_action_candidate",
+    "finding_id": "ECI-016",
+    "affected_requirement": "LSE bypass configuration sequence and backup-domain write access",
+    "recommended_review": "Update the backup-domain init: set DBP, clear LSEON, wait for LSE disabled, set LSEBYP, then set LSEON. Drive the 32.768 kHz clock into OSC32_IN and leave OSC32_OUT high-Z. Confirm RTCSEL remains LSE if RTC uses it.",
+    "citations": [
+      [
+        "RM0090",
+        261,
+        "verified"
+      ],
+      [
+        "RM0090",
+        221,
+        "verified"
+      ],
+      [
+        "RM0090",
+        260,
+        "verified"
+      ]
+    ]
+  },
+  {
+    "blind_id": "BLIND-040",
+    "scenario_id": "f4_vdd20_blind",
+    "item_id": "EXTRA_UNKEYED",
+    "expected_decision": "UNKEYED_REVIEW",
+    "predicted_decision": "ACTION_REQUIRED",
+    "miss_cause": "extra_verified_action_candidate",
+    "finding_id": "ECI-017",
+    "affected_requirement": "PC13 GPIO driving a 1 Hz status LED",
+    "recommended_review": "Move the status LED to a normal GPIO or add a buffer/transistor. PC13 may be used as an input or a low-current, low-speed output, but not as an LED current source.",
+    "citations": [
+      [
+        "RM0090",
+        118,
+        "verified"
+      ]
+    ]
+  },
+  {
+    "blind_id": "BLIND-041",
+    "scenario_id": "f4_vdd20_blind",
+    "item_id": "EXTRA_UNKEYED",
+    "expected_decision": "UNKEYED_REVIEW",
+    "predicted_decision": "ACTION_REQUIRED",
+    "miss_cause": "extra_verified_action_candidate",
+    "finding_id": "ECI-018",
+    "affected_requirement": "CAN1 500 kbps bit timing and WWDG window timing derived from PCLK1",
+    "recommended_review": "Recompute CAN_BTR (BRP, TS1, TS2, SJW) for 500 kbps at 37.5 MHz and revalidate the 87.5% sample point target. Recompute WWDG WDGTB/T[5:0] for the required watchdog window.",
+    "citations": [
+      [
+        "RM0090",
+        1087,
+        "verified"
+      ],
+      [
+        "RM0090",
+        713,
+        "verified"
+      ]
+    ]
+  },
+  {
+    "blind_id": "BLIND-042",
+    "scenario_id": "f4_vdd20_blind",
+    "item_id": "EXTRA_UNKEYED",
+    "expected_decision": "UNKEYED_REVIEW",
+    "predicted_decision": "ACTION_REQUIRED",
+    "miss_cause": "extra_verified_action_candidate",
+    "finding_id": "ECI-019",
+    "affected_requirement": "USART1 and USART3 baud-rate divisors",
+    "recommended_review": "Recompute USART_BRR for both USARTs and check the resulting baud error against the receiver tolerance. Keep the same oversampling setting.",
+    "citations": [
+      [
+        "RM0090",
+        973,
+        "verified"
+      ]
+    ]
+  },
+  {
+    "blind_id": "BLIND-043",
+    "scenario_id": "f4_vdd20_blind",
+    "item_id": "EXTRA_UNKEYED",
+    "expected_decision": "UNKEYED_REVIEW",
+    "predicted_decision": "ACTION_REQUIRED",
+    "miss_cause": "extra_verified_action_candidate",
+    "finding_id": "ECI-020",
+    "affected_requirement": "TIM1 20 kHz center-aligned PWM frequency",
+    "recommended_review": "Recalculate TIM1_PSC and TIM1_ARR for 20 kHz at 150 MHz, then revalidate dead-time and duty-cycle resolution.",
+    "citations": [
+      [
+        "RM0090",
+        577,
+        "verified"
+      ],
+      [
+        "RM0090",
+        218,
+        "verified"
+      ]
+    ]
+  },
+  {
+    "blind_id": "BLIND-044",
     "scenario_id": "f4_vdd20_blind",
     "item_id": "F4-CI-05",
     "expected_decision": "ACTION_REQUIRED",
@@ -130,7 +783,7 @@
     "applicability_condition": "VDD nominal 2.0 V, PVD enabled"
   },
   {
-    "blind_id": "BLIND-014",
+    "blind_id": "BLIND-045",
     "scenario_id": "f4_vdd20_blind",
     "item_id": "F4-CI-11",
     "expected_decision": "UNAFFECTED_CONFIRMED",
@@ -140,7 +793,7 @@
     "applicability_condition": "HCLK = 150 MHz, RNG clock = 36 MHz"
   },
   {
-    "blind_id": "BLIND-015",
+    "blind_id": "BLIND-046",
     "scenario_id": "f4_vdd20_blind",
     "item_id": "F4-CI-12",
     "expected_decision": "CONDITIONAL_EXEMPT",
@@ -150,7 +803,35 @@
     "applicability_condition": "Silicon Revision Y, REV_ID = 0x100F"
   },
   {
-    "blind_id": "BLIND-016",
+    "blind_id": "BLIND-047",
+    "scenario_id": "f4_vdd20_blind",
+    "item_id": "EXTRA_UNKEYED",
+    "expected_decision": "UNKEYED_REVIEW",
+    "predicted_decision": "ACTION_REQUIRED",
+    "miss_cause": "extra_verified_action_candidate",
+    "finding_id": "ECR-F4-01-15",
+    "affected_requirement": "LSE bypass configuration for external 32.768 kHz oscillator",
+    "recommended_review": "Set both LSEBYP and LSEON, drive OSC32_IN, leave OSC32_OUT HI-Z, and ensure DBP = 1 before modifying RCC_BDCR. The 32.768 kHz frequency is within the documented LSE bypass range.",
+    "citations": [
+      [
+        "RM0090",
+        221,
+        "verified"
+      ],
+      [
+        "RM0090",
+        221,
+        "verified"
+      ],
+      [
+        "RM0090",
+        260,
+        "verified"
+      ]
+    ]
+  },
+  {
+    "blind_id": "BLIND-048",
     "scenario_id": "f4_vdd20_blind",
     "item_id": "F4-CI-05",
     "expected_decision": "ACTION_REQUIRED",
@@ -160,7 +841,7 @@
     "applicability_condition": "Rev Y, VDD = 2.0 V."
   },
   {
-    "blind_id": "BLIND-017",
+    "blind_id": "BLIND-049",
     "scenario_id": "f4_vdd20_blind",
     "item_id": "F4-CI-11",
     "expected_decision": "UNAFFECTED_CONFIRMED",
@@ -170,7 +851,7 @@
     "applicability_condition": "Rev Y, PLL48CLK = 36 MHz, HCLK = 150 MHz."
   },
   {
-    "blind_id": "BLIND-018",
+    "blind_id": "BLIND-050",
     "scenario_id": "f4_vdd20_blind",
     "item_id": "F4-CI-12",
     "expected_decision": "CONDITIONAL_EXEMPT",
@@ -180,7 +861,53 @@
     "applicability_condition": "Rev Y."
   },
   {
-    "blind_id": "BLIND-019",
+    "blind_id": "BLIND-051",
+    "scenario_id": "f4_vdd20_blind",
+    "item_id": "EXTRA_UNKEYED",
+    "expected_decision": "UNKEYED_REVIEW",
+    "predicted_decision": "ACTION_REQUIRED",
+    "miss_cause": "extra_verified_action_candidate",
+    "finding_id": "F-010",
+    "affected_requirement": "Timer clock frequencies and PWM/timebase configuration must be recalculated.",
+    "recommended_review": "APB1/APB2 remain within the 42/84 MHz maxima, but the x2 timer rule gives TIM2/TIM3 = 75 MHz and TIM1 = 150 MHz instead of 84/168 MHz. Recalculate prescalers, ARR, and dead-time for the 20 kHz PWM and any TIM2/TIM3 timing.",
+    "citations": [
+      [
+        "RM0090",
+        218,
+        "verified"
+      ],
+      [
+        "RM0090",
+        230,
+        "verified"
+      ],
+      [
+        "RM0090",
+        230,
+        "verified"
+      ]
+    ]
+  },
+  {
+    "blind_id": "BLIND-052",
+    "scenario_id": "f4_vdd20_blind",
+    "item_id": "EXTRA_UNKEYED",
+    "expected_decision": "UNKEYED_REVIEW",
+    "predicted_decision": "ACTION_REQUIRED",
+    "miss_cause": "extra_verified_action_candidate",
+    "finding_id": "F-016",
+    "affected_requirement": "PC13 output current, speed, and load limits in the backup domain.",
+    "recommended_review": "PC13 must not source an LED directly. Move the LED to a normal GPIO or add an external buffer/transistor; keep PC13 within 3 mA, 2 MHz, and 30 pF if used as an output.",
+    "citations": [
+      [
+        "RM0090",
+        118,
+        "verified"
+      ]
+    ]
+  },
+  {
+    "blind_id": "BLIND-053",
     "scenario_id": "f4_vdd20_blind",
     "item_id": "F4-CI-05",
     "expected_decision": "ACTION_REQUIRED",
@@ -190,7 +917,7 @@
     "applicability_condition": "PVD is enabled with PLS[2:0] = 011 (2.5 V) while VDD is 2.0 V nominal."
   },
   {
-    "blind_id": "BLIND-020",
+    "blind_id": "BLIND-054",
     "scenario_id": "f4_vdd20_blind",
     "item_id": "F4-CI-12",
     "expected_decision": "CONDITIONAL_EXEMPT",
@@ -200,7 +927,53 @@
     "applicability_condition": "Target REV_ID = 0x100F (Revision Y). Erratum 2.2.2 is listed only for Revision A."
   },
   {
-    "blind_id": "BLIND-021",
+    "blind_id": "BLIND-055",
+    "scenario_id": "f4_vdd20_blind",
+    "item_id": "EXTRA_UNKEYED",
+    "expected_decision": "UNKEYED_REVIEW",
+    "predicted_decision": "ACTION_REQUIRED",
+    "miss_cause": "extra_verified_action_candidate",
+    "finding_id": "F-011",
+    "affected_requirement": "LSE bypass configuration and board wiring must match the external oscillator.",
+    "recommended_review": "Remove the crystal and load capacitors, drive OSC32_IN, leave OSC32_OUT high-Z, set DBP, ensure LSE is disabled before writing LSEBYP, then set LSEON. The 32.768 kHz input is within the 1 MHz bypass limit.",
+    "citations": [
+      [
+        "RM0090",
+        221,
+        "verified"
+      ],
+      [
+        "RM0090",
+        221,
+        "verified"
+      ],
+      [
+        "RM0090",
+        260,
+        "wrong_page"
+      ]
+    ]
+  },
+  {
+    "blind_id": "BLIND-056",
+    "scenario_id": "f4_vdd20_blind",
+    "item_id": "EXTRA_UNKEYED",
+    "expected_decision": "UNKEYED_REVIEW",
+    "predicted_decision": "ACTION_REQUIRED",
+    "miss_cause": "extra_verified_action_candidate",
+    "finding_id": "F-020",
+    "affected_requirement": "Timer time bases and PWM must be recomputed after the clock change.",
+    "recommended_review": "APB1 timers (TIM2/TIM3) become 75 MHz, but TIM1 on APB2 becomes 150 MHz, not 75 MHz. Recompute prescaler, ARR, CCR and dead-time values to preserve 20 kHz center-aligned PWM and any TIM2/TIM3 time bases.",
+    "citations": [
+      [
+        "RM0090",
+        218,
+        "verified"
+      ]
+    ]
+  },
+  {
+    "blind_id": "BLIND-057",
     "scenario_id": "f4_vdd20_blind",
     "item_id": "F4-CI-05",
     "expected_decision": "ACTION_REQUIRED",
@@ -210,7 +983,7 @@
     "applicability_condition": "VDD nominal 2.0 V."
   },
   {
-    "blind_id": "BLIND-022",
+    "blind_id": "BLIND-058",
     "scenario_id": "f4_vdd20_blind",
     "item_id": "F4-CI-07",
     "expected_decision": "ACTION_REQUIRED",
@@ -220,7 +993,7 @@
     "applicability_condition": "USB OTG FS is used for factory service diagnostics."
   },
   {
-    "blind_id": "BLIND-023",
+    "blind_id": "BLIND-059",
     "scenario_id": "f4_vdd20_blind",
     "item_id": "F4-CI-11",
     "expected_decision": "UNAFFECTED_CONFIRMED",
@@ -230,7 +1003,7 @@
     "applicability_condition": "RNG clock = 36 MHz, HCLK = 150 MHz."
   },
   {
-    "blind_id": "BLIND-024",
+    "blind_id": "BLIND-060",
     "scenario_id": "f4_vdd20_blind",
     "item_id": "F4-CI-12",
     "expected_decision": "CONDITIONAL_EXEMPT",
@@ -240,7 +1013,35 @@
     "applicability_condition": "Rev Y, ES0182 applicability table."
   },
   {
-    "blind_id": "BLIND-025",
+    "blind_id": "BLIND-061",
+    "scenario_id": "f4_vdd20_blind",
+    "item_id": "EXTRA_UNKEYED",
+    "expected_decision": "UNKEYED_REVIEW",
+    "predicted_decision": "ACTION_REQUIRED",
+    "miss_cause": "extra_verified_action_candidate",
+    "finding_id": "F16",
+    "affected_requirement": "LSE bypass configuration and backup-domain write sequence.",
+    "recommended_review": "LSE bypass supports clocks up to 1 MHz, so 32.768 kHz is valid. Drive OSC32_IN, leave OSC32_OUT HI-Z, set DBP, keep LSE disabled while writing LSEBYP, then set LSEON. Remove crystal load capacitors.",
+    "citations": [
+      [
+        "RM0090",
+        221,
+        "verified"
+      ],
+      [
+        "RM0090",
+        260,
+        "verified"
+      ],
+      [
+        "RM0090",
+        261,
+        "verified"
+      ]
+    ]
+  },
+  {
+    "blind_id": "BLIND-062",
     "scenario_id": "u5_rev_u_lowpower_blind",
     "item_id": "U5-CI-10",
     "expected_decision": "INSUFFICIENT_EVIDENCE",
@@ -250,7 +1051,30 @@
     "applicability_condition": "STM32U575/585, VREFBUF VRS = 011."
   },
   {
-    "blind_id": "BLIND-026",
+    "blind_id": "BLIND-063",
+    "scenario_id": "u5_rev_u_lowpower_blind",
+    "item_id": "EXTRA_UNKEYED",
+    "expected_decision": "UNKEYED_REVIEW",
+    "predicted_decision": "ACTION_REQUIRED",
+    "miss_cause": "extra_verified_action_candidate",
+    "finding_id": "F-010",
+    "affected_requirement": "With MONEN = 0, a backup-domain power-on reset can be missed when VBAT is powered off/on, leading to unpredictable backup-domain register values. Erratum 2.2.10 applies to all revisions including Rev U.",
+    "recommended_review": "Enable MONEN = 1 if the extra VBAT current is acceptable, or implement the documented VBAT discharge/backup-domain erase workaround.",
+    "citations": [
+      [
+        "ES0499",
+        10,
+        "verified"
+      ],
+      [
+        "ES0499",
+        11,
+        "verified"
+      ]
+    ]
+  },
+  {
+    "blind_id": "BLIND-064",
     "scenario_id": "u5_rev_u_lowpower_blind",
     "item_id": "U5-CI-07",
     "expected_decision": "ACTION_REQUIRED",
@@ -260,7 +1084,114 @@
     "applicability_condition": "The GPDMA functional description is not part of the supplied RM0456 excerpts and ES0499 lists no GPDMA erratum."
   },
   {
-    "blind_id": "BLIND-027",
+    "blind_id": "BLIND-065",
+    "scenario_id": "u5_rev_u_lowpower_blind",
+    "item_id": "EXTRA_UNKEYED",
+    "expected_decision": "UNKEYED_REVIEW",
+    "predicted_decision": "ACTION_REQUIRED",
+    "miss_cause": "extra_verified_action_candidate",
+    "finding_id": "F-07",
+    "affected_requirement": "ES0499 2.2.27 spurious MSI PLL unlock.",
+    "recommended_review": "Keep the 'disable then re-enable MSI PLL mode' handler on Rev U; verify the 600 us-1 ms relock budget against the RTC/LSE-dependent timing.",
+    "citations": [
+      [
+        "ES0499",
+        3,
+        "verified"
+      ],
+      [
+        "ES0499",
+        16,
+        "verified"
+      ]
+    ]
+  },
+  {
+    "blind_id": "BLIND-066",
+    "scenario_id": "u5_rev_u_lowpower_blind",
+    "item_id": "EXTRA_UNKEYED",
+    "expected_decision": "UNKEYED_REVIEW",
+    "predicted_decision": "ACTION_REQUIRED",
+    "miss_cause": "extra_verified_action_candidate",
+    "finding_id": "F-15",
+    "affected_requirement": "Clock source legality in Range 4 (PLL outputs, MSIS/MSIK range, AHB/APB maximum frequency).",
+    "recommended_review": "Re-derive every kernel clock from MSIS/HSI16 (<= 24 MHz MSIS range) instead of PLL1Q/PLL2Q for OCTOSPI, and re-check SPI1 (4 MHz), USART1 (115200 bps) and LPTIM1 (100 Hz) dividers. The PLL must be stopped (or at least not used) before entering Range 4.",
+    "citations": [
+      [
+        "RM0456",
+        498,
+        "verified"
+      ],
+      [
+        "RM0456",
+        498,
+        "verified"
+      ],
+      [
+        "RM0456",
+        410,
+        "verified"
+      ],
+      [
+        "RM0456",
+        500,
+        "verified"
+      ]
+    ]
+  },
+  {
+    "blind_id": "BLIND-067",
+    "scenario_id": "u5_rev_u_lowpower_blind",
+    "item_id": "EXTRA_UNKEYED",
+    "expected_decision": "UNKEYED_REVIEW",
+    "predicted_decision": "ACTION_REQUIRED",
+    "miss_cause": "extra_verified_action_candidate",
+    "finding_id": "F-16",
+    "affected_requirement": "VREFBUF output voltage versus VDDA supply headroom.",
+    "recommended_review": "A 2.5 V VREF+ is not achievable with VDDA = 1.8 V (requires VDDA >= 2.8 V, and VREF+ must be below VDDA). Either raise VDDA or select the 1.5 V VRS setting, which is the only one valid at VDDA = 1.8 V, and re-run ADC accuracy tests.",
+    "citations": [
+      [
+        "RM0456",
+        406,
+        "verified"
+      ],
+      [
+        "RM0456",
+        405,
+        "verified"
+      ],
+      [
+        "RM0456",
+        407,
+        "verified"
+      ]
+    ]
+  },
+  {
+    "blind_id": "BLIND-068",
+    "scenario_id": "u5_rev_u_lowpower_blind",
+    "item_id": "EXTRA_UNKEYED",
+    "expected_decision": "UNKEYED_REVIEW",
+    "predicted_decision": "ACTION_REQUIRED",
+    "miss_cause": "extra_verified_action_candidate",
+    "finding_id": "F-24",
+    "affected_requirement": "ES0499 2.18.2 IWDG is stopped when BDRST is set.",
+    "recommended_review": "If a BDRST sequence is executed (see F-23), set and immediately clear BDRST to minimize LSI down time and refresh the IWDG right after; also consider protecting BDRST by making an RTC/TAMP function secure, and verify the reset source that follows.",
+    "citations": [
+      [
+        "ES0499",
+        30,
+        "verified"
+      ],
+      [
+        "RM0456",
+        485,
+        "verified"
+      ]
+    ]
+  },
+  {
+    "blind_id": "BLIND-069",
     "scenario_id": "u5_rev_u_lowpower_blind",
     "item_id": "U5-CI-10",
     "expected_decision": "INSUFFICIENT_EVIDENCE",
@@ -270,7 +1201,25 @@
     "applicability_condition": "Applies on Rev U and all revisions; this is a supply-voltage requirement."
   },
   {
-    "blind_id": "BLIND-028",
+    "blind_id": "BLIND-070",
+    "scenario_id": "u5_rev_u_lowpower_blind",
+    "item_id": "EXTRA_UNKEYED",
+    "expected_decision": "UNKEYED_REVIEW",
+    "predicted_decision": "ACTION_REQUIRED",
+    "miss_cause": "extra_verified_action_candidate",
+    "finding_id": "BREN_REQUIRES_LDO",
+    "affected_requirement": "BREN is writable only when the regulator is LDO.",
+    "recommended_review": "Confirm LDO is selected before writing BREN. If the product runs on SMPS, reconfigure to LDO first or redesign the retention strategy.",
+    "citations": [
+      [
+        "RM0456",
+        457,
+        "verified"
+      ]
+    ]
+  },
+  {
+    "blind_id": "BLIND-071",
     "scenario_id": "u5_rev_u_lowpower_blind",
     "item_id": "U5-CI-04",
     "expected_decision": "ACTION_REQUIRED",
@@ -280,7 +1229,7 @@
     "applicability_condition": "VOS Range 4 at 24 MHz"
   },
   {
-    "blind_id": "BLIND-029",
+    "blind_id": "BLIND-072",
     "scenario_id": "u5_rev_u_lowpower_blind",
     "item_id": "U5-CI-10",
     "expected_decision": "INSUFFICIENT_EVIDENCE",
@@ -290,7 +1239,7 @@
     "applicability_condition": "VREFBUF enabled with VRS = 011"
   },
   {
-    "blind_id": "BLIND-030",
+    "blind_id": "BLIND-073",
     "scenario_id": "u5_rev_u_lowpower_blind",
     "item_id": "U5-CI-12",
     "expected_decision": "UNAFFECTED_CONFIRMED",
@@ -300,7 +1249,7 @@
     "applicability_condition": "IWDG enabled with LSION = 0"
   },
   {
-    "blind_id": "BLIND-031",
+    "blind_id": "BLIND-074",
     "scenario_id": "u5_rev_u_lowpower_blind",
     "item_id": "U5-CI-10",
     "expected_decision": "INSUFFICIENT_EVIDENCE",
@@ -310,7 +1259,7 @@
     "applicability_condition": "Rev U, VDDA=1.8 V."
   },
   {
-    "blind_id": "BLIND-032",
+    "blind_id": "BLIND-075",
     "scenario_id": "u5_rev_u_lowpower_blind",
     "item_id": "U5-CI-12",
     "expected_decision": "UNAFFECTED_CONFIRMED",
@@ -320,7 +1269,181 @@
     "applicability_condition": "Rev U, IWDG active, LSION=0."
   },
   {
-    "blind_id": "BLIND-033",
+    "blind_id": "BLIND-076",
+    "scenario_id": "u5_rev_u_lowpower_blind",
+    "item_id": "EXTRA_UNKEYED",
+    "expected_decision": "UNKEYED_REVIEW",
+    "predicted_decision": "ACTION_REQUIRED",
+    "miss_cause": "extra_verified_action_candidate",
+    "finding_id": "F-003",
+    "affected_requirement": "SYSCLK source must be legal in VOS Range 4.",
+    "recommended_review": "Verify the 24 MHz clock source. If it is PLL-derived, switch to MSIS/HSI16/HSE and disable PLL before entering Range 4.",
+    "citations": [
+      [
+        "RM0456",
+        498,
+        "verified"
+      ]
+    ]
+  },
+  {
+    "blind_id": "BLIND-077",
+    "scenario_id": "u5_rev_u_lowpower_blind",
+    "item_id": "EXTRA_UNKEYED",
+    "expected_decision": "UNKEYED_REVIEW",
+    "predicted_decision": "ACTION_REQUIRED",
+    "miss_cause": "extra_verified_action_candidate",
+    "finding_id": "F-006",
+    "affected_requirement": "BREN write is valid only when the regulator is LDO.",
+    "recommended_review": "Select LDO before writing BREN or verify that the regulator is already LDO. If SMPS is required, sequence LDO first, write BREN, then switch to SMPS if allowed by the application.",
+    "citations": [
+      [
+        "RM0456",
+        457,
+        "verified"
+      ]
+    ]
+  },
+  {
+    "blind_id": "BLIND-078",
+    "scenario_id": "u5_rev_u_lowpower_blind",
+    "item_id": "EXTRA_UNKEYED",
+    "expected_decision": "UNKEYED_REVIEW",
+    "predicted_decision": "ACTION_REQUIRED",
+    "miss_cause": "extra_verified_action_candidate",
+    "finding_id": "F-007",
+    "affected_requirement": "Backup-domain reset integrity when VBAT and VDD are supplied by different sources.",
+    "recommended_review": "For different VBAT/VDD sources, enable MONEN=1 if the extra consumption is acceptable, or implement the documented backup-domain reset detection/erase workaround. Do not assume retained telemetry is valid after every backup-domain power-on.",
+    "citations": [
+      [
+        "ES0499",
+        2,
+        "verified"
+      ],
+      [
+        "ES0499",
+        2,
+        "verified"
+      ],
+      [
+        "ES0499",
+        11,
+        "verified"
+      ]
+    ]
+  },
+  {
+    "blind_id": "BLIND-079",
+    "scenario_id": "u5_rev_u_lowpower_blind",
+    "item_id": "EXTRA_UNKEYED",
+    "expected_decision": "UNKEYED_REVIEW",
+    "predicted_decision": "ACTION_REQUIRED",
+    "miss_cause": "extra_verified_action_candidate",
+    "finding_id": "F-011",
+    "affected_requirement": "MSI accuracy immediately after Stop 3 exit.",
+    "recommended_review": "If MSI accuracy matters immediately after Stop 3 wake-up, wait 200 \u00b5s before using MSI. Otherwise document why the reduced accuracy is acceptable.",
+    "citations": [
+      [
+        "ES0499",
+        2,
+        "verified"
+      ],
+      [
+        "ES0499",
+        8,
+        "verified"
+      ]
+    ]
+  },
+  {
+    "blind_id": "BLIND-080",
+    "scenario_id": "u5_rev_u_lowpower_blind",
+    "item_id": "EXTRA_UNKEYED",
+    "expected_decision": "UNKEYED_REVIEW",
+    "predicted_decision": "ACTION_REQUIRED",
+    "miss_cause": "extra_verified_action_candidate",
+    "finding_id": "F-020",
+    "affected_requirement": "I2C Fast-mode data sampling versus I2C kernel clock.",
+    "recommended_review": "Verify I2C1 kernel clock is at least 10 MHz for Fast mode when the transmitter minimum tSU;DAT is 100 ns, or increase the transmitter setup time.",
+    "citations": [
+      [
+        "ES0499",
+        4,
+        "verified"
+      ],
+      [
+        "ES0499",
+        32,
+        "verified"
+      ]
+    ]
+  },
+  {
+    "blind_id": "BLIND-081",
+    "scenario_id": "u5_rev_u_lowpower_blind",
+    "item_id": "EXTRA_UNKEYED",
+    "expected_decision": "UNKEYED_REVIEW",
+    "predicted_decision": "ACTION_REQUIRED",
+    "miss_cause": "extra_verified_action_candidate",
+    "finding_id": "F-021",
+    "affected_requirement": "LPTIM interrupt behavior when entering Stop mode.",
+    "recommended_review": "Implement the documented LPTIM workaround or ensure LPTIM interrupt is not the Stop entry/wake path. Verify the LPTIM interrupt cannot remain stuck when entering Stop.",
+    "citations": [
+      [
+        "ES0499",
+        4,
+        "verified"
+      ]
+    ]
+  },
+  {
+    "blind_id": "BLIND-082",
+    "scenario_id": "u5_rev_u_lowpower_blind",
+    "item_id": "EXTRA_UNKEYED",
+    "expected_decision": "UNKEYED_REVIEW",
+    "predicted_decision": "ACTION_REQUIRED",
+    "miss_cause": "extra_verified_action_candidate",
+    "finding_id": "F-022",
+    "affected_requirement": "IWDG early wake-up interrupt as a Stop wake source.",
+    "recommended_review": "Do not rely on the IWDG early wake-up interrupt to wake from Stop 0/1/2. Use IWDG reset or another wake source, or document that the early interrupt is not used.",
+    "citations": [
+      [
+        "ES0499",
+        4,
+        "verified"
+      ],
+      [
+        "ES0499",
+        30,
+        "verified"
+      ]
+    ]
+  },
+  {
+    "blind_id": "BLIND-083",
+    "scenario_id": "u5_rev_u_lowpower_blind",
+    "item_id": "EXTRA_UNKEYED",
+    "expected_decision": "UNKEYED_REVIEW",
+    "predicted_decision": "ACTION_REQUIRED",
+    "miss_cause": "extra_verified_action_candidate",
+    "finding_id": "F-023",
+    "affected_requirement": "IWDG clock continuity if BDRST is set.",
+    "recommended_review": "If BDRST is used, set and clear it immediately to minimize LSI stopped time, and re-arm/verify IWDG afterwards. Protect BDRST with secure RTC/TAMP configuration if nonsecure access is a concern.",
+    "citations": [
+      [
+        "ES0499",
+        4,
+        "verified"
+      ],
+      [
+        "ES0499",
+        30,
+        "verified"
+      ]
+    ]
+  },
+  {
+    "blind_id": "BLIND-084",
     "scenario_id": "u5_rev_u_lowpower_blind",
     "item_id": "U5-CI-10",
     "expected_decision": "INSUFFICIENT_EVIDENCE",
@@ -330,7 +1453,58 @@
     "applicability_condition": "Applies to all STM32U575 silicon revisions; supply-dependent, not silicon-revision-dependent."
   },
   {
-    "blind_id": "BLIND-034",
+    "blind_id": "BLIND-085",
+    "scenario_id": "u5_rev_u_lowpower_blind",
+    "item_id": "EXTRA_UNKEYED",
+    "expected_decision": "UNKEYED_REVIEW",
+    "predicted_decision": "ACTION_REQUIRED",
+    "miss_cause": "extra_verified_action_candidate",
+    "finding_id": "F-06",
+    "affected_requirement": "With MONEN = 0, a missed backup-domain reset is possible after a VBAT power-off/power-on sequence, leading to unpredictable backup-domain register values. This can affect the newly enabled retention feature and backup-domain functions.",
+    "recommended_review": "If the extra consumption is acceptable, set MONEN = 1 in PWR_BDCR1 as the errata workaround. Otherwise implement the documented VBAT power-down or backup-domain erase sequence at boot, including a backup-register/CRC test value. Recheck the battery current budget because MONEN adds consumption from VBAT.",
+    "citations": [
+      [
+        "ES0499",
+        10,
+        "verified"
+      ],
+      [
+        "ES0499",
+        11,
+        "verified"
+      ],
+      [
+        "ES0499",
+        2,
+        "verified"
+      ]
+    ]
+  },
+  {
+    "blind_id": "BLIND-086",
+    "scenario_id": "u5_rev_u_lowpower_blind",
+    "item_id": "EXTRA_UNKEYED",
+    "expected_decision": "UNKEYED_REVIEW",
+    "predicted_decision": "ACTION_REQUIRED",
+    "miss_cause": "extra_verified_action_candidate",
+    "finding_id": "F-13",
+    "affected_requirement": "MSI frequency can be up to 25% low for up to 200 \u00b5s after exit from Stop 3. Any timing-sensitive activity immediately after wake-up must wait 200 \u00b5s or use a different clock.",
+    "recommended_review": "Insert a 200 \u00b5s wait after Stop 3 exit before using MSI for timing-sensitive tasks, or switch to a stable clock first. Verify the sensor-sampling restart timing.",
+    "citations": [
+      [
+        "ES0499",
+        8,
+        "verified"
+      ],
+      [
+        "ES0499",
+        8,
+        "verified"
+      ]
+    ]
+  },
+  {
+    "blind_id": "BLIND-087",
     "scenario_id": "u5_rev_u_lowpower_blind",
     "item_id": "U5-CI-12",
     "expected_decision": "UNAFFECTED_CONFIRMED",
@@ -340,7 +1514,30 @@
     "applicability_condition": "LSION = 0; erratum 2.2.12 applies only to Rev X and is fixed on Rev U."
   },
   {
-    "blind_id": "BLIND-035",
+    "blind_id": "BLIND-088",
+    "scenario_id": "u5_rev_u_lowpower_blind",
+    "item_id": "EXTRA_UNKEYED",
+    "expected_decision": "UNKEYED_REVIEW",
+    "predicted_decision": "ACTION_REQUIRED",
+    "miss_cause": "extra_verified_action_candidate",
+    "finding_id": "F-002",
+    "affected_requirement": "Section 1: active clocking and power scaling assumptions for 160 MHz operation.",
+    "recommended_review": "Verify that the 24 MHz clock is not sourced from PLL1/PLL2/PLL3 in Range 4. Table 115 lists PLL outputs as not allowed in Range 4. Switch to an allowed source such as MSIS/HSI16/HSE within Range 4 limits, and re-check all PLL-derived peripheral kernel clocks.",
+    "citations": [
+      [
+        "RM0456",
+        498,
+        "verified"
+      ],
+      [
+        "RM0456",
+        410,
+        "verified"
+      ]
+    ]
+  },
+  {
+    "blind_id": "BLIND-089",
     "scenario_id": "u5_rev_u_lowpower_blind",
     "item_id": "U5-CI-02",
     "expected_decision": "ACTION_REQUIRED",
@@ -350,7 +1547,7 @@
     "applicability_condition": "All silicon revisions; applies whether or not TrustZone is enabled."
   },
   {
-    "blind_id": "BLIND-036",
+    "blind_id": "BLIND-090",
     "scenario_id": "u5_rev_u_lowpower_blind",
     "item_id": "U5-CI-03",
     "expected_decision": "ACTION_REQUIRED",
@@ -360,7 +1557,7 @@
     "applicability_condition": "All silicon revisions; electrical limit."
   },
   {
-    "blind_id": "BLIND-037",
+    "blind_id": "BLIND-091",
     "scenario_id": "u5_rev_u_lowpower_blind",
     "item_id": "U5-CI-06",
     "expected_decision": "ACTION_REQUIRED",
@@ -370,7 +1567,7 @@
     "applicability_condition": "All silicon revisions; Stop 3 entry."
   },
   {
-    "blind_id": "BLIND-038",
+    "blind_id": "BLIND-092",
     "scenario_id": "u5_rev_u_lowpower_blind",
     "item_id": "U5-CI-07",
     "expected_decision": "ACTION_REQUIRED",
@@ -380,7 +1577,7 @@
     "applicability_condition": "All silicon revisions; documentation coverage."
   },
   {
-    "blind_id": "BLIND-039",
+    "blind_id": "BLIND-093",
     "scenario_id": "u5_rev_u_lowpower_blind",
     "item_id": "U5-CI-08",
     "expected_decision": "CONDITIONAL_EXEMPT",
@@ -388,5 +1585,2384 @@
     "miss_cause": "evidence_not_retrieved",
     "affected_requirement": "Section 3 - Remaining Stop 2/Stop 3 workarounds (PLL2/HSI48 disable, ICACHE/DCACHE corruption, flash-prefetch entry hang)",
     "applicability_condition": "Rev X to Rev U; errata applicability table required."
+  },
+  {
+    "blind_id": "BLIND-094",
+    "scenario_id": "u5_rev_u_lowpower_blind",
+    "item_id": "EXTRA_UNKEYED",
+    "expected_decision": "UNKEYED_REVIEW",
+    "predicted_decision": "ACTION_REQUIRED",
+    "miss_cause": "extra_verified_action_candidate",
+    "finding_id": "F-10",
+    "affected_requirement": "Section 2 - SRAM3 ECC enabled via RAMCFG",
+    "recommended_review": "Update the linker/memory map so SRAM3 with ECC is limited to the first 256 Kbytes and the ECC storage block is reserved. If the full 512 Kbytes is needed, do not enable SRAM3 ECC.",
+    "citations": [
+      [
+        "RM0456",
+        278,
+        "verified"
+      ]
+    ]
+  },
+  {
+    "blind_id": "BLIND-095",
+    "scenario_id": "f4_multidoc_unstructured",
+    "item_id": "F4M-03",
+    "expected_decision": "ACTION_REQUIRED",
+    "predicted_decision": "ACTION_REQUIRED",
+    "miss_cause": "cross_doc_missed",
+    "affected_requirement": "I2C1 fast-mode rise time with 2.2 kOhm pull-ups to +3V3_SNS",
+    "applicability_condition": "VDD=2.0 V, VDD_I2C=3.3 V, PB6/PB7 fast-mode 400 kHz"
+  },
+  {
+    "blind_id": "BLIND-096",
+    "scenario_id": "f4_multidoc_unstructured",
+    "item_id": "F4M-06",
+    "expected_decision": "ACTION_REQUIRED",
+    "predicted_decision": "ACTION_REQUIRED",
+    "miss_cause": "evidence_not_retrieved",
+    "affected_requirement": "Ethernet RMII I/O timing at the 2.0 V rail",
+    "applicability_condition": "50 MHz RMII REF_CLK and TX_EN/TXD0/TXD1 with OSPEEDR=0b11 at VDD=2.0 V"
+  },
+  {
+    "blind_id": "BLIND-097",
+    "scenario_id": "f4_multidoc_unstructured",
+    "item_id": "F4M-07",
+    "expected_decision": "ACTION_REQUIRED",
+    "predicted_decision": "ACTION_REQUIRED",
+    "miss_cause": "evidence_not_retrieved",
+    "affected_requirement": "DMA-visible placement of Ethernet descriptors and I2S/DMA2 audio buffers",
+    "applicability_condition": "Linker moves .eth_desc and .audio_dma_buf into 0x10000000 CCMRAM"
+  },
+  {
+    "blind_id": "BLIND-098",
+    "scenario_id": "f4_multidoc_unstructured",
+    "item_id": "F4M-08",
+    "expected_decision": "ACTION_REQUIRED",
+    "predicted_decision": "ACTION_REQUIRED",
+    "miss_cause": "cross_doc_missed",
+    "affected_requirement": "USB OTG FS diagnostic/DFU and PLL48CLK frequency",
+    "applicability_condition": "PLLQ is shifted to 36 MHz and VDD=2.0 V while PA11/PA12 are used for OTG_FS"
+  },
+  {
+    "blind_id": "BLIND-099",
+    "scenario_id": "f4_multidoc_unstructured",
+    "item_id": "EXTRA_UNKEYED",
+    "expected_decision": "UNKEYED_REVIEW",
+    "predicted_decision": "ACTION_REQUIRED",
+    "miss_cause": "extra_verified_action_candidate",
+    "finding_id": "ECO-F4-M2-005",
+    "affected_requirement": "ADC throughput and VBAT/2 battery monitoring at 2.0 V",
+    "recommended_review": "At 1.8-2.1 V the ADC is limited to 1.2 Msps. VBAT/2 monitoring is not guaranteed at VDD=VDDA<=2.4 V and has no workaround other than raising VDD. Disable VBATE or raise the rail above 2.4 V; update the throughput budget.",
+    "citations": [
+      [
+        "DS8626",
+        83,
+        "verified"
+      ],
+      [
+        "ES0182",
+        12,
+        "verified"
+      ],
+      [
+        "ES0182",
+        12,
+        "verified"
+      ]
+    ]
+  },
+  {
+    "blind_id": "BLIND-100",
+    "scenario_id": "f4_multidoc_unstructured",
+    "item_id": "F4M-01",
+    "expected_decision": "ACTION_REQUIRED",
+    "predicted_decision": "ACTION_REQUIRED",
+    "miss_cause": "evidence_not_retrieved",
+    "affected_requirement": "CR2032 backup battery support (VBAT, backup SRAM, RTC) and internal detectors when running at low VDD",
+    "applicability_condition": "Internal reset OFF mode requested for 1.7 V operation"
+  },
+  {
+    "blind_id": "BLIND-101",
+    "scenario_id": "f4_multidoc_unstructured",
+    "item_id": "F4M-02",
+    "expected_decision": "ACTION_REQUIRED",
+    "predicted_decision": "ACTION_REQUIRED",
+    "miss_cause": "cross_doc_missed",
+    "affected_requirement": "1.7 V minimum VDD operation via external supervisor on PDR_ON (TPS3808), LQFP100 package",
+    "applicability_condition": "STM32F407VGT6 in LQFP100, silicon Rev Y, industrial 0-70 C at 1.7 V"
+  },
+  {
+    "blind_id": "BLIND-102",
+    "scenario_id": "f4_multidoc_unstructured",
+    "item_id": "F4M-06",
+    "expected_decision": "ACTION_REQUIRED",
+    "predicted_decision": "ACTION_REQUIRED",
+    "miss_cause": "cross_doc_missed",
+    "affected_requirement": "I/O compensation cell initialization and high-speed GPIO (Ethernet RMII) at 2.0 V",
+    "applicability_condition": "VDD = 2.0 V (1.8-2.1 V)"
+  },
+  {
+    "blind_id": "BLIND-103",
+    "scenario_id": "f4_multidoc_unstructured",
+    "item_id": "F4M-07",
+    "expected_decision": "ACTION_REQUIRED",
+    "predicted_decision": "ACTION_REQUIRED",
+    "miss_cause": "evidence_not_retrieved",
+    "affected_requirement": "Placement of Ethernet descriptor rings and DMA2 audio buffers in CCM RAM",
+    "applicability_condition": "DMA-driven peripherals (ETH MAC, DMA2/I2S) accessing buffer memory"
+  },
+  {
+    "blind_id": "BLIND-104",
+    "scenario_id": "f4_multidoc_unstructured",
+    "item_id": "F4M-08",
+    "expected_decision": "ACTION_REQUIRED",
+    "predicted_decision": "ACTION_REQUIRED",
+    "miss_cause": "cross_doc_missed",
+    "affected_requirement": "USB OTG FS (factory DFU / field log dump) and RNG clocking",
+    "applicability_condition": "PLLQ shifted to 36 MHz; VDD = 2.0 V"
+  },
+  {
+    "blind_id": "BLIND-105",
+    "scenario_id": "f4_multidoc_unstructured",
+    "item_id": "F4M-09",
+    "expected_decision": "CONDITIONAL_EXEMPT",
+    "predicted_decision": "INSUFFICIENT_EVIDENCE",
+    "miss_cause": "evidence_not_retrieved",
+    "affected_requirement": "LSE 32.768 kHz source replaced by CMOS MEMS oscillator on OSC32_IN (LSEBYP=1)",
+    "applicability_condition": "External clock drive on OSC32_IN, OSC32_OUT HI-Z"
+  },
+  {
+    "blind_id": "BLIND-106",
+    "scenario_id": "f4_multidoc_unstructured",
+    "item_id": "EXTRA_UNKEYED",
+    "expected_decision": "UNKEYED_REVIEW",
+    "predicted_decision": "ACTION_REQUIRED",
+    "miss_cause": "extra_verified_action_candidate",
+    "finding_id": "ECO2-003",
+    "affected_requirement": "External voltage supervisor interface on PDR_ON (TPS3808G18, open-drain, 1.65 V trip)",
+    "recommended_review": "The documented PDR_ON supervisor interface expects an active-high push-pull output; an open-drain active-low RESET# inverts polarity and cannot drive PDR_ON high. Also a 1.65 V trip sits below the 1.7 V PDR threshold, so the MCU could be released from reset in an unguaranteed 1.65-1.7 V band. Re-specify the supervisor (push-pull, trip >= 1.7 V incl. tolerance/hysteresis).",
+    "citations": [
+      [
+        "AN4488",
+        17,
+        "verified"
+      ],
+      [
+        "AN4488",
+        17,
+        "verified"
+      ],
+      [
+        "DS8626",
+        27,
+        "verified"
+      ]
+    ]
+  },
+  {
+    "blind_id": "BLIND-107",
+    "scenario_id": "f4_multidoc_unstructured",
+    "item_id": "EXTRA_UNKEYED",
+    "expected_decision": "UNKEYED_REVIEW",
+    "predicted_decision": "ACTION_REQUIRED",
+    "miss_cause": "extra_verified_action_candidate",
+    "finding_id": "ECO2-009",
+    "affected_requirement": "VBAT battery-charge monitoring via ADC IN18 (VBAT/2)",
+    "recommended_review": "VBAT monitoring is invalid at 2.0 V; the CR2032 monitor must be disabled or the rail raised above 2.4 V. Note the CR2032 (3.0 V) through the diode to VBAT and the ADC input must stay below VDDA-0.6 V.",
+    "citations": [
+      [
+        "ES0182",
+        12,
+        "verified"
+      ],
+      [
+        "ES0182",
+        12,
+        "verified"
+      ],
+      [
+        "DS8626",
+        81,
+        "verified"
+      ]
+    ]
+  },
+  {
+    "blind_id": "BLIND-108",
+    "scenario_id": "f4_multidoc_unstructured",
+    "item_id": "EXTRA_UNKEYED",
+    "expected_decision": "UNKEYED_REVIEW",
+    "predicted_decision": "ACTION_REQUIRED",
+    "miss_cause": "extra_verified_action_candidate",
+    "finding_id": "ECO2-010",
+    "affected_requirement": "ADC sample rate claim (2.4 Msps path)",
+    "recommended_review": "At 2.0 V the ADC is limited to 1.2 Msps (and VREF+ must stay within VDDA-1.2 V..VDDA). Update the prescaler/sampling configuration and the documented performance, or restrict fast ADC modes to VDD > 2.4 V.",
+    "citations": [
+      [
+        "DS8626",
+        81,
+        "verified"
+      ],
+      [
+        "DS8626",
+        83,
+        "verified"
+      ]
+    ]
+  },
+  {
+    "blind_id": "BLIND-109",
+    "scenario_id": "f4_multidoc_unstructured",
+    "item_id": "EXTRA_UNKEYED",
+    "expected_decision": "UNKEYED_REVIEW",
+    "predicted_decision": "ACTION_REQUIRED",
+    "miss_cause": "extra_verified_action_candidate",
+    "finding_id": "ECO2-014",
+    "affected_requirement": "Standby entry with multiple wake-up sources (WKUP, RTC, PC13 tamper)",
+    "recommended_review": "Before Standby entry the firmware must disable used wake sources, clear their flags (CWUF), re-enable, then enter Standby; otherwise an immediately-high source masks further events and the MCU may fail to wake (or wake immediately). Add this sequence. Also verify backup-domain write protection timing (DBP) per the errata.",
+    "citations": [
+      [
+        "ES0182",
+        10,
+        "verified"
+      ],
+      [
+        "RM0090",
+        137,
+        "verified"
+      ]
+    ]
+  },
+  {
+    "blind_id": "BLIND-110",
+    "scenario_id": "f4_multidoc_unstructured",
+    "item_id": "F4M-02",
+    "expected_decision": "ACTION_REQUIRED",
+    "predicted_decision": "ACTION_REQUIRED",
+    "miss_cause": "cross_doc_missed",
+    "affected_requirement": "Power supervisor / 1.7 V low-voltage operation and backup battery retention",
+    "applicability_condition": "LQFP100 package, silicon revision Y, PDR_ON net tied low via TPS3808G18"
+  },
+  {
+    "blind_id": "BLIND-111",
+    "scenario_id": "f4_multidoc_unstructured",
+    "item_id": "F4M-03",
+    "expected_decision": "ACTION_REQUIRED",
+    "predicted_decision": "ACTION_REQUIRED",
+    "miss_cause": "cross_doc_missed",
+    "affected_requirement": "I2C1 pull-ups to +3V3_SNS with VDD = 2.0 V",
+    "applicability_condition": "2.2 kOhm pull-ups from PB6/PB7 (FT) to 3.3 V, Fast-mode 400 kHz"
+  },
+  {
+    "blind_id": "BLIND-112",
+    "scenario_id": "f4_multidoc_unstructured",
+    "item_id": "F4M-06",
+    "expected_decision": "ACTION_REQUIRED",
+    "predicted_decision": "ACTION_REQUIRED",
+    "miss_cause": "evidence_not_retrieved",
+    "affected_requirement": "SYSCFG I/O compensation cell enable at low voltage",
+    "applicability_condition": "2.0 V rail, SYSCFG_CMPCR_CMP_PD set with busy-wait on READY"
+  },
+  {
+    "blind_id": "BLIND-113",
+    "scenario_id": "f4_multidoc_unstructured",
+    "item_id": "F4M-07",
+    "expected_decision": "ACTION_REQUIRED",
+    "predicted_decision": "ACTION_REQUIRED",
+    "miss_cause": "evidence_not_retrieved",
+    "affected_requirement": "DMA/Ethernet descriptor and audio DMA buffer placement",
+    "applicability_condition": "Linker places .eth_desc, .audio_dma_buf and .dsp_scratch Kalman/ISR stack in CCMRAM at 0x10000000"
+  },
+  {
+    "blind_id": "BLIND-114",
+    "scenario_id": "f4_multidoc_unstructured",
+    "item_id": "F4M-08",
+    "expected_decision": "ACTION_REQUIRED",
+    "predicted_decision": "ACTION_REQUIRED",
+    "miss_cause": "cross_doc_missed",
+    "affected_requirement": "USB OTG FS service port (factory DFU / field log dump) and PLL48CLK",
+    "applicability_condition": "PA11/PA12 OTG_FS, PLLQ set so PLL48CLK = 36 MHz, VDD = 2.0 V"
+  },
+  {
+    "blind_id": "BLIND-115",
+    "scenario_id": "f4_multidoc_unstructured",
+    "item_id": "F4M-09",
+    "expected_decision": "CONDITIONAL_EXEMPT",
+    "predicted_decision": "CONDITIONAL_EXEMPT",
+    "miss_cause": "evidence_not_retrieved",
+    "affected_requirement": "PC13 tamper/wake input vs. LSE operation",
+    "applicability_condition": "LSEBYP=1 with a CMOS MEMS oscillator on OSC32_IN; PC13 used as slow tamper/wake input with 100 kOhm pull-up"
+  },
+  {
+    "blind_id": "BLIND-116",
+    "scenario_id": "f4_multidoc_unstructured",
+    "item_id": "EXTRA_UNKEYED",
+    "expected_decision": "UNKEYED_REVIEW",
+    "predicted_decision": "ACTION_REQUIRED",
+    "miss_cause": "extra_verified_action_candidate",
+    "finding_id": "F-002",
+    "affected_requirement": "External reset supervisor compatibility on PDR_ON",
+    "recommended_review": "Hardware review of U4 output type/polarity and trip-point tolerance stack-up.",
+    "citations": [
+      [
+        "AN4488",
+        17,
+        "verified"
+      ],
+      [
+        "AN4488",
+        16,
+        "verified"
+      ],
+      [
+        "AN4488",
+        15,
+        "verified"
+      ],
+      [
+        "DS8626",
+        27,
+        "wrong_page"
+      ]
+    ]
+  },
+  {
+    "blind_id": "BLIND-117",
+    "scenario_id": "f4_multidoc_unstructured",
+    "item_id": "EXTRA_UNKEYED",
+    "expected_decision": "UNKEYED_REVIEW",
+    "predicted_decision": "ACTION_REQUIRED",
+    "miss_cause": "extra_verified_action_candidate",
+    "finding_id": "F-007",
+    "affected_requirement": "ADC VBAT monitoring and conversion rate at 2.0 V",
+    "recommended_review": "Analog/firmware review of ADC clock, sampling time and battery-monitor gating.",
+    "citations": [
+      [
+        "ES0182",
+        12,
+        "verified"
+      ],
+      [
+        "ES0182",
+        12,
+        "verified"
+      ],
+      [
+        "DS8626",
+        83,
+        "verified"
+      ]
+    ]
+  },
+  {
+    "blind_id": "BLIND-118",
+    "scenario_id": "f4_multidoc_unstructured",
+    "item_id": "EXTRA_UNKEYED",
+    "expected_decision": "UNKEYED_REVIEW",
+    "predicted_decision": "ACTION_REQUIRED",
+    "miss_cause": "extra_verified_action_candidate",
+    "finding_id": "F-010",
+    "affected_requirement": "Backup domain register writes (LSEBYP/LSEON) and DBP sequencing",
+    "recommended_review": "Firmware low-level driver review; test LSE startup after reset.",
+    "citations": [
+      [
+        "RM0090",
+        260,
+        "verified"
+      ],
+      [
+        "RM0090",
+        141,
+        "verified"
+      ],
+      [
+        "ES0182",
+        13,
+        "verified"
+      ]
+    ]
+  },
+  {
+    "blind_id": "BLIND-119",
+    "scenario_id": "f4_multidoc_unstructured",
+    "item_id": "EXTRA_UNKEYED",
+    "expected_decision": "UNKEYED_REVIEW",
+    "predicted_decision": "ACTION_REQUIRED",
+    "miss_cause": "extra_verified_action_candidate",
+    "finding_id": "F-015",
+    "affected_requirement": "DMA2 concurrent AHB/APB2 transfers",
+    "recommended_review": "Firmware DMA configuration review against AN4031.",
+    "citations": [
+      [
+        "ES0182",
+        13,
+        "verified"
+      ],
+      [
+        "AN4031",
+        35,
+        "verified"
+      ]
+    ]
+  },
+  {
+    "blind_id": "BLIND-120",
+    "scenario_id": "f4_multidoc_unstructured",
+    "item_id": "EXTRA_UNKEYED",
+    "expected_decision": "UNKEYED_REVIEW",
+    "predicted_decision": "ACTION_REQUIRED",
+    "miss_cause": "extra_verified_action_candidate",
+    "finding_id": "F-016",
+    "affected_requirement": "Ethernet driver robustness on Revision Y",
+    "recommended_review": "Firmware Ethernet driver review against ES0182 2.16.1-2.16.12.",
+    "citations": [
+      [
+        "ES0182",
+        32,
+        "verified"
+      ],
+      [
+        "ES0182",
+        32,
+        "verified"
+      ]
+    ]
+  },
+  {
+    "blind_id": "BLIND-121",
+    "scenario_id": "f4_multidoc_unstructured",
+    "item_id": "EXTRA_UNKEYED",
+    "expected_decision": "UNKEYED_REVIEW",
+    "predicted_decision": "ACTION_REQUIRED",
+    "miss_cause": "extra_verified_action_candidate",
+    "finding_id": "F-017",
+    "affected_requirement": "Standby wake-up with multiple sources (tamper + RTC)",
+    "recommended_review": "Firmware low-power sequence review and a wake-source stress test.",
+    "citations": [
+      [
+        "ES0182",
+        10,
+        "verified"
+      ],
+      [
+        "RM0090",
+        137,
+        "verified"
+      ]
+    ]
+  },
+  {
+    "blind_id": "BLIND-122",
+    "scenario_id": "f4_multidoc_unstructured",
+    "item_id": "EXTRA_UNKEYED",
+    "expected_decision": "UNKEYED_REVIEW",
+    "predicted_decision": "ACTION_REQUIRED",
+    "miss_cause": "extra_verified_action_candidate",
+    "finding_id": "F-018",
+    "affected_requirement": "Backup-domain integrity on battery-backed supply cycling",
+    "recommended_review": "Power-sequencing review with the battery/diode path; firmware boot-time backup-domain validation.",
+    "citations": [
+      [
+        "ES0182",
+        14,
+        "verified"
+      ],
+      [
+        "RM0090",
+        118,
+        "verified"
+      ]
+    ]
+  },
+  {
+    "blind_id": "BLIND-123",
+    "scenario_id": "f4_multidoc_unstructured",
+    "item_id": "F4M-06",
+    "expected_decision": "ACTION_REQUIRED",
+    "predicted_decision": "ACTION_REQUIRED",
+    "miss_cause": "cross_doc_missed",
+    "affected_requirement": "I/O compensation cell at VDD = 2.0 V",
+    "applicability_condition": "Firmware enables SYSCFG_CMPCR.CMP_PD and waits for READY."
+  },
+  {
+    "blind_id": "BLIND-124",
+    "scenario_id": "f4_multidoc_unstructured",
+    "item_id": "F4M-07",
+    "expected_decision": "ACTION_REQUIRED",
+    "predicted_decision": "ACTION_REQUIRED",
+    "miss_cause": "cross_doc_missed",
+    "affected_requirement": "DMA-accessible buffers and descriptors",
+    "applicability_condition": "Ethernet MAC descriptor rings and I2S/DMA2 audio buffers are moved to 0x10000000 CCM RAM."
+  },
+  {
+    "blind_id": "BLIND-125",
+    "scenario_id": "f4_multidoc_unstructured",
+    "item_id": "F4M-09",
+    "expected_decision": "CONDITIONAL_EXEMPT",
+    "predicted_decision": "CONDITIONAL_EXEMPT",
+    "miss_cause": "cross_doc_missed",
+    "affected_requirement": "PC13 tamper/wake input versus LSE",
+    "applicability_condition": "PC13 is toggled while the LSE is running in bypass mode."
+  },
+  {
+    "blind_id": "BLIND-126",
+    "scenario_id": "f4_multidoc_unstructured",
+    "item_id": "EXTRA_UNKEYED",
+    "expected_decision": "UNKEYED_REVIEW",
+    "predicted_decision": "ACTION_REQUIRED",
+    "miss_cause": "extra_verified_action_candidate",
+    "finding_id": "F-012",
+    "affected_requirement": "LSE / RTC retention in VBAT mode",
+    "recommended_review": "Check the MEMS oscillator supply and output behavior over the VBAT range.",
+    "citations": [
+      [
+        "RM0090",
+        118,
+        "verified"
+      ],
+      [
+        "RM0090",
+        119,
+        "verified"
+      ]
+    ]
+  },
+  {
+    "blind_id": "BLIND-127",
+    "scenario_id": "f4_multidoc_unstructured",
+    "item_id": "EXTRA_UNKEYED",
+    "expected_decision": "UNKEYED_REVIEW",
+    "predicted_decision": "ACTION_REQUIRED",
+    "miss_cause": "extra_verified_action_candidate",
+    "finding_id": "F-013",
+    "affected_requirement": "LSE bypass configuration sequence",
+    "recommended_review": "Also verify that the backup-domain write protection is not re-enabled before LSE start.",
+    "citations": [
+      [
+        "RM0090",
+        200,
+        "wrong_page"
+      ],
+      [
+        "RM0090",
+        201,
+        "verified"
+      ],
+      [
+        "RM0090",
+        141,
+        "verified"
+      ]
+    ]
+  },
+  {
+    "blind_id": "BLIND-128",
+    "scenario_id": "f4_multidoc_unstructured",
+    "item_id": "EXTRA_UNKEYED",
+    "expected_decision": "UNKEYED_REVIEW",
+    "predicted_decision": "ACTION_REQUIRED",
+    "miss_cause": "extra_verified_action_candidate",
+    "finding_id": "F-016",
+    "affected_requirement": "ADC sampling and VBAT monitoring at VDDA = 2.0 V",
+    "recommended_review": "Either raise VDDA above 2.4 V or remove/qualify the VBAT charge-monitoring function.",
+    "citations": [
+      [
+        "DS8626",
+        83,
+        "verified"
+      ],
+      [
+        "RM0090",
+        390,
+        "verified"
+      ],
+      [
+        "ES0182",
+        12,
+        "verified"
+      ],
+      [
+        "RM0090",
+        416,
+        "verified"
+      ]
+    ]
+  },
+  {
+    "blind_id": "BLIND-129",
+    "scenario_id": "f4_multidoc_unstructured",
+    "item_id": "F4M-03",
+    "expected_decision": "ACTION_REQUIRED",
+    "predicted_decision": "ACTION_REQUIRED",
+    "miss_cause": "cross_doc_missed",
+    "affected_requirement": "3.3 V I2C pull-ups on PB6/PB7 with MCU VDD = 2.0 V",
+    "applicability_condition": "Applies when the I2C bus voltage exceeds ((VDD + 0.3) / 0.7)."
+  },
+  {
+    "blind_id": "BLIND-130",
+    "scenario_id": "f4_multidoc_unstructured",
+    "item_id": "F4M-06",
+    "expected_decision": "ACTION_REQUIRED",
+    "predicted_decision": "ACTION_REQUIRED",
+    "miss_cause": "cross_doc_missed",
+    "affected_requirement": "I/O compensation cell enable at VDD = 2.0 V",
+    "applicability_condition": "Applies when the MCU VDD is in the 1.8-2.1 V range."
+  },
+  {
+    "blind_id": "BLIND-131",
+    "scenario_id": "f4_multidoc_unstructured",
+    "item_id": "F4M-07",
+    "expected_decision": "ACTION_REQUIRED",
+    "predicted_decision": "ACTION_REQUIRED",
+    "miss_cause": "cross_doc_missed",
+    "affected_requirement": "Relocation of Ethernet MAC descriptor rings and I2S/DMA2 audio buffers to 0x10000000 CCM RAM",
+    "applicability_condition": "Applies to any buffer or descriptor accessed by a DMA master."
+  },
+  {
+    "blind_id": "BLIND-132",
+    "scenario_id": "f4_multidoc_unstructured",
+    "item_id": "F4M-08",
+    "expected_decision": "ACTION_REQUIRED",
+    "predicted_decision": "ACTION_REQUIRED",
+    "miss_cause": "improperly_cited",
+    "affected_requirement": "PLL48CLK = 36 MHz while SYSCLK = 150 MHz",
+    "applicability_condition": "Applies to the main PLL output used by OTG_FS, SDIO and RNG."
+  },
+  {
+    "blind_id": "BLIND-133",
+    "scenario_id": "f4_multidoc_unstructured",
+    "item_id": "F4M-09",
+    "expected_decision": "CONDITIONAL_EXEMPT",
+    "predicted_decision": "CONDITIONAL_EXEMPT",
+    "miss_cause": "cross_doc_missed",
+    "affected_requirement": "PC13 used as tamper/wake input while LSE is used",
+    "applicability_condition": "Applies only if LSE is a crystal; exempt when LSE is bypassed with an external clock."
+  },
+  {
+    "blind_id": "BLIND-134",
+    "scenario_id": "f4_multidoc_unstructured",
+    "item_id": "EXTRA_UNKEYED",
+    "expected_decision": "UNKEYED_REVIEW",
+    "predicted_decision": "ACTION_REQUIRED",
+    "miss_cause": "extra_verified_action_candidate",
+    "finding_id": "F-008",
+    "affected_requirement": "ADC clock and claimed 2.4 Msps operation at VDD/VDDA = 2.0 V",
+    "recommended_review": "Use ADCPRE=/6 (12.5 MHz) or /8, or reduce PCLK2, so ADCCLK does not exceed 18 MHz in the 1.8-2.4 V range. Update the throughput comment and timing budget to the 1.2 Msps maximum for 1.8-2.1 V. Recheck sampling times and accuracy.",
+    "citations": [
+      [
+        "RM0090",
+        392,
+        "verified"
+      ],
+      [
+        "DS8626",
+        136,
+        "wrong_page"
+      ],
+      [
+        "DS8626",
+        83,
+        "verified"
+      ]
+    ]
+  },
+  {
+    "blind_id": "BLIND-135",
+    "scenario_id": "f4_multidoc_unstructured",
+    "item_id": "EXTRA_UNKEYED",
+    "expected_decision": "UNKEYED_REVIEW",
+    "predicted_decision": "ACTION_REQUIRED",
+    "miss_cause": "extra_verified_action_candidate",
+    "finding_id": "F-011",
+    "affected_requirement": "LSE bypass configuration sequence and backup-domain write access",
+    "recommended_review": "Set PWR_CR.DBP first, insert the dummy read required by erratum 2.2.17, ensure LSEON=0, write LSEBYP, then set LSEON. Wait for LSERDY and configure RTCSEL/RTCEN afterwards. Do not write LSEBYP while LSEON is already set.",
+    "citations": [
+      [
+        "RM0090",
+        260,
+        "verified"
+      ],
+      [
+        "RM0090",
+        201,
+        "verified"
+      ],
+      [
+        "ES0182",
+        13,
+        "verified"
+      ]
+    ]
+  },
+  {
+    "blind_id": "BLIND-136",
+    "scenario_id": "f4_multidoc_unstructured",
+    "item_id": "EXTRA_UNKEYED",
+    "expected_decision": "UNKEYED_REVIEW",
+    "predicted_decision": "ACTION_REQUIRED",
+    "miss_cause": "extra_verified_action_candidate",
+    "finding_id": "F-015",
+    "affected_requirement": "Ethernet RMII operation with MCU VDD = 2.0 V",
+    "recommended_review": "Ethernet is specified for 2.7-3.6 V, so 2.0 V is out of range. Power the Ethernet PHY and the relevant MAC I/O from a 3.3 V rail, or level shift, and revalidate RMII timing at 3.3 V. The HCLK >=25 MHz condition is satisfied at 150 MHz, but that does not override the voltage limit.",
+    "citations": [
+      [
+        "DS8626",
+        133,
+        "verified"
+      ]
+    ]
+  },
+  {
+    "blind_id": "BLIND-137",
+    "scenario_id": "f4_multidoc_unstructured",
+    "item_id": "EXTRA_UNKEYED",
+    "expected_decision": "UNKEYED_REVIEW",
+    "predicted_decision": "ACTION_REQUIRED",
+    "miss_cause": "extra_verified_action_candidate",
+    "finding_id": "F-017",
+    "affected_requirement": "VBAT battery monitoring through ADC1_IN18 / ADC_CCR.VBATE",
+    "recommended_review": "Do not rely on the internal VBAT ADC channel at 2.0 V. Use an external comparator/monitor for the CR2032, or raise VDD/VDDA above 2.4 V. Keep VBATE disabled if the measurement is invalid. Erratum 2.2.14 applies to Revision Y.",
+    "citations": [
+      [
+        "ES0182",
+        12,
+        "verified"
+      ],
+      [
+        "ES0182",
+        12,
+        "verified"
+      ],
+      [
+        "RM0090",
+        416,
+        "verified"
+      ]
+    ]
+  },
+  {
+    "blind_id": "BLIND-138",
+    "scenario_id": "f4_multidoc_unstructured",
+    "item_id": "F4M-02",
+    "expected_decision": "ACTION_REQUIRED",
+    "predicted_decision": "ACTION_REQUIRED",
+    "miss_cause": "cross_doc_missed",
+    "affected_requirement": "Power-supply supervisor / reset architecture",
+    "applicability_condition": "STM32F407VGT6 LQFP100, silicon Revision Y (REV_ID 0x100F)"
+  },
+  {
+    "blind_id": "BLIND-139",
+    "scenario_id": "f4_multidoc_unstructured",
+    "item_id": "F4M-03",
+    "expected_decision": "ACTION_REQUIRED",
+    "predicted_decision": "INSUFFICIENT_EVIDENCE",
+    "miss_cause": "evidence_not_retrieved",
+    "affected_requirement": "I2C1 bus timing / rise time",
+    "applicability_condition": "VDD_I2C = 3.3 V, VDD = 2.0 V, 400 kHz"
+  },
+  {
+    "blind_id": "BLIND-140",
+    "scenario_id": "f4_multidoc_unstructured",
+    "item_id": "F4M-04",
+    "expected_decision": "ACTION_REQUIRED",
+    "predicted_decision": "ACTION_REQUIRED",
+    "miss_cause": "evidence_not_retrieved",
+    "affected_requirement": "Flash access timing / reliable instruction fetch",
+    "applicability_condition": "150 MHz, VDD = 1.8\u20132.1 V"
+  },
+  {
+    "blind_id": "BLIND-141",
+    "scenario_id": "f4_multidoc_unstructured",
+    "item_id": "F4M-06",
+    "expected_decision": "ACTION_REQUIRED",
+    "predicted_decision": "ACTION_REQUIRED",
+    "miss_cause": "evidence_not_retrieved",
+    "affected_requirement": "I/O AC integrity at 2.0 V",
+    "applicability_condition": "VDD = 1.8\u20132.1 V"
+  },
+  {
+    "blind_id": "BLIND-142",
+    "scenario_id": "f4_multidoc_unstructured",
+    "item_id": "F4M-07",
+    "expected_decision": "ACTION_REQUIRED",
+    "predicted_decision": "ACTION_REQUIRED",
+    "miss_cause": "evidence_not_retrieved",
+    "affected_requirement": "Ethernet RX/TX, audio DMA, CPU scratch memory",
+    "applicability_condition": "STM32F407, DMA-driven peripherals"
+  },
+  {
+    "blind_id": "BLIND-143",
+    "scenario_id": "f4_multidoc_unstructured",
+    "item_id": "EXTRA_UNKEYED",
+    "expected_decision": "UNKEYED_REVIEW",
+    "predicted_decision": "ACTION_REQUIRED",
+    "miss_cause": "extra_verified_action_candidate",
+    "finding_id": "ECI-2026-F4-M2-009",
+    "affected_requirement": "RTC/LSE clock source configuration",
+    "recommended_review": "Set PWR_CR.DBP (with the required dummy read) before writing RCC_BDCR. As written the LSE bypass/on bits are ignored and the RTC falls back to LSI/no clock.",
+    "citations": [
+      [
+        "RM0090",
+        260,
+        "verified"
+      ],
+      [
+        "RM0090",
+        141,
+        "verified"
+      ]
+    ]
+  },
+  {
+    "blind_id": "BLIND-144",
+    "scenario_id": "f4_multidoc_unstructured",
+    "item_id": "EXTRA_UNKEYED",
+    "expected_decision": "UNKEYED_REVIEW",
+    "predicted_decision": "ACTION_REQUIRED",
+    "miss_cause": "extra_verified_action_candidate",
+    "finding_id": "ECI-2026-F4-M2-010",
+    "affected_requirement": "RTC / backup-domain retention on battery",
+    "recommended_review": "Power the MEMS oscillator from the backup-domain switched supply (VSW) or from VBAT through an ORing circuit, or document that the RTC stops on battery. In VBAT mode the MCU expects the LSE clock to be present on OSC32_IN; an unpowered active oscillator drives nothing.",
+    "citations": [
+      [
+        "RM0090",
+        118,
+        "verified"
+      ],
+      [
+        "RM0090",
+        119,
+        "verified"
+      ]
+    ]
+  },
+  {
+    "blind_id": "BLIND-145",
+    "scenario_id": "f4_multidoc_unstructured",
+    "item_id": "EXTRA_UNKEYED",
+    "expected_decision": "UNKEYED_REVIEW",
+    "predicted_decision": "ACTION_REQUIRED",
+    "miss_cause": "extra_verified_action_candidate",
+    "finding_id": "ECI-2026-F4-M2-012",
+    "affected_requirement": "Battery-charge monitoring accuracy",
+    "recommended_review": "Disable VBATE at 2.0 V or move the measurement to a divided external channel referenced to VREF+. The conversion result is not guaranteed and there is no workaround.",
+    "citations": [
+      [
+        "ES0182",
+        12,
+        "verified"
+      ],
+      [
+        "ES0182",
+        12,
+        "verified"
+      ]
+    ]
+  },
+  {
+    "blind_id": "BLIND-146",
+    "scenario_id": "f4_multidoc_unstructured",
+    "item_id": "F4M-06",
+    "expected_decision": "ACTION_REQUIRED",
+    "predicted_decision": "ACTION_REQUIRED",
+    "miss_cause": "evidence_not_retrieved",
+    "affected_requirement": "I/O compensation availability and high-speed output integrity",
+    "applicability_condition": "VDD = 1.8-2.1 V"
+  },
+  {
+    "blind_id": "BLIND-147",
+    "scenario_id": "f4_multidoc_unstructured",
+    "item_id": "F4M-07",
+    "expected_decision": "ACTION_REQUIRED",
+    "predicted_decision": "ACTION_REQUIRED",
+    "miss_cause": "evidence_not_retrieved",
+    "affected_requirement": "DMA reachability of buffers and descriptors",
+    "applicability_condition": "ETH DMA and DMA2 (I2S) transfers"
+  },
+  {
+    "blind_id": "BLIND-148",
+    "scenario_id": "f4_multidoc_unstructured",
+    "item_id": "F4M-09",
+    "expected_decision": "CONDITIONAL_EXEMPT",
+    "predicted_decision": "CONDITIONAL_EXEMPT",
+    "miss_cause": "cross_doc_missed",
+    "affected_requirement": "PC13/LSE interaction",
+    "applicability_condition": "LSEBYP = 1 (external clock on OSC32_IN)"
+  },
+  {
+    "blind_id": "BLIND-149",
+    "scenario_id": "f4_multidoc_unstructured",
+    "item_id": "EXTRA_UNKEYED",
+    "expected_decision": "UNKEYED_REVIEW",
+    "predicted_decision": "ACTION_REQUIRED",
+    "miss_cause": "extra_verified_action_candidate",
+    "finding_id": "F-09",
+    "affected_requirement": "ADC clock frequency and conversion rate at 1.8-2.4 V",
+    "recommended_review": "ADCPRE=/4 gives 18.75 MHz, above the 18 MHz maximum for VDDA 1.8-2.4 V; the achievable rate at this rail is 1.2 Msps, not 2.4 Msps. Use /6 or /8 (or a lower PCLK2) and update the performance claim. VBAT sampling is separately impacted (see F-10).",
+    "citations": [
+      [
+        "RM0090",
+        390,
+        "verified"
+      ],
+      [
+        "DS8626",
+        135,
+        "verified"
+      ],
+      [
+        "DS8626",
+        83,
+        "verified"
+      ]
+    ]
+  },
+  {
+    "blind_id": "BLIND-150",
+    "scenario_id": "f4_multidoc_unstructured",
+    "item_id": "EXTRA_UNKEYED",
+    "expected_decision": "UNKEYED_REVIEW",
+    "predicted_decision": "ACTION_REQUIRED",
+    "miss_cause": "extra_verified_action_candidate",
+    "finding_id": "F-10",
+    "affected_requirement": "Battery charge monitoring accuracy",
+    "recommended_review": "VBAT conversion is not guaranteed for VDD <= 2.4 V. With VBAT = 3.0 V, VBAT/2 = 1.5 V also exceeds VDDA - 0.6 V = 1.4 V. Either raise the rail above 2.4 V for monitoring, or remove VBATE and monitor the battery externally / accept an uncalibrated indication.",
+    "citations": [
+      [
+        "ES0182",
+        12,
+        "verified"
+      ],
+      [
+        "ES0182",
+        12,
+        "verified"
+      ],
+      [
+        "DS8626",
+        141,
+        "verified"
+      ]
+    ]
+  },
+  {
+    "blind_id": "BLIND-151",
+    "scenario_id": "f4_multidoc_unstructured",
+    "item_id": "EXTRA_UNKEYED",
+    "expected_decision": "UNKEYED_REVIEW",
+    "predicted_decision": "ACTION_REQUIRED",
+    "miss_cause": "extra_verified_action_candidate",
+    "finding_id": "F-13",
+    "affected_requirement": "Backup-domain write protection and backup SRAM access sequence",
+    "recommended_review": "DPB must be set (with the required dummy read / polling) before modifying LSEON, LSEBYP, RTCSEL, RTCEN and BRE; the current ordering may silently drop the LSE bypass configuration. Also enable BKPSRAMEN in RCC_AHB1ENR before using the backup SRAM/BRR, and do not use the OSC32 pins simultaneously as RTC clock and GPIO.",
+    "citations": [
+      [
+        "RM0090",
+        260,
+        "verified"
+      ],
+      [
+        "RM0090",
+        119,
+        "verified"
+      ],
+      [
+        "ES0182",
+        13,
+        "verified"
+      ],
+      [
+        "AN4488",
+        33,
+        "verified"
+      ]
+    ]
+  },
+  {
+    "blind_id": "BLIND-152",
+    "scenario_id": "f4_multidoc_unstructured",
+    "item_id": "F4M-03",
+    "expected_decision": "ACTION_REQUIRED",
+    "predicted_decision": "ACTION_REQUIRED",
+    "miss_cause": "cross_doc_missed",
+    "affected_requirement": "I2C1 fast-mode bus on PB6/PB7",
+    "applicability_condition": "VDD_I2C = 3.3 V; VDD = 2.0 V nominal and 1.8 V minimum"
+  },
+  {
+    "blind_id": "BLIND-153",
+    "scenario_id": "f4_multidoc_unstructured",
+    "item_id": "F4M-04",
+    "expected_decision": "ACTION_REQUIRED",
+    "predicted_decision": "ACTION_REQUIRED",
+    "miss_cause": "evidence_not_retrieved",
+    "affected_requirement": "Flash wait-state configuration / 150 MHz operation",
+    "applicability_condition": "VDD = 1.8 to 2.1 V, HCLK = 150 MHz"
+  },
+  {
+    "blind_id": "BLIND-154",
+    "scenario_id": "f4_multidoc_unstructured",
+    "item_id": "F4M-05",
+    "expected_decision": "ACTION_REQUIRED",
+    "predicted_decision": "ACTION_REQUIRED",
+    "miss_cause": "evidence_not_retrieved",
+    "affected_requirement": "OTA flash programming / bootloader write path",
+    "applicability_condition": "VDD = 1.8 to 2.1 V"
+  },
+  {
+    "blind_id": "BLIND-155",
+    "scenario_id": "f4_multidoc_unstructured",
+    "item_id": "F4M-06",
+    "expected_decision": "ACTION_REQUIRED",
+    "predicted_decision": "ACTION_REQUIRED",
+    "miss_cause": "evidence_not_retrieved",
+    "affected_requirement": "Ethernet RMII interface",
+    "applicability_condition": "VDD = 1.8 to 2.1 V; RMII REF_CLK = 50 MHz"
+  },
+  {
+    "blind_id": "BLIND-156",
+    "scenario_id": "f4_multidoc_unstructured",
+    "item_id": "F4M-07",
+    "expected_decision": "ACTION_REQUIRED",
+    "predicted_decision": "ACTION_REQUIRED",
+    "miss_cause": "evidence_not_retrieved",
+    "affected_requirement": "DMA buffer placement / AHB contention relief",
+    "applicability_condition": "CCMRAM at 0x10000000 used for DMA-accessed buffers"
+  },
+  {
+    "blind_id": "BLIND-157",
+    "scenario_id": "f4_multidoc_unstructured",
+    "item_id": "F4M-08",
+    "expected_decision": "ACTION_REQUIRED",
+    "predicted_decision": "ACTION_REQUIRED",
+    "miss_cause": "cross_doc_missed",
+    "affected_requirement": "USB_DIAG / factory DFU / field log dump",
+    "applicability_condition": "VDD = 2.0 V nominal, 1.8 V min"
+  },
+  {
+    "blind_id": "BLIND-158",
+    "scenario_id": "f4_multidoc_unstructured",
+    "item_id": "F4M-10",
+    "expected_decision": "INSUFFICIENT_EVIDENCE",
+    "predicted_decision": "INSUFFICIENT_EVIDENCE",
+    "miss_cause": "improperly_cited",
+    "affected_requirement": "VCAP_1/VCAP_2 regulator stabilization",
+    "applicability_condition": "Regulator ON; C12/C13 vendor part number TBD"
+  },
+  {
+    "blind_id": "BLIND-159",
+    "scenario_id": "f4_multidoc_unstructured",
+    "item_id": "EXTRA_UNKEYED",
+    "expected_decision": "UNKEYED_REVIEW",
+    "predicted_decision": "ACTION_REQUIRED",
+    "miss_cause": "extra_verified_action_candidate",
+    "finding_id": "ECI-007",
+    "affected_requirement": "ADC conversion rate / sensor sampling",
+    "recommended_review": "Analog subsystem review",
+    "citations": [
+      [
+        "DS8626",
+        83,
+        "verified"
+      ]
+    ]
+  },
+  {
+    "blind_id": "BLIND-160",
+    "scenario_id": "f4_multidoc_unstructured",
+    "item_id": "EXTRA_UNKEYED",
+    "expected_decision": "UNKEYED_REVIEW",
+    "predicted_decision": "ACTION_REQUIRED",
+    "miss_cause": "extra_verified_action_candidate",
+    "finding_id": "ECI-008",
+    "affected_requirement": "Battery charge monitoring",
+    "recommended_review": "Power and analog review",
+    "citations": [
+      [
+        "ES0182",
+        12,
+        "verified"
+      ],
+      [
+        "ES0182",
+        12,
+        "verified"
+      ]
+    ]
+  },
+  {
+    "blind_id": "BLIND-161",
+    "scenario_id": "f4_multidoc_unstructured",
+    "item_id": "EXTRA_UNKEYED",
+    "expected_decision": "UNKEYED_REVIEW",
+    "predicted_decision": "ACTION_REQUIRED",
+    "miss_cause": "extra_verified_action_candidate",
+    "finding_id": "ECI-010",
+    "affected_requirement": "Programmable voltage detector",
+    "recommended_review": "Power supervisor review",
+    "citations": [
+      [
+        "DS8626",
+        85,
+        "verified"
+      ],
+      [
+        "DS8626",
+        85,
+        "verified"
+      ],
+      [
+        "RM0090",
+        126,
+        "verified"
+      ]
+    ]
+  },
+  {
+    "blind_id": "BLIND-162",
+    "scenario_id": "f4_multidoc_unstructured",
+    "item_id": "EXTRA_UNKEYED",
+    "expected_decision": "UNKEYED_REVIEW",
+    "predicted_decision": "ACTION_REQUIRED",
+    "miss_cause": "extra_verified_action_candidate",
+    "finding_id": "ECI-012",
+    "affected_requirement": "RTC tamper / LSE reliability",
+    "recommended_review": "RTC and security review",
+    "citations": [
+      [
+        "ES0182",
+        2,
+        "verified"
+      ],
+      [
+        "RM0090",
+        281,
+        "verified"
+      ]
+    ]
+  },
+  {
+    "blind_id": "BLIND-163",
+    "scenario_id": "f4_multidoc_unstructured",
+    "item_id": "EXTRA_UNKEYED",
+    "expected_decision": "UNKEYED_REVIEW",
+    "predicted_decision": "ACTION_REQUIRED",
+    "miss_cause": "extra_verified_action_candidate",
+    "finding_id": "ECI-015",
+    "affected_requirement": "Low-level clock-enable sequencing",
+    "recommended_review": "Firmware low-level driver review",
+    "citations": [
+      [
+        "ES0182",
+        12,
+        "verified"
+      ]
+    ]
+  },
+  {
+    "blind_id": "BLIND-164",
+    "scenario_id": "f4_multidoc_unstructured",
+    "item_id": "F4M-01",
+    "expected_decision": "ACTION_REQUIRED",
+    "predicted_decision": "INSUFFICIENT_EVIDENCE",
+    "miss_cause": "evidence_not_retrieved",
+    "affected_requirement": "Brownout reset threshold versus rail tolerance.",
+    "applicability_condition": "Applies to the final VDD range."
+  },
+  {
+    "blind_id": "BLIND-165",
+    "scenario_id": "f4_multidoc_unstructured",
+    "item_id": "F4M-04",
+    "expected_decision": "ACTION_REQUIRED",
+    "predicted_decision": "ACTION_REQUIRED",
+    "miss_cause": "evidence_not_retrieved",
+    "affected_requirement": "Flash wait-state and prefetch configuration for 150 MHz at 1.8-2.1 V.",
+    "applicability_condition": "Applies at VDD = 1.8-2.1 V and HCLK = 150 MHz."
+  },
+  {
+    "blind_id": "BLIND-166",
+    "scenario_id": "f4_multidoc_unstructured",
+    "item_id": "F4M-05",
+    "expected_decision": "ACTION_REQUIRED",
+    "predicted_decision": "ACTION_REQUIRED",
+    "miss_cause": "evidence_not_retrieved",
+    "affected_requirement": "FLASH_CR PSIZE and write access width during OTA programming.",
+    "applicability_condition": "Applies for VDD in the 1.8-2.1 V voltage range."
+  },
+  {
+    "blind_id": "BLIND-167",
+    "scenario_id": "f4_multidoc_unstructured",
+    "item_id": "F4M-06",
+    "expected_decision": "ACTION_REQUIRED",
+    "predicted_decision": "ACTION_REQUIRED",
+    "miss_cause": "evidence_not_retrieved",
+    "affected_requirement": "SYSCFG_CMPCR CMP_PD/READY usage.",
+    "applicability_condition": "Applies when VDD < 2.4 V."
+  },
+  {
+    "blind_id": "BLIND-168",
+    "scenario_id": "f4_multidoc_unstructured",
+    "item_id": "F4M-07",
+    "expected_decision": "ACTION_REQUIRED",
+    "predicted_decision": "ACTION_REQUIRED",
+    "miss_cause": "evidence_not_retrieved",
+    "affected_requirement": "Linker placement of DMA-accessed buffers and descriptors.",
+    "applicability_condition": "Applies to any buffer or descriptor accessed by Ethernet DMA or DMA2."
+  },
+  {
+    "blind_id": "BLIND-169",
+    "scenario_id": "f4_multidoc_unstructured",
+    "item_id": "F4M-08",
+    "expected_decision": "ACTION_REQUIRED",
+    "predicted_decision": "ACTION_REQUIRED",
+    "miss_cause": "evidence_not_retrieved",
+    "affected_requirement": "USB OTG FS clock for factory DFU and field log dump.",
+    "applicability_condition": "Applies whenever OTG_FS is used."
+  },
+  {
+    "blind_id": "BLIND-170",
+    "scenario_id": "f4_multidoc_unstructured",
+    "item_id": "F4M-09",
+    "expected_decision": "CONDITIONAL_EXEMPT",
+    "predicted_decision": "UNAFFECTED_CONFIRMED",
+    "miss_cause": "evidence_not_retrieved",
+    "affected_requirement": "LSE bypass clocking topology.",
+    "applicability_condition": "Applies provided the oscillator output is a valid square/sinus/triangle with ~50% duty and OSC32_OUT is left HI-Z."
+  },
+  {
+    "blind_id": "BLIND-171",
+    "scenario_id": "f4_multidoc_unstructured",
+    "item_id": "F4M-10",
+    "expected_decision": "INSUFFICIENT_EVIDENCE",
+    "predicted_decision": "INSUFFICIENT_EVIDENCE",
+    "miss_cause": "evidence_not_retrieved",
+    "affected_requirement": "Voltage-regulator stability and VCAP capacitor specification.",
+    "applicability_condition": "Applies to the final VCAP BOM."
+  },
+  {
+    "blind_id": "BLIND-172",
+    "scenario_id": "f4_multidoc_unstructured",
+    "item_id": "EXTRA_UNKEYED",
+    "expected_decision": "UNKEYED_REVIEW",
+    "predicted_decision": "ACTION_REQUIRED",
+    "miss_cause": "extra_verified_action_candidate",
+    "finding_id": "F-002",
+    "affected_requirement": "PWR_CR PLS[2:0] and PVDE configuration.",
+    "recommended_review": "Select a PVD threshold below the minimum rail or disable PVD; PLS=011 is a 2.5 V threshold and will assert PVDO for the entire 1.8-2.1 V range.",
+    "citations": [
+      [
+        "RM0090",
+        142,
+        "too_short"
+      ],
+      [
+        "RM0090",
+        143,
+        "verified"
+      ]
+    ]
+  },
+  {
+    "blind_id": "BLIND-173",
+    "scenario_id": "f4_multidoc_unstructured",
+    "item_id": "EXTRA_UNKEYED",
+    "expected_decision": "UNKEYED_REVIEW",
+    "predicted_decision": "ACTION_REQUIRED",
+    "miss_cause": "extra_verified_action_candidate",
+    "finding_id": "F-006",
+    "affected_requirement": "Backup-domain write access before modifying RCC_BDCR.",
+    "recommended_review": "Set PWR_CR DBP, perform the required dummy read of PWR_CR, and only then write RCC_BDCR LSEBYP/LSEON. Current code sets DBP only later in the standby path.",
+    "citations": [
+      [
+        "RM0090",
+        260,
+        "verified"
+      ],
+      [
+        "RM0090",
+        141,
+        "verified"
+      ]
+    ]
+  },
+  {
+    "blind_id": "BLIND-174",
+    "scenario_id": "f4_multidoc_unstructured",
+    "item_id": "EXTRA_UNKEYED",
+    "expected_decision": "UNKEYED_REVIEW",
+    "predicted_decision": "ACTION_REQUIRED",
+    "miss_cause": "extra_verified_action_candidate",
+    "finding_id": "F-007",
+    "affected_requirement": "Minimum VDD operating voltage and reset supervision.",
+    "recommended_review": "Do not specify operation below 1.8 V from this packet. The STM32F407 VDD minimum is 1.8 V, and the external 1.65 V supervisor trip does not extend the MCU specification. Exact PDR_ON-low behavior and backup-domain implications require AN4488, which is not in the supplied text.",
+    "citations": [
+      [
+        "RM0090",
+        116,
+        "verified"
+      ],
+      [
+        "RM0090",
+        124,
+        "verified"
+      ]
+    ]
+  },
+  {
+    "blind_id": "BLIND-175",
+    "scenario_id": "f4_multidoc_unstructured",
+    "item_id": "EXTRA_UNKEYED",
+    "expected_decision": "UNKEYED_REVIEW",
+    "predicted_decision": "ACTION_REQUIRED",
+    "miss_cause": "extra_verified_action_candidate",
+    "finding_id": "F-009",
+    "affected_requirement": "Option-byte modification sequence.",
+    "recommended_review": "Unlock FLASH_OPTCR with OPTKEY1/OPTKEY2, write the option value, set OPTSTRT, and wait for BSY to clear. The current direct write does not follow the documented sequence.",
+    "citations": [
+      [
+        "RM0090",
+        92,
+        "verified"
+      ],
+      [
+        "RM0090",
+        92,
+        "verified"
+      ]
+    ]
+  },
+  {
+    "blind_id": "BLIND-176",
+    "scenario_id": "u5_multidoc_unstructured",
+    "item_id": "U5M-02",
+    "expected_decision": "ACTION_REQUIRED",
+    "predicted_decision": "ACTION_REQUIRED",
+    "miss_cause": "evidence_not_retrieved",
+    "affected_requirement": "Analog reference / VDDA compatibility / Stop 2 power",
+    "applicability_condition": "VDDA = 1.80 V, VREFBUF enabled, VRS = 011."
+  },
+  {
+    "blind_id": "BLIND-177",
+    "scenario_id": "u5_multidoc_unstructured",
+    "item_id": "U5M-03",
+    "expected_decision": "ACTION_REQUIRED",
+    "predicted_decision": "ACTION_REQUIRED",
+    "miss_cause": "evidence_not_retrieved",
+    "affected_requirement": "OCTOSPI memory-mapped write path",
+    "applicability_condition": "DQSE cleared while performing memory-mapped writes."
+  },
+  {
+    "blind_id": "BLIND-178",
+    "scenario_id": "u5_multidoc_unstructured",
+    "item_id": "U5M-04",
+    "expected_decision": "ACTION_REQUIRED",
+    "predicted_decision": "ACTION_REQUIRED",
+    "miss_cause": "evidence_not_retrieved",
+    "affected_requirement": "Low-power mode selection / backup SRAM retention",
+    "applicability_condition": "BREN=1 and LPMS=11x (Shutdown request)."
+  },
+  {
+    "blind_id": "BLIND-179",
+    "scenario_id": "u5_multidoc_unstructured",
+    "item_id": "U5M-08",
+    "expected_decision": "ACTION_REQUIRED",
+    "predicted_decision": "INSUFFICIENT_EVIDENCE",
+    "miss_cause": "evidence_not_retrieved",
+    "affected_requirement": "GPDMA abort handshake",
+    "applicability_condition": "GPDMA channel abort; GPDMA1 remains active in Stop 2."
+  },
+  {
+    "blind_id": "BLIND-180",
+    "scenario_id": "u5_multidoc_unstructured",
+    "item_id": "U5M-10",
+    "expected_decision": "CONDITIONAL_EXEMPT",
+    "predicted_decision": "CONDITIONAL_EXEMPT",
+    "miss_cause": "cross_doc_missed",
+    "affected_requirement": "LSE low-drive errata applicability",
+    "applicability_condition": "Target silicon revision U (REV_ID 0x3007). The erratum is a Rev-X limitation."
+  },
+  {
+    "blind_id": "BLIND-181",
+    "scenario_id": "u5_multidoc_unstructured",
+    "item_id": "U5M-11",
+    "expected_decision": "INSUFFICIENT_EVIDENCE",
+    "predicted_decision": "INSUFFICIENT_EVIDENCE",
+    "miss_cause": "cross_doc_missed",
+    "affected_requirement": "VDDIO2 supply voltage / I/O timing / level compatibility / power sequencing",
+    "applicability_condition": "VDDIO2 between 1.08 and 3.6 V; sensor vendor not selected."
+  },
+  {
+    "blind_id": "BLIND-182",
+    "scenario_id": "u5_multidoc_unstructured",
+    "item_id": "EXTRA_UNKEYED",
+    "expected_decision": "UNKEYED_REVIEW",
+    "predicted_decision": "ACTION_REQUIRED",
+    "miss_cause": "extra_verified_action_candidate",
+    "finding_id": "ECR-AUD-007",
+    "affected_requirement": "LSE drive configuration write conditions",
+    "recommended_review": "Move LSEDRV configuration before LSEON, or stop the LSE and wait for LSERDY=0 before writing. LSEDRV writes are ignored while LSEON=1 or LSERDY=1.",
+    "citations": [
+      [
+        "RM0456",
+        497,
+        "verified"
+      ],
+      [
+        "RM0456",
+        599,
+        "verified"
+      ]
+    ]
+  },
+  {
+    "blind_id": "BLIND-183",
+    "scenario_id": "u5_multidoc_unstructured",
+    "item_id": "EXTRA_UNKEYED",
+    "expected_decision": "UNKEYED_REVIEW",
+    "predicted_decision": "ACTION_REQUIRED",
+    "miss_cause": "extra_verified_action_candidate",
+    "finding_id": "ECR-AUD-014",
+    "affected_requirement": "Wake-up clock accuracy",
+    "recommended_review": "Add a 200 \u00b5s wait after wake-up before using MSI for timing-sensitive work, or switch to HSI16 for the first wake-up phase.",
+    "citations": [
+      [
+        "ES0499",
+        2,
+        "verified"
+      ],
+      [
+        "ES0499",
+        8,
+        "verified"
+      ],
+      [
+        "AN5652",
+        8,
+        "verified"
+      ]
+    ]
+  },
+  {
+    "blind_id": "BLIND-184",
+    "scenario_id": "u5_multidoc_unstructured",
+    "item_id": "EXTRA_UNKEYED",
+    "expected_decision": "UNKEYED_REVIEW",
+    "predicted_decision": "ACTION_REQUIRED",
+    "miss_cause": "extra_verified_action_candidate",
+    "finding_id": "ECR-AUD-015",
+    "affected_requirement": "VDDIO2 I/O isolation / port G",
+    "recommended_review": "After J4_PWR is valid, enable the IO2 voltage monitor and set PWR_SVMCR.IO2SV before configuring PG2/PG3. The code supplied does not set IO2SV.",
+    "citations": [
+      [
+        "RM0456",
+        407,
+        "verified"
+      ],
+      [
+        "AN5373",
+        11,
+        "verified"
+      ]
+    ]
+  },
+  {
+    "blind_id": "BLIND-185",
+    "scenario_id": "u5_multidoc_unstructured",
+    "item_id": "U5M-01",
+    "expected_decision": "ACTION_REQUIRED",
+    "predicted_decision": "CONDITIONAL_EXEMPT",
+    "miss_cause": "cross_doc_missed",
+    "affected_requirement": "Power regulator selection and VCORE supply scheme for U1.",
+    "applicability_condition": "Only if U1 is changed to an SMPS-capable Q-suffix package and the SMPS BOM (L1, VDD11 capacitors, VDDSMPS/VLXSMPS connections) is added. Not applicable to the current STM32U575ZIT6 LQFP144 non-Q BOM."
+  },
+  {
+    "blind_id": "BLIND-186",
+    "scenario_id": "u5_multidoc_unstructured",
+    "item_id": "U5M-02",
+    "expected_decision": "ACTION_REQUIRED",
+    "predicted_decision": "ACTION_REQUIRED",
+    "miss_cause": "evidence_not_retrieved",
+    "affected_requirement": "VREFBUF output voltage versus VDDA supply.",
+    "applicability_condition": "Always. VDDA = 1.8 V is below the 2.8 V minimum required for 2.5 V VREFBUF output."
+  },
+  {
+    "blind_id": "BLIND-187",
+    "scenario_id": "u5_multidoc_unstructured",
+    "item_id": "U5M-03",
+    "expected_decision": "ACTION_REQUIRED",
+    "predicted_decision": "ACTION_REQUIRED",
+    "miss_cause": "evidence_not_retrieved",
+    "affected_requirement": "OCTOSPI1 clock frequency versus VOS range.",
+    "applicability_condition": "Always at Range 4 with 1.71 V <= VDD <= 3.6 V. The Range 4 OCTOSPI SDR limit is 24 MHz for CL = 15 pF."
+  },
+  {
+    "blind_id": "BLIND-188",
+    "scenario_id": "u5_multidoc_unstructured",
+    "item_id": "U5M-04",
+    "expected_decision": "ACTION_REQUIRED",
+    "predicted_decision": "INSUFFICIENT_EVIDENCE",
+    "miss_cause": "evidence_not_retrieved",
+    "affected_requirement": "Backup SRAM retention across power-off.",
+    "applicability_condition": "Retention across power-off requires a VBAT source. The dossier does not define a VBAT battery/supercapacitor or its voltage. Shutdown alone loses non-backup contents and does not support the backup-domain switch."
+  },
+  {
+    "blind_id": "BLIND-189",
+    "scenario_id": "u5_multidoc_unstructured",
+    "item_id": "U5M-05",
+    "expected_decision": "ACTION_REQUIRED",
+    "predicted_decision": "ACTION_REQUIRED",
+    "miss_cause": "evidence_not_retrieved",
+    "affected_requirement": "Backup-domain register write protection.",
+    "applicability_condition": "Always. Erratum 2.2.13 remains applicable on Rev U (N N N)."
+  },
+  {
+    "blind_id": "BLIND-190",
+    "scenario_id": "u5_multidoc_unstructured",
+    "item_id": "U5M-08",
+    "expected_decision": "ACTION_REQUIRED",
+    "predicted_decision": "ACTION_REQUIRED",
+    "miss_cause": "evidence_not_retrieved",
+    "affected_requirement": "DMA behavior in Stop 2 and abort sequence.",
+    "applicability_condition": "Always. In Stop 2, the autonomous DMA is LPDMA1; GPDMA1 is not listed as autonomous in Stop 2."
+  },
+  {
+    "blind_id": "BLIND-191",
+    "scenario_id": "u5_multidoc_unstructured",
+    "item_id": "U5M-10",
+    "expected_decision": "CONDITIONAL_EXEMPT",
+    "predicted_decision": "CONDITIONAL_EXEMPT",
+    "miss_cause": "cross_doc_missed",
+    "affected_requirement": "LSE drive capability selection.",
+    "applicability_condition": "The erratum is listed as not applicable on Rev U; DS Table 80 gives low-drive characteristics for revisions other than Rev X. It is allowed on Rev U only after gain-margin/startup validation."
+  },
+  {
+    "blind_id": "BLIND-192",
+    "scenario_id": "u5_multidoc_unstructured",
+    "item_id": "U5M-11",
+    "expected_decision": "INSUFFICIENT_EVIDENCE",
+    "predicted_decision": "INSUFFICIENT_EVIDENCE",
+    "miss_cause": "cross_doc_missed",
+    "affected_requirement": "VDDIO2 rail definition, sequencing, and PG[15:2] I/O isolation.",
+    "applicability_condition": "Both 1.2 V and 3.3 V are within the VDDIO2 range, but the rail source, sequencing, and whether it is independent from VDD are not specified."
+  },
+  {
+    "blind_id": "BLIND-193",
+    "scenario_id": "u5_multidoc_unstructured",
+    "item_id": "EXTRA_UNKEYED",
+    "expected_decision": "UNKEYED_REVIEW",
+    "predicted_decision": "ACTION_REQUIRED",
+    "miss_cause": "extra_verified_action_candidate",
+    "finding_id": "F-008",
+    "affected_requirement": "OCTOSPI read access size and cache configuration.",
+    "recommended_review": "Use only 32-bit read accesses to OCTOSPI memory. For CPU accesses, enable ICACHE/DCACHE and mark the OCTOSPI region cacheable. For DMA, configure 32-bit data size.",
+    "citations": [
+      [
+        "ES0499",
+        20,
+        "verified"
+      ],
+      [
+        "ES0499",
+        20,
+        "verified"
+      ]
+    ]
+  },
+  {
+    "blind_id": "BLIND-194",
+    "scenario_id": "u5_multidoc_unstructured",
+    "item_id": "EXTRA_UNKEYED",
+    "expected_decision": "UNKEYED_REVIEW",
+    "predicted_decision": "ACTION_REQUIRED",
+    "miss_cause": "extra_verified_action_candidate",
+    "finding_id": "F-013",
+    "affected_requirement": "Clock accuracy after Stop 3/Standby exit.",
+    "recommended_review": "After Stop 3 wakeup, wait 200 us before using MSI when accuracy is needed, or switch to HSI16. Account for this in RTC/timekeeping startup.",
+    "citations": [
+      [
+        "ES0499",
+        2,
+        "verified"
+      ],
+      [
+        "ES0499",
+        8,
+        "verified"
+      ]
+    ]
+  },
+  {
+    "blind_id": "BLIND-195",
+    "scenario_id": "u5_multidoc_unstructured",
+    "item_id": "U5M-02",
+    "expected_decision": "ACTION_REQUIRED",
+    "predicted_decision": "ACTION_REQUIRED",
+    "miss_cause": "cross_doc_missed",
+    "affected_requirement": "Analog reference supply",
+    "applicability_condition": "Always - VDDA is 1.80 V from a dedicated LDO."
+  },
+  {
+    "blind_id": "BLIND-196",
+    "scenario_id": "u5_multidoc_unstructured",
+    "item_id": "U5M-03",
+    "expected_decision": "ACTION_REQUIRED",
+    "predicted_decision": "ACTION_REQUIRED",
+    "miss_cause": "evidence_not_retrieved",
+    "affected_requirement": "External NOR memory-mapped write path",
+    "applicability_condition": "Erratum 2.6.1 is applicable on all revisions (P P P)."
+  },
+  {
+    "blind_id": "BLIND-197",
+    "scenario_id": "u5_multidoc_unstructured",
+    "item_id": "U5M-04",
+    "expected_decision": "ACTION_REQUIRED",
+    "predicted_decision": "INSUFFICIENT_EVIDENCE",
+    "miss_cause": "evidence_not_retrieved",
+    "affected_requirement": "Backup SRAM retention",
+    "applicability_condition": "Needs a VBAT source, a MONEN setting and a backup-domain reset policy - none specified in the dossier."
+  },
+  {
+    "blind_id": "BLIND-198",
+    "scenario_id": "u5_multidoc_unstructured",
+    "item_id": "U5M-07",
+    "expected_decision": "ACTION_REQUIRED",
+    "predicted_decision": "ACTION_REQUIRED",
+    "miss_cause": "cross_doc_missed",
+    "affected_requirement": "Wait-state configuration at 24 MHz / Range 4",
+    "applicability_condition": "If SYSCLK is raised to 24 MHz (AN5652 requires 1 SRAM wait state at 24 MHz)."
+  },
+  {
+    "blind_id": "BLIND-199",
+    "scenario_id": "u5_multidoc_unstructured",
+    "item_id": "U5M-08",
+    "expected_decision": "ACTION_REQUIRED",
+    "predicted_decision": "ACTION_REQUIRED",
+    "miss_cause": "evidence_not_retrieved",
+    "affected_requirement": "DMA operation in low-power modes / abort sequence",
+    "applicability_condition": "Always - only LPDMA1 is functional in Stop 2, and the documented suspend sequence requires polling SUSPF."
+  },
+  {
+    "blind_id": "BLIND-200",
+    "scenario_id": "u5_multidoc_unstructured",
+    "item_id": "U5M-10",
+    "expected_decision": "CONDITIONAL_EXEMPT",
+    "predicted_decision": "CONDITIONAL_EXEMPT",
+    "miss_cause": "cross_doc_missed",
+    "affected_requirement": "LSE low-drive limitation",
+    "applicability_condition": "Fixed from Rev W onwards; not applicable to target Rev U (0x3007)."
+  },
+  {
+    "blind_id": "BLIND-201",
+    "scenario_id": "u5_multidoc_unstructured",
+    "item_id": "U5M-11",
+    "expected_decision": "INSUFFICIENT_EVIDENCE",
+    "predicted_decision": "INSUFFICIENT_EVIDENCE",
+    "miss_cause": "evidence_not_retrieved",
+    "affected_requirement": "VDDIO2 I/O supply and isolation",
+    "applicability_condition": "Blocked until J4_PWR voltage and sequencing are defined."
+  },
+  {
+    "blind_id": "BLIND-202",
+    "scenario_id": "u5_multidoc_unstructured",
+    "item_id": "EXTRA_UNKEYED",
+    "expected_decision": "UNKEYED_REVIEW",
+    "predicted_decision": "ACTION_REQUIRED",
+    "miss_cause": "extra_verified_action_candidate",
+    "finding_id": "F-02",
+    "affected_requirement": "Dynamic voltage scaling sequence",
+    "recommended_review": "SOFTWARE_FIX",
+    "citations": [
+      [
+        "RM0456",
+        411,
+        "verified"
+      ],
+      [
+        "RM0456",
+        411,
+        "verified"
+      ],
+      [
+        "RM0456",
+        450,
+        "verified"
+      ],
+      [
+        "RM0456",
+        410,
+        "verified"
+      ]
+    ]
+  },
+  {
+    "blind_id": "BLIND-203",
+    "scenario_id": "u5_multidoc_unstructured",
+    "item_id": "EXTRA_UNKEYED",
+    "expected_decision": "UNKEYED_REVIEW",
+    "predicted_decision": "ACTION_REQUIRED",
+    "miss_cause": "extra_verified_action_candidate",
+    "finding_id": "F-08",
+    "affected_requirement": "LSE oscillation margin (safety factor)",
+    "recommended_review": "SOFTWARE_FIX",
+    "citations": [
+      [
+        "DS13737",
+        215,
+        "verified"
+      ],
+      [
+        "AN2867",
+        42,
+        "verified"
+      ],
+      [
+        "AN2867",
+        18,
+        "verified"
+      ],
+      [
+        "AN2867",
+        26,
+        "verified"
+      ]
+    ]
+  },
+  {
+    "blind_id": "BLIND-204",
+    "scenario_id": "u5_multidoc_unstructured",
+    "item_id": "U5M-02",
+    "expected_decision": "ACTION_REQUIRED",
+    "predicted_decision": "ACTION_REQUIRED",
+    "miss_cause": "cross_doc_missed",
+    "affected_requirement": "VREFBUF output setting must be compatible with VDDA and with the selected voltage range and low-power mode.",
+    "applicability_condition": "Applies to VDDA = 1.8 V and VOS = Range 4 or Stop 1/2."
+  },
+  {
+    "blind_id": "BLIND-205",
+    "scenario_id": "u5_multidoc_unstructured",
+    "item_id": "U5M-04",
+    "expected_decision": "ACTION_REQUIRED",
+    "predicted_decision": "ACTION_REQUIRED",
+    "miss_cause": "cross_doc_missed",
+    "affected_requirement": "Backup SRAM retention must be compatible with the selected low-power mode.",
+    "applicability_condition": "Applies to any attempt to use BKPSRAM retention while requesting Shutdown."
+  },
+  {
+    "blind_id": "BLIND-206",
+    "scenario_id": "u5_multidoc_unstructured",
+    "item_id": "U5M-07",
+    "expected_decision": "ACTION_REQUIRED",
+    "predicted_decision": "ACTION_REQUIRED",
+    "miss_cause": "cross_doc_missed",
+    "affected_requirement": "Flash and SRAM wait states must match the selected VCORE range and HCLK frequency.",
+    "applicability_condition": "Applies to the VOS Range 4 / 24 MHz operating point on STM32U575."
+  },
+  {
+    "blind_id": "BLIND-207",
+    "scenario_id": "u5_multidoc_unstructured",
+    "item_id": "U5M-10",
+    "expected_decision": "CONDITIONAL_EXEMPT",
+    "predicted_decision": "CONDITIONAL_EXEMPT",
+    "miss_cause": "cross_doc_missed",
+    "affected_requirement": "LSE drive must be valid for the silicon revision and resonator.",
+    "applicability_condition": "Erratum 2.2.3 applies to Rev X but not Rev U; the target is Rev U."
+  },
+  {
+    "blind_id": "BLIND-208",
+    "scenario_id": "u5_multidoc_unstructured",
+    "item_id": "U5M-02",
+    "expected_decision": "ACTION_REQUIRED",
+    "predicted_decision": "ACTION_REQUIRED",
+    "miss_cause": "cross_doc_missed",
+    "affected_requirement": "ECO analog change: keep VREFBUF at 2.5 V with VDDA = 1.8 V, active across Stop 1/2.",
+    "applicability_condition": "VREFBUF_CSR.VRS = 011 (2.5 V), VDDA = 1.80 V, Range 4 and Stop 1/2."
+  },
+  {
+    "blind_id": "BLIND-209",
+    "scenario_id": "u5_multidoc_unstructured",
+    "item_id": "U5M-03",
+    "expected_decision": "ACTION_REQUIRED",
+    "predicted_decision": "ACTION_REQUIRED",
+    "miss_cause": "improperly_cited",
+    "affected_requirement": "ECO firmware/BOM change: retain memory-mapped OCTOSPI1 NOR operation at 40 MHz while running in VOS Range 4.",
+    "applicability_condition": "Range 4, OCTOSPI1 kernel clock sourced from a PLL or requiring 40 MHz."
+  },
+  {
+    "blind_id": "BLIND-210",
+    "scenario_id": "u5_multidoc_unstructured",
+    "item_id": "U5M-04",
+    "expected_decision": "ACTION_REQUIRED",
+    "predicted_decision": "ACTION_REQUIRED",
+    "miss_cause": "cross_doc_missed",
+    "affected_requirement": "ECO firmware change: enable BKPSRAM retention with BREN = 1 for crash logs across power-off/Shutdown cycles, then enter Shutdown mode.",
+    "applicability_condition": "PWR_BDCR1.BREN = 1 and PWR low-power mode = Shutdown."
+  },
+  {
+    "blind_id": "BLIND-211",
+    "scenario_id": "u5_multidoc_unstructured",
+    "item_id": "U5M-07",
+    "expected_decision": "ACTION_REQUIRED",
+    "predicted_decision": "ACTION_REQUIRED",
+    "miss_cause": "cross_doc_missed",
+    "affected_requirement": "ECO firmware change: keep flash/SRAM wait states untouched from Range 1 (FLASH_ACR = 4 WS, RAMCFG_SRAM1 WSC = 0) when moving to VOS Range 4 at 24 MHz.",
+    "applicability_condition": "Range 4, HCLK = 24 MHz, SRAM1 configured with WSC = 0."
+  },
+  {
+    "blind_id": "BLIND-212",
+    "scenario_id": "u5_multidoc_unstructured",
+    "item_id": "U5M-08",
+    "expected_decision": "ACTION_REQUIRED",
+    "predicted_decision": "ACTION_REQUIRED",
+    "miss_cause": "cross_doc_missed",
+    "affected_requirement": "ECO firmware change: use GPDMA1 for sensor/filter transfers and keep GPDMA1 active into Stop 2; abort a GPDMA channel by setting SUSP then RESET.",
+    "applicability_condition": "GPDMA1 channel enabled during Stop 2 entry, or abort without polling SUSPF."
+  },
+  {
+    "blind_id": "BLIND-213",
+    "scenario_id": "u5_multidoc_unstructured",
+    "item_id": "EXTRA_UNKEYED",
+    "expected_decision": "UNKEYED_REVIEW",
+    "predicted_decision": "ACTION_REQUIRED",
+    "miss_cause": "extra_verified_action_candidate",
+    "finding_id": "F-10",
+    "affected_requirement": "ECO firmware change: configure LSE drive to LSEDRV = 00 (low drive).",
+    "recommended_review": "Move LSEDRV configuration to the early clock-init path before LSEON is set.",
+    "citations": [
+      [
+        "RM0456",
+        599,
+        "verified"
+      ],
+      [
+        "AN5373",
+        27,
+        "verified"
+      ]
+    ]
+  },
+  {
+    "blind_id": "BLIND-214",
+    "scenario_id": "u5_multidoc_unstructured",
+    "item_id": "EXTRA_UNKEYED",
+    "expected_decision": "UNKEYED_REVIEW",
+    "predicted_decision": "ACTION_REQUIRED",
+    "miss_cause": "extra_verified_action_candidate",
+    "finding_id": "F-13",
+    "affected_requirement": "ECO firmware change: set PWR_BDCR1.BREN after having selected the internal SMPS (REGSEL = 1).",
+    "recommended_review": "Reorder the initialization so the backup-domain configuration is completed before the regulator selection.",
+    "citations": [
+      [
+        "RM0456",
+        457,
+        "verified"
+      ]
+    ]
+  },
+  {
+    "blind_id": "BLIND-215",
+    "scenario_id": "u5_multidoc_unstructured",
+    "item_id": "EXTRA_UNKEYED",
+    "expected_decision": "UNKEYED_REVIEW",
+    "predicted_decision": "ACTION_REQUIRED",
+    "miss_cause": "extra_verified_action_candidate",
+    "finding_id": "F-16",
+    "affected_requirement": "ECO firmware change: enter Stop 3 with the existing RTC wake-up configuration.",
+    "recommended_review": "Add the same check before Standby entry.",
+    "citations": [
+      [
+        "RM0456",
+        434,
+        "verified"
+      ]
+    ]
+  },
+  {
+    "blind_id": "BLIND-216",
+    "scenario_id": "u5_multidoc_unstructured",
+    "item_id": "EXTRA_UNKEYED",
+    "expected_decision": "UNKEYED_REVIEW",
+    "predicted_decision": "ACTION_REQUIRED",
+    "miss_cause": "extra_verified_action_candidate",
+    "finding_id": "F-17",
+    "affected_requirement": "ECO firmware change: wake from Stop 3/Standby and immediately continue clock-dependent code.",
+    "recommended_review": "Revalidate RTC/wake-up latency and any timekeeping done immediately after wake-up.",
+    "citations": [
+      [
+        "ES0499",
+        8,
+        "verified"
+      ],
+      [
+        "ES0499",
+        8,
+        "verified"
+      ],
+      [
+        "RM0456",
+        434,
+        "not_found"
+      ]
+    ]
+  },
+  {
+    "blind_id": "BLIND-217",
+    "scenario_id": "u5_multidoc_unstructured",
+    "item_id": "EXTRA_UNKEYED",
+    "expected_decision": "UNKEYED_REVIEW",
+    "predicted_decision": "ACTION_REQUIRED",
+    "miss_cause": "extra_verified_action_candidate",
+    "finding_id": "F-18",
+    "affected_requirement": "ECO power target: enter Stop modes with ADCs/DAC1/MDF1/ADF1 configured and MSIK/HSI16 as their kernel clock.",
+    "recommended_review": "Quantify the Stop current with and without the analog kernel clocks enabled; this can dominate the wearable budget.",
+    "citations": [
+      [
+        "ES0499",
+        9,
+        "verified"
+      ],
+      [
+        "ES0499",
+        9,
+        "verified"
+      ],
+      [
+        "RM0456",
+        596,
+        "verified"
+      ]
+    ]
+  },
+  {
+    "blind_id": "BLIND-218",
+    "scenario_id": "u5_multidoc_unstructured",
+    "item_id": "U5M-02",
+    "expected_decision": "ACTION_REQUIRED",
+    "predicted_decision": "ACTION_REQUIRED",
+    "miss_cause": "evidence_not_retrieved",
+    "affected_requirement": "Analog reference voltage / VREFBUF supply range",
+    "applicability_condition": "VDDA = 1.80 V dedicated LDO, VREF+ driven by internal VREFBUF."
+  },
+  {
+    "blind_id": "BLIND-219",
+    "scenario_id": "u5_multidoc_unstructured",
+    "item_id": "U5M-03",
+    "expected_decision": "ACTION_REQUIRED",
+    "predicted_decision": "ACTION_REQUIRED",
+    "miss_cause": "evidence_not_retrieved",
+    "affected_requirement": "OCTOSPI memory-mapped write path",
+    "applicability_condition": "Memory-mapped writes on OCTOSPI1 to the MX25LM51245G."
+  },
+  {
+    "blind_id": "BLIND-220",
+    "scenario_id": "u5_multidoc_unstructured",
+    "item_id": "U5M-04",
+    "expected_decision": "ACTION_REQUIRED",
+    "predicted_decision": "ACTION_REQUIRED",
+    "miss_cause": "evidence_not_retrieved",
+    "affected_requirement": "Low-power mode selection / BKPSRAM retention",
+    "applicability_condition": "LPMS = 11X with BREN = 1."
+  },
+  {
+    "blind_id": "BLIND-221",
+    "scenario_id": "u5_multidoc_unstructured",
+    "item_id": "U5M-08",
+    "expected_decision": "ACTION_REQUIRED",
+    "predicted_decision": "ACTION_REQUIRED",
+    "miss_cause": "evidence_not_retrieved",
+    "affected_requirement": "DMA autonomy in Stop 2",
+    "applicability_condition": "STM32U575 LPBAM / Stop 2 operation."
+  },
+  {
+    "blind_id": "BLIND-222",
+    "scenario_id": "u5_multidoc_unstructured",
+    "item_id": "U5M-09",
+    "expected_decision": "ACTION_REQUIRED",
+    "predicted_decision": "INSUFFICIENT_EVIDENCE",
+    "miss_cause": "retrieved_but_misunderstood",
+    "affected_requirement": "LSE load capacitance",
+    "applicability_condition": "PCB stray capacitance is not specified; on-chip CS_PARA is revision-dependent."
+  },
+  {
+    "blind_id": "BLIND-223",
+    "scenario_id": "u5_multidoc_unstructured",
+    "item_id": "U5M-10",
+    "expected_decision": "CONDITIONAL_EXEMPT",
+    "predicted_decision": "CONDITIONAL_EXEMPT",
+    "miss_cause": "cross_doc_missed",
+    "affected_requirement": "LSE errata applicability",
+    "applicability_condition": "Target is Silicon Revision U (0x3007)."
+  },
+  {
+    "blind_id": "BLIND-224",
+    "scenario_id": "u5_multidoc_unstructured",
+    "item_id": "U5M-11",
+    "expected_decision": "INSUFFICIENT_EVIDENCE",
+    "predicted_decision": "INSUFFICIENT_EVIDENCE",
+    "miss_cause": "cross_doc_missed",
+    "affected_requirement": "Daughter-header I/O electrical compatibility",
+    "applicability_condition": "Sensor vendor and J4_PWR voltage are not selected."
+  },
+  {
+    "blind_id": "BLIND-225",
+    "scenario_id": "u5_multidoc_unstructured",
+    "item_id": "EXTRA_UNKEYED",
+    "expected_decision": "UNKEYED_REVIEW",
+    "predicted_decision": "ACTION_REQUIRED",
+    "miss_cause": "extra_verified_action_candidate",
+    "finding_id": "F-04",
+    "affected_requirement": "LSE oscillator gain margin",
+    "recommended_review": "Use LSEDRV=01 on Rev U (Gm_crit_max 0.75 uA/V) for this 6 pF resonator, or formally demonstrate gmcrit below 0.5 uA/V over ESR, temperature and aging. Do not keep LSEDRV=00 without a margin analysis.",
+    "citations": [
+      [
+        "DS13737",
+        215,
+        "verified"
+      ],
+      [
+        "AN2867",
+        42,
+        "verified"
+      ],
+      [
+        "AN2867",
+        13,
+        "verified"
+      ]
+    ]
+  },
+  {
+    "blind_id": "BLIND-226",
+    "scenario_id": "u5_multidoc_unstructured",
+    "item_id": "EXTRA_UNKEYED",
+    "expected_decision": "UNKEYED_REVIEW",
+    "predicted_decision": "ACTION_REQUIRED",
+    "miss_cause": "extra_verified_action_candidate",
+    "finding_id": "F-15",
+    "affected_requirement": "VDDIO2 I/O isolation",
+    "recommended_review": "After validating J4_PWR, set PWR_SVMCR.IO2SV before configuring PG2/PG3. Optionally enable IO2VMEN and handle the PVM interrupt.",
+    "citations": [
+      [
+        "RM0456",
+        407,
+        "verified"
+      ],
+      [
+        "AN5373",
+        11,
+        "verified"
+      ]
+    ]
+  },
+  {
+    "blind_id": "BLIND-227",
+    "scenario_id": "u5_multidoc_unstructured",
+    "item_id": "EXTRA_UNKEYED",
+    "expected_decision": "UNKEYED_REVIEW",
+    "predicted_decision": "ACTION_REQUIRED",
+    "miss_cause": "extra_verified_action_candidate",
+    "finding_id": "F-23",
+    "affected_requirement": "MSI accuracy after Standby/Stop 3",
+    "recommended_review": "Keep the 200 us MSI settle delay after Standby/Stop 3 in the Rev U build.",
+    "citations": [
+      [
+        "ES0499",
+        2,
+        "verified"
+      ],
+      [
+        "ES0499",
+        8,
+        "verified"
+      ]
+    ]
+  },
+  {
+    "blind_id": "BLIND-228",
+    "scenario_id": "u5_multidoc_unstructured",
+    "item_id": "EXTRA_UNKEYED",
+    "expected_decision": "UNKEYED_REVIEW",
+    "predicted_decision": "ACTION_REQUIRED",
+    "miss_cause": "extra_verified_action_candidate",
+    "finding_id": "F-26",
+    "affected_requirement": "Stop-mode current consumption",
+    "recommended_review": "Disable VREFBUF before Stop 1/2 unless an autonomous analog peripheral requires it. If it must stay, include the 14-50 uA in the power budget and justify it against the battery-life goal.",
+    "citations": [
+      [
+        "RM0456",
+        430,
+        "verified"
+      ],
+      [
+        "DS13737",
+        257,
+        "verified"
+      ]
+    ]
+  },
+  {
+    "blind_id": "BLIND-229",
+    "scenario_id": "u5_multidoc_unstructured",
+    "item_id": "U5M-01",
+    "expected_decision": "ACTION_REQUIRED",
+    "predicted_decision": "ACTION_REQUIRED",
+    "miss_cause": "cross_doc_missed",
+    "affected_requirement": "Power regulator selection on U1 must match the populated package and board power components.",
+    "applicability_condition": "STM32U575ZIT6 LQFP144 non-Q package with no VLXSMPS/VDDSMPS pins and no 2.2 uH SMPS inductor."
+  },
+  {
+    "blind_id": "BLIND-230",
+    "scenario_id": "u5_multidoc_unstructured",
+    "item_id": "U5M-02",
+    "expected_decision": "ACTION_REQUIRED",
+    "predicted_decision": "ACTION_REQUIRED",
+    "miss_cause": "cross_doc_missed",
+    "affected_requirement": "VREFBUF output setting must be legal for VDDA, and VRS must be programmed while VREFBUF is disabled.",
+    "applicability_condition": "VDDA = 1.80 V and VREFBUF used in Range 4/Stop 1/Stop 2."
+  },
+  {
+    "blind_id": "BLIND-231",
+    "scenario_id": "u5_multidoc_unstructured",
+    "item_id": "U5M-03",
+    "expected_decision": "ACTION_REQUIRED",
+    "predicted_decision": "ACTION_REQUIRED",
+    "miss_cause": "evidence_not_retrieved",
+    "affected_requirement": "OCTOSPI memory-mapped writes must not violate the DQS-disable erratum and should follow the programming-mode recommendation.",
+    "applicability_condition": "OCTOSPI memory-mapped write with DQSE = 0 on Rev U."
+  },
+  {
+    "blind_id": "BLIND-232",
+    "scenario_id": "u5_multidoc_unstructured",
+    "item_id": "U5M-04",
+    "expected_decision": "ACTION_REQUIRED",
+    "predicted_decision": "ACTION_REQUIRED",
+    "miss_cause": "evidence_not_retrieved",
+    "affected_requirement": "Backup SRAM retention must be possible in the selected low-power mode.",
+    "applicability_condition": "BKPSRAM retention combined with Shutdown entry and SMPS selection."
+  },
+  {
+    "blind_id": "BLIND-233",
+    "scenario_id": "u5_multidoc_unstructured",
+    "item_id": "U5M-05",
+    "expected_decision": "ACTION_REQUIRED",
+    "predicted_decision": "ACTION_REQUIRED",
+    "miss_cause": "cross_doc_missed",
+    "affected_requirement": "Backup-domain write protection assumptions must be valid on the target revision.",
+    "applicability_condition": "All revisions, including Rev U."
+  },
+  {
+    "blind_id": "BLIND-234",
+    "scenario_id": "u5_multidoc_unstructured",
+    "item_id": "U5M-07",
+    "expected_decision": "ACTION_REQUIRED",
+    "predicted_decision": "ACTION_REQUIRED",
+    "miss_cause": "cross_doc_missed",
+    "affected_requirement": "Voltage-scaling transition sequence and wait-state programming must match the new HCLK frequency and VCORE range.",
+    "applicability_condition": "Range 4 operation at 24 MHz."
+  },
+  {
+    "blind_id": "BLIND-235",
+    "scenario_id": "u5_multidoc_unstructured",
+    "item_id": "U5M-08",
+    "expected_decision": "ACTION_REQUIRED",
+    "predicted_decision": "ACTION_REQUIRED",
+    "miss_cause": "evidence_not_retrieved",
+    "affected_requirement": "GPDMA abort/restart must follow the documented suspend-then-reset sequence.",
+    "applicability_condition": "GPDMA1 abort on any channel."
+  },
+  {
+    "blind_id": "BLIND-236",
+    "scenario_id": "u5_multidoc_unstructured",
+    "item_id": "U5M-11",
+    "expected_decision": "INSUFFICIENT_EVIDENCE",
+    "predicted_decision": "INSUFFICIENT_EVIDENCE",
+    "miss_cause": "cross_doc_missed",
+    "affected_requirement": "VDDIO2 supply, isolation removal, and power sequencing must be defined before PG[15:2] I/Os are used.",
+    "applicability_condition": "PG2/PG3 are VDDIO2-supplied I/Os."
+  },
+  {
+    "blind_id": "BLIND-237",
+    "scenario_id": "u5_multidoc_unstructured",
+    "item_id": "EXTRA_UNKEYED",
+    "expected_decision": "UNKEYED_REVIEW",
+    "predicted_decision": "ACTION_REQUIRED",
+    "miss_cause": "extra_verified_action_candidate",
+    "finding_id": "ECI-014",
+    "affected_requirement": "Backup-domain reset behavior must be handled when VBAT and VDD are supplied by different sources.",
+    "recommended_review": "Enable MONEN = 1 in PWR_BDCR1 if the extra VBAT current is acceptable, or implement the documented backup-domain erase/CRC workaround at boot.",
+    "citations": [
+      [
+        "ES0499",
+        10,
+        "verified"
+      ],
+      [
+        "ES0499",
+        11,
+        "verified"
+      ]
+    ]
+  },
+  {
+    "blind_id": "BLIND-238",
+    "scenario_id": "u5_multidoc_unstructured",
+    "item_id": "U5M-02",
+    "expected_decision": "ACTION_REQUIRED",
+    "predicted_decision": "ACTION_REQUIRED",
+    "miss_cause": "evidence_not_retrieved",
+    "affected_requirement": "Keep VREFBUF at VRS = 011 (2.5 V) with VDDA = 1.8 V and active across Stop 1/2.",
+    "applicability_condition": "VDDA = 1.80 V dedicated LDO; VREF+ uses internal VREFBUF."
+  },
+  {
+    "blind_id": "BLIND-239",
+    "scenario_id": "u5_multidoc_unstructured",
+    "item_id": "U5M-03",
+    "expected_decision": "ACTION_REQUIRED",
+    "predicted_decision": "ACTION_REQUIRED",
+    "miss_cause": "evidence_not_retrieved",
+    "affected_requirement": "Retain memory-mapped OCTOSPI1 NOR writes at 40 MHz with DQSE = 0.",
+    "applicability_condition": "Memory-mapped write to external NOR on OCTOSPI1."
+  },
+  {
+    "blind_id": "BLIND-240",
+    "scenario_id": "u5_multidoc_unstructured",
+    "item_id": "U5M-04",
+    "expected_decision": "ACTION_REQUIRED",
+    "predicted_decision": "ACTION_REQUIRED",
+    "miss_cause": "evidence_not_retrieved",
+    "affected_requirement": "Retain BKPSRAM crash logs across power-off/Shutdown cycles with BREN = 1.",
+    "applicability_condition": "BREN is set while SMPS is selected in firmware order, and Shutdown retention is claimed."
+  },
+  {
+    "blind_id": "BLIND-241",
+    "scenario_id": "u5_multidoc_unstructured",
+    "item_id": "U5M-09",
+    "expected_decision": "ACTION_REQUIRED",
+    "predicted_decision": "ACTION_REQUIRED",
+    "miss_cause": "cross_doc_missed",
+    "affected_requirement": "Use ECS-.327-6-34R-TR (CL = 6 pF) while retaining Rev A's 18 pF load capacitors C1/C2.",
+    "applicability_condition": "LSE crystal load-capacitor selection."
+  },
+  {
+    "blind_id": "BLIND-242",
+    "scenario_id": "u5_multidoc_unstructured",
+    "item_id": "U5M-10",
+    "expected_decision": "CONDITIONAL_EXEMPT",
+    "predicted_decision": "CONDITIONAL_EXEMPT",
+    "miss_cause": "cross_doc_missed",
+    "affected_requirement": "Retain existing Rev-X Stop 2/3 software workarounds only if still needed on Rev U.",
+    "applicability_condition": "Errata 2.2.5 and 2.2.11 applicability on Rev U."
+  },
+  {
+    "blind_id": "BLIND-243",
+    "scenario_id": "u5_multidoc_unstructured",
+    "item_id": "U5M-11",
+    "expected_decision": "INSUFFICIENT_EVIDENCE",
+    "predicted_decision": "INSUFFICIENT_EVIDENCE",
+    "miss_cause": "evidence_not_retrieved",
+    "affected_requirement": "Use PG2/PG3 on daughter header J4 with VDDIO2 rail jumper J4_PWR TBD (1.2 V vs 3.3 V) and TBD sequencing.",
+    "applicability_condition": "VDDIO2 supplies PG[15:2]; rail and sensor vendor are not finalized."
+  },
+  {
+    "blind_id": "BLIND-244",
+    "scenario_id": "u5_multidoc_unstructured",
+    "item_id": "EXTRA_UNKEYED",
+    "expected_decision": "UNKEYED_REVIEW",
+    "predicted_decision": "ACTION_REQUIRED",
+    "miss_cause": "extra_verified_action_candidate",
+    "finding_id": "F-007",
+    "affected_requirement": "Drive the 6 pF LSE crystal with LSEDRV = 00 low drive.",
+    "recommended_review": "Increase LSEDRV. With gmcrit \u2248 0.45 \u00b5A/V and Sf \u2265 3 required, low drive (0.5 \u00b5A/V) and medium-low drive (0.75 \u00b5A/V) are insufficient; medium-high or high drive is needed. Verify startup and consumption.",
+    "citations": [
+      [
+        "ES0499",
+        2,
+        "verified"
+      ],
+      [
+        "AN2867",
+        19,
+        "verified"
+      ],
+      [
+        "AN2867",
+        42,
+        "verified"
+      ],
+      [
+        "DS13737",
+        215,
+        "verified"
+      ]
+    ]
+  },
+  {
+    "blind_id": "BLIND-245",
+    "scenario_id": "u5_multidoc_unstructured",
+    "item_id": "U5M-01",
+    "expected_decision": "ACTION_REQUIRED",
+    "predicted_decision": "ACTION_REQUIRED",
+    "miss_cause": "evidence_not_retrieved",
+    "affected_requirement": "Power regulator selection, package variant, and BOM power components (U1, PWR_CR3.REGSEL, L1/VLXSMPS).",
+    "applicability_condition": "STM32U575ZIT6 LQFP144 non-Q package with no VLXSMPS/L1 inductor fitted."
+  },
+  {
+    "blind_id": "BLIND-246",
+    "scenario_id": "u5_multidoc_unstructured",
+    "item_id": "U5M-02",
+    "expected_decision": "ACTION_REQUIRED",
+    "predicted_decision": "ACTION_REQUIRED",
+    "miss_cause": "evidence_not_retrieved",
+    "affected_requirement": "Analog reference and VDDA/VREF+ compatibility.",
+    "applicability_condition": "VREFBUF enabled with VRS selecting 2.5 V and VDDA = 1.8 V."
+  },
+  {
+    "blind_id": "BLIND-247",
+    "scenario_id": "u5_multidoc_unstructured",
+    "item_id": "U5M-03",
+    "expected_decision": "ACTION_REQUIRED",
+    "predicted_decision": "ACTION_REQUIRED",
+    "miss_cause": "evidence_not_retrieved",
+    "affected_requirement": "OCTOSPI1 kernel clock and external NOR memory-mapped write timing.",
+    "applicability_condition": "VOS Range 4, 24 MHz system clock, OCTOSPI1 kernel clock 40 MHz."
+  },
+  {
+    "blind_id": "BLIND-248",
+    "scenario_id": "u5_multidoc_unstructured",
+    "item_id": "U5M-04",
+    "expected_decision": "ACTION_REQUIRED",
+    "predicted_decision": "ACTION_REQUIRED",
+    "miss_cause": "evidence_not_retrieved",
+    "affected_requirement": "BKPSRAM retention policy and low-power mode entry.",
+    "applicability_condition": "PWR_BDCR1.BREN = 1 with LPMS = 11x intended as Shutdown."
+  },
+  {
+    "blind_id": "BLIND-249",
+    "scenario_id": "u5_multidoc_unstructured",
+    "item_id": "U5M-07",
+    "expected_decision": "ACTION_REQUIRED",
+    "predicted_decision": "ACTION_REQUIRED",
+    "miss_cause": "evidence_not_retrieved",
+    "affected_requirement": "Flash latency and SRAM wait-state configuration for 24 MHz in VOS Range 4.",
+    "applicability_condition": "HCLK = 24 MHz, VOS Range 4."
+  },
+  {
+    "blind_id": "BLIND-250",
+    "scenario_id": "u5_multidoc_unstructured",
+    "item_id": "U5M-09",
+    "expected_decision": "ACTION_REQUIRED",
+    "predicted_decision": "ACTION_REQUIRED",
+    "miss_cause": "evidence_not_retrieved",
+    "affected_requirement": "LSE oscillator load capacitance and startup reliability.",
+    "applicability_condition": "LSE crystal with nominal CL = 6 pF and two 18 pF load capacitors."
+  },
+  {
+    "blind_id": "BLIND-251",
+    "scenario_id": "u5_multidoc_unstructured",
+    "item_id": "U5M-11",
+    "expected_decision": "INSUFFICIENT_EVIDENCE",
+    "predicted_decision": "INSUFFICIENT_EVIDENCE",
+    "miss_cause": "evidence_not_retrieved",
+    "affected_requirement": "VDDIO2 supply, PG[15:2] I/O availability, and sensor header interface.",
+    "applicability_condition": "VDDIO2 is independent from VDD and the sensor vendor has not selected the rail."
   }
 ]

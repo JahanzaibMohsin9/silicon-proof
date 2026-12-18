@@ -1,8 +1,8 @@
 {
-  "frozen_at_utc": "2026-12-18T18:05:25Z",
-  "system_prompt_sha256": "3ac12c51564d59f2b3674663148176db4c255076430b2288fcbe7fc25cc571e6",
+  "frozen_at_utc": "2026-12-18T19:50:35Z",
+  "system_prompt_sha256": "8d3366dcd56b3ede55bc26d33b01218d8f620fdf5611cf8058d0c01522c0dfc0",
   "schema_sha256": "e8e5f01ae011cf9c15fc94d7266b47cb2e5a6a266010925a080296568dc13100",
-  "scorer_version": "change_impact_v1_deterministic",
+  "scorer_version": "change_impact_v2_multidoc",
   "scenarios": {
     "f4_vdd20_blind": {
       "family": "stm32f4",
@@ -220,6 +220,345 @@
           "page": 405,
           "status": "verified",
           "matched_page": 405
+        }
+      ]
+    },
+    "f4_multidoc_unstructured": {
+      "family": "stm32f4",
+      "corpus_docs": [
+        "RM0090",
+        "DS8626",
+        "ES0182",
+        "AN4488",
+        "AN4031",
+        "AN2867"
+      ],
+      "input_sha256": "c0c147541490a51687c5b67ceda799e48e84335283dab8133c1efd412b0faafc",
+      "key_sha256": "01cc9fce0b800f537f5b0e941e08c95d973fbbbc6a11ee4118754fca6fffa0ff",
+      "items_total": 10,
+      "reference_quotes_total": 20,
+      "reference_quotes_verified": 20,
+      "all_quotes_verified": true,
+      "quote_checks": [
+        {
+          "item_id": "F4M-01",
+          "doc_code": "RM0090",
+          "page": 89,
+          "status": "verified",
+          "matched_page": 89
+        },
+        {
+          "item_id": "F4M-01",
+          "doc_code": "DS8626",
+          "page": 86,
+          "status": "verified",
+          "matched_page": 86
+        },
+        {
+          "item_id": "F4M-02",
+          "doc_code": "DS8626",
+          "page": 193,
+          "status": "verified",
+          "matched_page": 193
+        },
+        {
+          "item_id": "F4M-02",
+          "doc_code": "AN4488",
+          "page": 14,
+          "status": "verified",
+          "matched_page": 14
+        },
+        {
+          "item_id": "F4M-03",
+          "doc_code": "DS8626",
+          "page": 82,
+          "status": "verified",
+          "matched_page": 82
+        },
+        {
+          "item_id": "F4M-03",
+          "doc_code": "ES0182",
+          "page": 24,
+          "status": "verified",
+          "matched_page": 24
+        },
+        {
+          "item_id": "F4M-04",
+          "doc_code": "RM0090",
+          "page": 80,
+          "status": "verified",
+          "matched_page": 80
+        },
+        {
+          "item_id": "F4M-04",
+          "doc_code": "DS8626",
+          "page": 83,
+          "status": "verified",
+          "matched_page": 83
+        },
+        {
+          "item_id": "F4M-05",
+          "doc_code": "RM0090",
+          "page": 85,
+          "status": "verified",
+          "matched_page": 85
+        },
+        {
+          "item_id": "F4M-05",
+          "doc_code": "DS8626",
+          "page": 83,
+          "status": "verified",
+          "matched_page": 83
+        },
+        {
+          "item_id": "F4M-06",
+          "doc_code": "RM0090",
+          "page": 291,
+          "status": "verified",
+          "matched_page": 291
+        },
+        {
+          "item_id": "F4M-06",
+          "doc_code": "DS8626",
+          "page": 83,
+          "status": "verified",
+          "matched_page": 83
+        },
+        {
+          "item_id": "F4M-07",
+          "doc_code": "RM0090",
+          "page": 61,
+          "status": "verified",
+          "matched_page": 61
+        },
+        {
+          "item_id": "F4M-07",
+          "doc_code": "AN4031",
+          "page": 16,
+          "status": "verified",
+          "matched_page": 16
+        },
+        {
+          "item_id": "F4M-08",
+          "doc_code": "RM0090",
+          "page": 1231,
+          "status": "verified",
+          "matched_page": 1231
+        },
+        {
+          "item_id": "F4M-08",
+          "doc_code": "DS8626",
+          "page": 83,
+          "status": "verified",
+          "matched_page": 83
+        },
+        {
+          "item_id": "F4M-09",
+          "doc_code": "ES0182",
+          "page": 13,
+          "status": "verified",
+          "matched_page": 13
+        },
+        {
+          "item_id": "F4M-09",
+          "doc_code": "AN2867",
+          "page": 55,
+          "status": "verified",
+          "matched_page": 55
+        },
+        {
+          "item_id": "F4M-10",
+          "doc_code": "DS8626",
+          "page": 84,
+          "status": "verified",
+          "matched_page": 84
+        },
+        {
+          "item_id": "F4M-10",
+          "doc_code": "AN4488",
+          "page": 9,
+          "status": "verified",
+          "matched_page": 9
+        }
+      ]
+    },
+    "u5_multidoc_unstructured": {
+      "family": "stm32u5",
+      "corpus_docs": [
+        "RM0456",
+        "DS13737",
+        "ES0499",
+        "AN5373",
+        "AN5652",
+        "AN2867"
+      ],
+      "input_sha256": "bb550d6aa2457292794652774747c9492fd32abc079d93dcc80ecda89362d7d4",
+      "key_sha256": "3eb2d297287bb6bb845b1dcf5af27154c90ab4267c7546c664a62ad78f150d59",
+      "items_total": 11,
+      "reference_quotes_total": 23,
+      "reference_quotes_verified": 23,
+      "all_quotes_verified": true,
+      "quote_checks": [
+        {
+          "item_id": "U5M-01",
+          "doc_code": "DS13737",
+          "page": 338,
+          "status": "verified",
+          "matched_page": 338
+        },
+        {
+          "item_id": "U5M-01",
+          "doc_code": "RM0456",
+          "page": 449,
+          "status": "verified",
+          "matched_page": 449
+        },
+        {
+          "item_id": "U5M-02",
+          "doc_code": "RM0456",
+          "page": 406,
+          "status": "verified",
+          "matched_page": 406
+        },
+        {
+          "item_id": "U5M-02",
+          "doc_code": "DS13737",
+          "page": 256,
+          "status": "verified",
+          "matched_page": 256
+        },
+        {
+          "item_id": "U5M-02",
+          "doc_code": "ES0499",
+          "page": 26,
+          "status": "verified",
+          "matched_page": 26
+        },
+        {
+          "item_id": "U5M-03",
+          "doc_code": "DS13737",
+          "page": 286,
+          "status": "verified",
+          "matched_page": 286
+        },
+        {
+          "item_id": "U5M-03",
+          "doc_code": "ES0499",
+          "page": 19,
+          "status": "verified",
+          "matched_page": 19
+        },
+        {
+          "item_id": "U5M-04",
+          "doc_code": "RM0456",
+          "page": 437,
+          "status": "verified",
+          "matched_page": 437
+        },
+        {
+          "item_id": "U5M-04",
+          "doc_code": "DS13737",
+          "page": 44,
+          "status": "verified",
+          "matched_page": 44
+        },
+        {
+          "item_id": "U5M-05",
+          "doc_code": "RM0456",
+          "page": 456,
+          "status": "verified",
+          "matched_page": 456
+        },
+        {
+          "item_id": "U5M-05",
+          "doc_code": "ES0499",
+          "page": 12,
+          "status": "verified",
+          "matched_page": 12
+        },
+        {
+          "item_id": "U5M-06",
+          "doc_code": "ES0499",
+          "page": 12,
+          "status": "verified",
+          "matched_page": 12
+        },
+        {
+          "item_id": "U5M-07",
+          "doc_code": "RM0456",
+          "page": 280,
+          "status": "verified",
+          "matched_page": 280
+        },
+        {
+          "item_id": "U5M-07",
+          "doc_code": "RM0456",
+          "page": 295,
+          "status": "verified",
+          "matched_page": 295
+        },
+        {
+          "item_id": "U5M-07",
+          "doc_code": "AN5652",
+          "page": 6,
+          "status": "verified",
+          "matched_page": 6
+        },
+        {
+          "item_id": "U5M-08",
+          "doc_code": "RM0456",
+          "page": 696,
+          "status": "verified",
+          "matched_page": 696
+        },
+        {
+          "item_id": "U5M-08",
+          "doc_code": "DS13737",
+          "page": 44,
+          "status": "verified",
+          "matched_page": 44
+        },
+        {
+          "item_id": "U5M-09",
+          "doc_code": "DS13737",
+          "page": 215,
+          "status": "verified",
+          "matched_page": 215
+        },
+        {
+          "item_id": "U5M-09",
+          "doc_code": "AN2867",
+          "page": 42,
+          "status": "verified",
+          "matched_page": 42
+        },
+        {
+          "item_id": "U5M-10",
+          "doc_code": "ES0499",
+          "page": 8,
+          "status": "verified",
+          "matched_page": 8
+        },
+        {
+          "item_id": "U5M-10",
+          "doc_code": "AN2867",
+          "page": 42,
+          "status": "verified",
+          "matched_page": 42
+        },
+        {
+          "item_id": "U5M-11",
+          "doc_code": "RM0456",
+          "page": 407,
+          "status": "verified",
+          "matched_page": 407
+        },
+        {
+          "item_id": "U5M-11",
+          "doc_code": "DS13737",
+          "page": 160,
+          "status": "verified",
+          "matched_page": 160
         }
       ]
     }

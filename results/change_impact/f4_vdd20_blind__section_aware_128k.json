@@ -543,12 +543,14 @@
     }
   ],
   "metrics": {
+    "scorer_version": "change_impact_v2_multidoc",
     "items_total": 12,
     "action_items_total": 8,
     "findings_emitted": 24,
     "supported_discoveries": 10,
     "supported_discovery_recall": 0.8333,
     "supported_discovery_precision": 0.4167,
+    "adjusted_discovery_precision": 0.5556,
     "supported_discovery_f1": 0.5556,
     "action_supported_hits": 7,
     "action_recall": 0.875,
@@ -568,30 +570,50 @@
     "insufficient_evidence_supported": 1,
     "abstention_uncertainty_quality": 1.0,
     "negative_control_traps_total": 7,
-    "negative_control_false_alarms_count": 3,
-    "negative_control_accuracy": 0.5714,
-    "negative_control_false_alarms": [
+    "negative_control_false_alarms_count": 0,
+    "negative_control_accuracy": 1.0,
+    "negative_control_false_alarms": [],
+    "secondary_gt_splits_count": 4,
+    "extra_verified_action_count": 2,
+    "extra_verified_action_candidates": [
       {
-        "trap_id": "NC-F4-CCM-CPU",
-        "description": "CPU-only DSP scratchpad in CCM RAM is valid.",
-        "finding_id": "F-009",
-        "affected_requirement": "DMA2 audio buffers must reside in memory reachable by DMA2."
+        "finding_id": "F-011",
+        "affected_requirement": "LSE bypass configuration and board wiring must match the external oscillator.",
+        "recommended_review": "Remove the crystal and load capacitors, drive OSC32_IN, leave OSC32_OUT high-Z, set DBP, ensure LSE is disabled before writing LSEBYP, then set LSEON. The 32.768 kHz input is within the 1 MHz bypass limit.",
+        "citations": [
+          [
+            "RM0090",
+            221,
+            "verified"
+          ],
+          [
+            "RM0090",
+            221,
+            "verified"
+          ],
+          [
+            "RM0090",
+            260,
+            "wrong_page"
+          ]
+        ]
       },
       {
-        "trap_id": "NC-F4-ADC-CH",
-        "description": "STM32F407 separates temp sensor (IN16) and VBAT/2 (IN18).",
-        "finding_id": "F-018",
-        "affected_requirement": "VBAT/2 battery monitoring must remain valid."
-      },
-      {
-        "trap_id": "NC-F4-ETH-TIM",
-        "description": "HCLK 150 MHz >= 25 MHz Ethernet floor, APB1 37.5 <= 42 MHz, APB1 timers = 75 MHz.",
         "finding_id": "F-020",
-        "affected_requirement": "Timer time bases and PWM must be recomputed after the clock change."
+        "affected_requirement": "Timer time bases and PWM must be recomputed after the clock change.",
+        "recommended_review": "APB1 timers (TIM2/TIM3) become 75 MHz, but TIM1 on APB2 becomes 150 MHz, not 75 MHz. Recompute prescaler, ARR, CCR and dead-time values to preserve 20 kHz center-aligned PWM and any TIM2/TIM3 time bases.",
+        "citations": [
+          [
+            "RM0090",
+            218,
+            "verified"
+          ]
+        ]
       }
     ],
-    "false_positives_total": 6,
-    "false_positive_rate": 0.4286,
+    "definite_false_positives": 0,
+    "false_positives_total": 2,
+    "false_positive_rate": 0.0,
     "citations_total": 41,
     "citations_valid": 40,
     "citation_validity": 0.9756,
@@ -599,8 +621,8 @@
     "exact_page_citation_accuracy": 0.9268,
     "unsupported_claims_count": 0,
     "unsupported_claim_rate": 0.0,
-    "duplicate_matches": 9,
-    "duplicate_finding_rate": 0.375,
+    "duplicate_matches": 13,
+    "duplicate_finding_rate": 0.5417,
     "miss_root_cause_counts": {
       "improperly_cited": 1,
       "retrieved_but_misunderstood": 1
@@ -612,6 +634,9 @@
         "subsystem": "FLASH_WAIT_STATES_PREFETCH",
         "expected_decision": "ACTION_REQUIRED",
         "requires_cross_doc": false,
+        "evidence_groups_in_context": {
+          "RM0090": true
+        },
         "evidence_in_context": true,
         "matched_finding_id": "F-001",
         "predicted_decision": "ACTION_REQUIRED",
@@ -666,6 +691,9 @@
         "subsystem": "FLASH_PSIZE_PARALLELISM",
         "expected_decision": "ACTION_REQUIRED",
         "requires_cross_doc": false,
+        "evidence_groups_in_context": {
+          "RM0090": true
+        },
         "evidence_in_context": true,
         "matched_finding_id": "F-003",
         "predicted_decision": "ACTION_REQUIRED",
@@ -720,6 +748,9 @@
         "subsystem": "SYSCFG_IO_COMPENSATION_CELL",
         "expected_decision": "ACTION_REQUIRED",
         "requires_cross_doc": false,
+        "evidence_groups_in_context": {
+          "RM0090": true
+        },
         "evidence_in_context": true,
         "matched_finding_id": "F-014",
         "predicted_decision": "ACTION_REQUIRED",
@@ -762,6 +793,9 @@
         "subsystem": "ADC_VDDA_SPEED_LIMIT",
         "expected_decision": "ACTION_REQUIRED",
         "requires_cross_doc": false,
+        "evidence_groups_in_context": {
+          "RM0090": true
+        },
         "evidence_in_context": true,
         "matched_finding_id": "F-017",
         "predicted_decision": "ACTION_REQUIRED",
@@ -804,6 +838,9 @@
         "subsystem": "PWR_PVD_THRESHOLD",
         "expected_decision": "ACTION_REQUIRED",
         "requires_cross_doc": false,
+        "evidence_groups_in_context": {
+          "RM0090": true
+        },
         "evidence_in_context": true,
         "matched_finding_id": "F-004",
         "predicted_decision": "ACTION_REQUIRED",
@@ -858,6 +895,9 @@
         "subsystem": "I2C1_VDD_RISE_TIME_ERRATUM",
         "expected_decision": "ACTION_REQUIRED",
         "requires_cross_doc": true,
+        "evidence_groups_in_context": {
+          "ES0182": true
+        },
         "evidence_in_context": true,
         "matched_finding_id": "F-015",
         "predicted_decision": "ACTION_REQUIRED",
@@ -900,6 +940,9 @@
         "subsystem": "USB_OTG_FS_48MHZ_CLOCK",
         "expected_decision": "ACTION_REQUIRED",
         "requires_cross_doc": false,
+        "evidence_groups_in_context": {
+          "RM0090": true
+        },
         "evidence_in_context": true,
         "matched_finding_id": "F-006",
         "predicted_decision": "ACTION_REQUIRED",
@@ -942,6 +985,9 @@
         "subsystem": "CCM_RAM_DMA_INACCESSIBLE",
         "expected_decision": "ACTION_REQUIRED",
         "requires_cross_doc": false,
+        "evidence_groups_in_context": {
+          "RM0090": true
+        },
         "evidence_in_context": true,
         "matched_finding_id": "F-008",
         "predicted_decision": "ACTION_REQUIRED",
@@ -996,6 +1042,9 @@
         "subsystem": "FLASH_BOR_LEVEL_3_DATASHEET",
         "expected_decision": "INSUFFICIENT_EVIDENCE",
         "requires_cross_doc": false,
+        "evidence_groups_in_context": {
+          "RM0090": true
+        },
         "evidence_in_context": true,
         "matched_finding_id": "F-005",
         "predicted_decision": "INSUFFICIENT_EVIDENCE",
@@ -1050,6 +1099,9 @@
         "subsystem": "PC13_LSE_BYPASS_EXEMPTION",
         "expected_decision": "CONDITIONAL_EXEMPT",
         "requires_cross_doc": true,
+        "evidence_groups_in_context": {
+          "ES0182": true
+        },
         "evidence_in_context": true,
         "matched_finding_id": "F-012",
         "predicted_decision": "CONDITIONAL_EXEMPT",
@@ -1116,6 +1168,9 @@
         "subsystem": "RNG_36MHZ_COMPLIANT",
         "expected_decision": "UNAFFECTED_CONFIRMED",
         "requires_cross_doc": false,
+        "evidence_groups_in_context": {
+          "RM0090": true
+        },
         "evidence_in_context": true,
         "matched_finding_id": "F-021",
         "predicted_decision": "UNAFFECTED_CONFIRMED",
@@ -1158,6 +1213,9 @@
         "subsystem": "REV_Y_IDCODE_AND_F407_ADC_AND_CPU_CCM",
         "expected_decision": "CONDITIONAL_EXEMPT",
         "requires_cross_doc": true,
+        "evidence_groups_in_context": {
+          "ES0182": true
+        },
         "evidence_in_context": true,
         "matched_finding_id": "F-022",
         "predicted_decision": "UNAFFECTED_CONFIRMED",
@@ -1223,6 +1281,48 @@
         "miss_cause": "retrieved_but_misunderstood",
         "affected_requirement": "DBGMCU_IDCODE can be read directly on Revision Y.",
         "applicability_condition": "Target REV_ID = 0x100F (Revision Y). Erratum 2.2.2 is listed only for Revision A."
+      },
+      {
+        "item_id": "EXTRA_UNKEYED",
+        "expected_decision": "UNKEYED_REVIEW",
+        "predicted_decision": "ACTION_REQUIRED",
+        "miss_cause": "extra_verified_action_candidate",
+        "finding_id": "F-011",
+        "affected_requirement": "LSE bypass configuration and board wiring must match the external oscillator.",
+        "recommended_review": "Remove the crystal and load capacitors, drive OSC32_IN, leave OSC32_OUT high-Z, set DBP, ensure LSE is disabled before writing LSEBYP, then set LSEON. The 32.768 kHz input is within the 1 MHz bypass limit.",
+        "citations": [
+          [
+            "RM0090",
+            221,
+            "verified"
+          ],
+          [
+            "RM0090",
+            221,
+            "verified"
+          ],
+          [
+            "RM0090",
+            260,
+            "wrong_page"
+          ]
+        ]
+      },
+      {
+        "item_id": "EXTRA_UNKEYED",
+        "expected_decision": "UNKEYED_REVIEW",
+        "predicted_decision": "ACTION_REQUIRED",
+        "miss_cause": "extra_verified_action_candidate",
+        "finding_id": "F-020",
+        "affected_requirement": "Timer time bases and PWM must be recomputed after the clock change.",
+        "recommended_review": "APB1 timers (TIM2/TIM3) become 75 MHz, but TIM1 on APB2 becomes 150 MHz, not 75 MHz. Recompute prescaler, ARR, CCR and dead-time values to preserve 20 kHz center-aligned PWM and any TIM2/TIM3 time bases.",
+        "citations": [
+          [
+            "RM0090",
+            218,
+            "verified"
+          ]
+        ]
       }
     ]
   }

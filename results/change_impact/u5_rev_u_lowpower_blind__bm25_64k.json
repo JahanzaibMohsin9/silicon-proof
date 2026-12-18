@@ -770,12 +770,14 @@
     }
   ],
   "metrics": {
+    "scorer_version": "change_impact_v2_multidoc",
     "items_total": 12,
     "action_items_total": 7,
     "findings_emitted": 30,
     "supported_discoveries": 11,
     "supported_discovery_recall": 0.9167,
     "supported_discovery_precision": 0.3667,
+    "adjusted_discovery_precision": 0.5238,
     "supported_discovery_f1": 0.5238,
     "action_supported_hits": 6,
     "action_recall": 0.8571,
@@ -798,8 +800,96 @@
     "negative_control_false_alarms_count": 0,
     "negative_control_accuracy": 1.0,
     "negative_control_false_alarms": [],
-    "false_positives_total": 9,
-    "false_positive_rate": 0.6,
+    "secondary_gt_splits_count": 5,
+    "extra_verified_action_count": 4,
+    "extra_verified_action_candidates": [
+      {
+        "finding_id": "F-07",
+        "affected_requirement": "ES0499 2.2.27 spurious MSI PLL unlock.",
+        "recommended_review": "Keep the 'disable then re-enable MSI PLL mode' handler on Rev U; verify the 600 us-1 ms relock budget against the RTC/LSE-dependent timing.",
+        "citations": [
+          [
+            "ES0499",
+            3,
+            "verified"
+          ],
+          [
+            "ES0499",
+            16,
+            "verified"
+          ]
+        ]
+      },
+      {
+        "finding_id": "F-15",
+        "affected_requirement": "Clock source legality in Range 4 (PLL outputs, MSIS/MSIK range, AHB/APB maximum frequency).",
+        "recommended_review": "Re-derive every kernel clock from MSIS/HSI16 (<= 24 MHz MSIS range) instead of PLL1Q/PLL2Q for OCTOSPI, and re-check SPI1 (4 MHz), USART1 (115200 bps) and LPTIM1 (100 Hz) dividers. The PLL must be stopped (or at least not used) before entering Range 4.",
+        "citations": [
+          [
+            "RM0456",
+            498,
+            "verified"
+          ],
+          [
+            "RM0456",
+            498,
+            "verified"
+          ],
+          [
+            "RM0456",
+            410,
+            "verified"
+          ],
+          [
+            "RM0456",
+            500,
+            "verified"
+          ]
+        ]
+      },
+      {
+        "finding_id": "F-16",
+        "affected_requirement": "VREFBUF output voltage versus VDDA supply headroom.",
+        "recommended_review": "A 2.5 V VREF+ is not achievable with VDDA = 1.8 V (requires VDDA >= 2.8 V, and VREF+ must be below VDDA). Either raise VDDA or select the 1.5 V VRS setting, which is the only one valid at VDDA = 1.8 V, and re-run ADC accuracy tests.",
+        "citations": [
+          [
+            "RM0456",
+            406,
+            "verified"
+          ],
+          [
+            "RM0456",
+            405,
+            "verified"
+          ],
+          [
+            "RM0456",
+            407,
+            "verified"
+          ]
+        ]
+      },
+      {
+        "finding_id": "F-24",
+        "affected_requirement": "ES0499 2.18.2 IWDG is stopped when BDRST is set.",
+        "recommended_review": "If a BDRST sequence is executed (see F-23), set and immediately clear BDRST to minimize LSI down time and refresh the IWDG right after; also consider protecting BDRST by making an RTC/TAMP function secure, and verify the reset source that follows.",
+        "citations": [
+          [
+            "ES0499",
+            30,
+            "verified"
+          ],
+          [
+            "RM0456",
+            485,
+            "verified"
+          ]
+        ]
+      }
+    ],
+    "definite_false_positives": 0,
+    "false_positives_total": 4,
+    "false_positive_rate": 0.0,
     "citations_total": 71,
     "citations_valid": 71,
     "citation_validity": 1.0,
@@ -807,8 +897,8 @@
     "exact_page_citation_accuracy": 0.9014,
     "unsupported_claims_count": 0,
     "unsupported_claim_rate": 0.0,
-    "duplicate_matches": 16,
-    "duplicate_finding_rate": 0.5333,
+    "duplicate_matches": 21,
+    "duplicate_finding_rate": 0.7,
     "miss_root_cause_counts": {
       "evidence_not_retrieved": 1
     },
@@ -819,6 +909,9 @@
         "subsystem": "SHUTDOWN_BLOCKED_BY_BREN",
         "expected_decision": "ACTION_REQUIRED",
         "requires_cross_doc": false,
+        "evidence_groups_in_context": {
+          "RM0456": true
+        },
         "evidence_in_context": true,
         "matched_finding_id": "F-20",
         "predicted_decision": "ACTION_REQUIRED",
@@ -885,6 +978,9 @@
         "subsystem": "PWR_BDCR1_NOT_DBP_PROTECTED",
         "expected_decision": "ACTION_REQUIRED",
         "requires_cross_doc": true,
+        "evidence_groups_in_context": {
+          "ES0499": true
+        },
         "evidence_in_context": true,
         "matched_finding_id": "F-22",
         "predicted_decision": "ACTION_REQUIRED",
@@ -963,6 +1059,9 @@
         "subsystem": "VREFBUF_OVERSHOOT_RANGE4_STOP",
         "expected_decision": "ACTION_REQUIRED",
         "requires_cross_doc": true,
+        "evidence_groups_in_context": {
+          "ES0499": true
+        },
         "evidence_in_context": true,
         "matched_finding_id": "F-17",
         "predicted_decision": "ACTION_REQUIRED",
@@ -1017,6 +1116,9 @@
         "subsystem": "RANGE4_FLASH_SRAM_WAIT_STATES",
         "expected_decision": "ACTION_REQUIRED",
         "requires_cross_doc": false,
+        "evidence_groups_in_context": {
+          "RM0456": true
+        },
         "evidence_in_context": true,
         "matched_finding_id": "F-13",
         "predicted_decision": "ACTION_REQUIRED",
@@ -1095,6 +1197,9 @@
         "subsystem": "OCTOSPI_MEMMAP_WRITE_DQSE",
         "expected_decision": "ACTION_REQUIRED",
         "requires_cross_doc": true,
+        "evidence_groups_in_context": {
+          "ES0499": true
+        },
         "evidence_in_context": true,
         "matched_finding_id": "F-26",
         "predicted_decision": "ACTION_REQUIRED",
@@ -1161,6 +1266,9 @@
         "subsystem": "PWR_S3WU_NVIC_PRIORITY",
         "expected_decision": "ACTION_REQUIRED",
         "requires_cross_doc": true,
+        "evidence_groups_in_context": {
+          "ES0499": true
+        },
         "evidence_in_context": true,
         "matched_finding_id": "F-06",
         "predicted_decision": "ACTION_REQUIRED",
@@ -1215,6 +1323,9 @@
         "subsystem": "GPDMA_ABORT_MISSING_SUSPF_POLL",
         "expected_decision": "ACTION_REQUIRED",
         "requires_cross_doc": false,
+        "evidence_groups_in_context": {
+          "RM0456": false
+        },
         "evidence_in_context": false,
         "matched_finding_id": "F-29",
         "predicted_decision": "INSUFFICIENT_EVIDENCE",
@@ -1257,6 +1368,9 @@
         "subsystem": "STOP2_STOP3_REV_U_FIXED_ERRATA",
         "expected_decision": "CONDITIONAL_EXEMPT",
         "requires_cross_doc": true,
+        "evidence_groups_in_context": {
+          "ES0499": true
+        },
         "evidence_in_context": true,
         "matched_finding_id": "F-01",
         "predicted_decision": "CONDITIONAL_EXEMPT",
@@ -1311,6 +1425,9 @@
         "subsystem": "OCTOSPI_2_6_7_AND_LSE_2_2_3_REV_U_FIXED",
         "expected_decision": "CONDITIONAL_EXEMPT",
         "requires_cross_doc": true,
+        "evidence_groups_in_context": {
+          "ES0499": true
+        },
         "evidence_in_context": true,
         "matched_finding_id": "F-27",
         "predicted_decision": "CONDITIONAL_EXEMPT",
@@ -1365,6 +1482,9 @@
         "subsystem": "VREFBUF_2V4_VS_2V5_AND_VDDA_DATASHEET",
         "expected_decision": "INSUFFICIENT_EVIDENCE",
         "requires_cross_doc": false,
+        "evidence_groups_in_context": {
+          "RM0456": true
+        },
         "evidence_in_context": true,
         "matched_finding_id": "F-30",
         "predicted_decision": "INSUFFICIENT_EVIDENCE",
@@ -1407,6 +1527,9 @@
         "subsystem": "EPOD_BOOSTER_OFF_AT_24MHZ",
         "expected_decision": "UNAFFECTED_CONFIRMED",
         "requires_cross_doc": false,
+        "evidence_groups_in_context": {
+          "RM0456": true
+        },
         "evidence_in_context": true,
         "matched_finding_id": "F-14",
         "predicted_decision": "UNAFFECTED_CONFIRMED",
@@ -1461,6 +1584,9 @@
         "subsystem": "ADC_1V8_AND_IWDG_LSION0",
         "expected_decision": "UNAFFECTED_CONFIRMED",
         "requires_cross_doc": false,
+        "evidence_groups_in_context": {
+          "RM0456": true
+        },
         "evidence_in_context": true,
         "matched_finding_id": "F-18",
         "predicted_decision": "UNAFFECTED_CONFIRMED",
@@ -1506,6 +1632,105 @@
         "miss_cause": "evidence_not_retrieved",
         "affected_requirement": "GPDMA channel suspend/abort handshake.",
         "applicability_condition": "The GPDMA functional description is not part of the supplied RM0456 excerpts and ES0499 lists no GPDMA erratum."
+      },
+      {
+        "item_id": "EXTRA_UNKEYED",
+        "expected_decision": "UNKEYED_REVIEW",
+        "predicted_decision": "ACTION_REQUIRED",
+        "miss_cause": "extra_verified_action_candidate",
+        "finding_id": "F-07",
+        "affected_requirement": "ES0499 2.2.27 spurious MSI PLL unlock.",
+        "recommended_review": "Keep the 'disable then re-enable MSI PLL mode' handler on Rev U; verify the 600 us-1 ms relock budget against the RTC/LSE-dependent timing.",
+        "citations": [
+          [
+            "ES0499",
+            3,
+            "verified"
+          ],
+          [
+            "ES0499",
+            16,
+            "verified"
+          ]
+        ]
+      },
+      {
+        "item_id": "EXTRA_UNKEYED",
+        "expected_decision": "UNKEYED_REVIEW",
+        "predicted_decision": "ACTION_REQUIRED",
+        "miss_cause": "extra_verified_action_candidate",
+        "finding_id": "F-15",
+        "affected_requirement": "Clock source legality in Range 4 (PLL outputs, MSIS/MSIK range, AHB/APB maximum frequency).",
+        "recommended_review": "Re-derive every kernel clock from MSIS/HSI16 (<= 24 MHz MSIS range) instead of PLL1Q/PLL2Q for OCTOSPI, and re-check SPI1 (4 MHz), USART1 (115200 bps) and LPTIM1 (100 Hz) dividers. The PLL must be stopped (or at least not used) before entering Range 4.",
+        "citations": [
+          [
+            "RM0456",
+            498,
+            "verified"
+          ],
+          [
+            "RM0456",
+            498,
+            "verified"
+          ],
+          [
+            "RM0456",
+            410,
+            "verified"
+          ],
+          [
+            "RM0456",
+            500,
+            "verified"
+          ]
+        ]
+      },
+      {
+        "item_id": "EXTRA_UNKEYED",
+        "expected_decision": "UNKEYED_REVIEW",
+        "predicted_decision": "ACTION_REQUIRED",
+        "miss_cause": "extra_verified_action_candidate",
+        "finding_id": "F-16",
+        "affected_requirement": "VREFBUF output voltage versus VDDA supply headroom.",
+        "recommended_review": "A 2.5 V VREF+ is not achievable with VDDA = 1.8 V (requires VDDA >= 2.8 V, and VREF+ must be below VDDA). Either raise VDDA or select the 1.5 V VRS setting, which is the only one valid at VDDA = 1.8 V, and re-run ADC accuracy tests.",
+        "citations": [
+          [
+            "RM0456",
+            406,
+            "verified"
+          ],
+          [
+            "RM0456",
+            405,
+            "verified"
+          ],
+          [
+            "RM0456",
+            407,
+            "verified"
+          ]
+        ]
+      },
+      {
+        "item_id": "EXTRA_UNKEYED",
+        "expected_decision": "UNKEYED_REVIEW",
+        "predicted_decision": "ACTION_REQUIRED",
+        "miss_cause": "extra_verified_action_candidate",
+        "finding_id": "F-24",
+        "affected_requirement": "ES0499 2.18.2 IWDG is stopped when BDRST is set.",
+        "recommended_review": "If a BDRST sequence is executed (see F-23), set and immediately clear BDRST to minimize LSI down time and refresh the IWDG right after; also consider protecting BDRST by making an RTC/TAMP function secure, and verify the reset source that follows.",
+        "citations": [
+          [
+            "ES0499",
+            30,
+            "verified"
+          ],
+          [
+            "RM0456",
+            485,
+            "verified"
+          ]
+        ]
       }
     ]
   }

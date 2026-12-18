@@ -1,0 +1,1754 @@
+{
+  "scenario_id": "u5_multidoc_unstructured",
+  "method": "bm25_128k_expanded",
+  "model": "subq-savant-1.4",
+  "reasoning_effort": "low",
+  "timestamp_utc": "2026-12-18T18:44:20Z",
+  "selection": {
+    "strategy": "bm25_128k_expanded",
+    "num_queries": 17,
+    "budget_tokens": 128000,
+    "pages_included": 199,
+    "pages_total": 4183
+  },
+  "usage": {
+    "requests": 1,
+    "input_tokens_total": 146713,
+    "max_single_call_tokens": 146713,
+    "cached_tokens": 0,
+    "output_tokens_total": 44559,
+    "elapsed_s": 463.1,
+    "estimated_cost_usd": 0.0,
+    "pricing_note": "SubQ Savant API is free ($0.00) during the Dec 2026 competition period (verified on subq.ai/pricing)."
+  },
+  "request_sha256": "6e86f2d226335c54021bcb2731fb8bd0bce34c221158934f6c1458eab55ba6b4",
+  "response_sha256": "5df2d7a53a63181959c6af0e774ff7b0473946175e42b30c2b975920009839aa",
+  "raw_findings": [
+    {
+      "finding_id": "ECR-AUD-001",
+      "original_assumption": "Setting PWR_CR3.REGSEL=1 enables the internal SMPS on the existing STM32U575ZIT6 LQFP144 board.",
+      "proposed_change": "Switch active operation to VOS Range 4 at 24 MHz and select the internal SMPS via PWR_CR3.REGSEL=1.",
+      "affected_requirement": "Regulator selection / power delivery",
+      "decision": "ACTION_REQUIRED",
+      "applicability_condition": "U1 is STM32U575ZIT6 LQFP144 (non-Q package); board has no VLXSMPS/VDD11 pins, no 2.2 \u00b5H inductor and no VDD11 capacitors.",
+      "recommended_review": "Keep REGSEL=0 (LDO) for this build, or move to a Q-suffix SMPS package and add the SMPS coil/VDD11 capacitors before selecting SMPS. Do not claim the SMPS battery-life gain on the current BOM.",
+      "confidence": "high",
+      "unresolved_uncertainty": "None for the non-Q package; whether a Q-suffix variant is available for LQFP144 must be confirmed with ST.",
+      "citations": [
+        {
+          "doc_code": "RM0456",
+          "page": 449,
+          "quote": "Bit 1 REGSEL: Regulator selection 0: LDO selected 1: SMPS selected Note: REGSEL is reserved and must be kept at reset value in packages without SMPS."
+        },
+        {
+          "doc_code": "DS13737",
+          "page": 35,
+          "quote": "The STM32U575xx devices embed two regulators: one LDO and one SMPS in parallel to provide the VCORE supply for digital peripherals, SRAM1, SRAM2, SRAM3, and SRAM4 and embedded flash memory. The SMPS generates this voltage on VDD11 (two pins), with a total external capacitor of 4.7 \u03bcF typical. SMPS requires an external coil of 2.2 \u03bcH typical."
+        },
+        {
+          "doc_code": "DS13737",
+          "page": 338,
+          "quote": "Q = Dedicated pinout supporting SMPS step-down converter"
+        },
+        {
+          "doc_code": "AN5652",
+          "page": 8,
+          "quote": "The SMPS power supply pins are available only on a specific package with the SMPS step-down converter option."
+        }
+      ]
+    },
+    {
+      "finding_id": "ECR-AUD-002",
+      "original_assumption": "Flash/SRAM wait states can stay at the Range 1 values when moving to Range 4, and VOS/BOOSTEN can be cleared in one write.",
+      "proposed_change": "MODIFY_REG(PWR->VOSR, VOS|BOOSTEN, 0) at 24 MHz while FLASH_ACR (4WS) and RAMCFG_SRAM1->CR (WSC=0) are left unchanged.",
+      "affected_requirement": "Voltage scaling transition / flash and SRAM wait states",
+      "decision": "ACTION_REQUIRED",
+      "applicability_condition": "Range 4, HCLK = 24 MHz.",
+      "recommended_review": "Reprogram FLASH_ACR LATENCY to 1 WS (0 WS only up to 12 MHz), set the required SRAM WSC, and follow the documented down-scaling sequence: reduce frequency, update wait states, clear BOOSTEN, write VOS, then wait for VOSRDY. Consider LPM=1 in FLASH_ACR for Range 4.",
+      "confidence": "high",
+      "unresolved_uncertainty": "The exact SRAM WSC encoding for the 24 MHz operating point must be taken from the full RAMCFG section.",
+      "citations": [
+        {
+          "doc_code": "RM0456",
+          "page": 295,
+          "quote": "1 WS (2 CPU cycles) \u2264 64 \u2264 60 \u2264 48 \u2264 25"
+        },
+        {
+          "doc_code": "RM0456",
+          "page": 295,
+          "quote": "4 WS (5 CPU cycles) \u2264 160 - - -"
+        },
+        {
+          "doc_code": "AN5652",
+          "page": 8,
+          "quote": "If 24 MHz is used, one wait-state latency must be configured for SRAM read access, which impacts code execution performance."
+        },
+        {
+          "doc_code": "RM0456",
+          "page": 411,
+          "quote": "2. Adjust number of wait states according new frequency target (LATENCY bits in FLASH_ACR and WSC bits in the RAMCFG_MxCR). 3. If new SYSCLK \u2264 55 MHz, clear BOOSTEN in PWR_VOSR if it was set. 4. Program VOS bits to range L in PWR_VOSR. This step can be done together with BOOSTEN clearing."
+        },
+        {
+          "doc_code": "RM0456",
+          "page": 450,
+          "quote": "Bit 15 VOSRDY: Ready bit for VCORE voltage scaling output selection 0: Not ready, voltage level < VOS selected level 1: Ready, voltage level \u2265 VOS selected level"
+        },
+        {
+          "doc_code": "AN5652",
+          "page": 6,
+          "quote": "It is particularly interesting in Range 4 to reduce the dynamic consumption by enabling LPM in FLASH_ACR."
+        }
+      ]
+    },
+    {
+      "finding_id": "ECR-AUD-003",
+      "original_assumption": "VREFBUF can stay at 2.5 V while VDDA is 1.8 V, and can remain active in Stop 2.",
+      "proposed_change": "Keep VREFBUF VRS=011 (2.5 V) with VDDA=1.8 V; keep active across Stop 1/2.",
+      "affected_requirement": "Analog reference / VDDA compatibility / Stop 2 power",
+      "decision": "ACTION_REQUIRED",
+      "applicability_condition": "VDDA = 1.80 V, VREFBUF enabled, VRS = 011.",
+      "recommended_review": "Either raise VDDA to at least 2.8 V, or change VRS. At VDDA=1.8 V only VRS=000 (1.5 V) is valid; VRS=001 (1.8 V) requires VDDA \u2265 2.1 V. Also disable VREFBUF before Stop 2 unless it is truly required, because it consumes power there.",
+      "confidence": "high",
+      "unresolved_uncertainty": "Actual VREFBUF load current and whether any analog block needs it during Stop 2.",
+      "citations": [
+        {
+          "doc_code": "RM0456",
+          "page": 406,
+          "quote": "VREF+ around 2.5 V. This requires VDDA \u2265 2.8 V."
+        },
+        {
+          "doc_code": "DS13737",
+          "page": 256,
+          "quote": "VRS = 011 2.8 -"
+        },
+        {
+          "doc_code": "DS13737",
+          "page": 154,
+          "quote": "Allowed voltage difference for VREF+ > VDDA - 0.4"
+        },
+        {
+          "doc_code": "RM0456",
+          "page": 430,
+          "quote": "The ADCx (x = 1, 2, 4), the DAC1 (two channels), the temperature sensor and the VREFBUF can consume power during Stop 2 mode, unless they are disabled before entering this mode."
+        }
+      ]
+    },
+    {
+      "finding_id": "ECR-AUD-004",
+      "original_assumption": "The existing 18 pF load capacitors C1/C2 are suitable for the new 6 pF ECS-.327-6-34R-TR crystal.",
+      "proposed_change": "Swap LSE crystal to ECS-.327-6-34R-TR (CL = 6 pF) while keeping two 18 pF capacitors.",
+      "affected_requirement": "LSE oscillator load capacitance / frequency accuracy / startup",
+      "decision": "ACTION_REQUIRED",
+      "applicability_condition": "LSE crystal CL = 6 pF; C1 = C2 = 18 pF; CS_PARA plus PCB stray nonzero.",
+      "recommended_review": "Recalculate C1/C2 from CL = CL1\u00b7CL2/(CL1+CL2) + Cs with CL = 6 pF and the measured CS_PARA plus PCB stray. 18 pF gives about 9 pF plus Cs, well above 6 pF, so the crystal is heavily pulled and may fail to start. Do not reuse the 18 pF Rev-A values.",
+      "confidence": "high",
+      "unresolved_uncertainty": "CS_PARA for Rev U is listed with an unusual sign/value in the datasheet; PCB stray must be measured.",
+      "citations": [
+        {
+          "doc_code": "AN2867",
+          "page": 12,
+          "quote": "The load capacitance is the terminal capacitance of the circuit connected to the crystal oscillator. This value is determined by the external capacitors CL1 and CL2, and the stray capacitance of the printed circuit board and connections (Cs). The CL value is specified by the crystal manufacturer."
+        },
+        {
+          "doc_code": "DS13737",
+          "page": 215,
+          "quote": "CL1 and CL2 are external load capacitances. Cs (stray capacitance) is the sum of the device OSC32_IN/OSC32_OUT pins equivalent parasitic capacitance (CS_PARA), and the PCB parasitic capacitance."
+        },
+        {
+          "doc_code": "AN2867",
+          "page": 42,
+          "quote": "Note: STM32U575/585 rev. X devices do not support crystal/MEMS resonators with CL \u2264 6 pF."
+        },
+        {
+          "doc_code": "AN2867",
+          "page": 42,
+          "quote": "ECS-.327-6-34R-TR"
+        }
+      ]
+    },
+    {
+      "finding_id": "ECR-AUD-005",
+      "original_assumption": "LSEDRV=00 must be avoided because the LSE low-drive erratum is still active.",
+      "proposed_change": "Use low drive (LSEDRV = 00) with the 6 pF resonator.",
+      "affected_requirement": "LSE low-drive errata applicability",
+      "decision": "CONDITIONAL_EXEMPT",
+      "applicability_condition": "Target silicon revision U (REV_ID 0x3007). The erratum is a Rev-X limitation.",
+      "recommended_review": "The Rev-X prohibition does not apply to Rev U: the datasheet characterizes LSEDRV=00 on 'Other revisions' but omits it for Rev. X. Keep a revision guard so Rev-X units still use a higher drive, and validate the gain margin separately.",
+      "confidence": "medium",
+      "unresolved_uncertainty": "The summary status cell for this erratum is awkwardly formatted; confirm with the full ES0499 applicability table.",
+      "citations": [
+        {
+          "doc_code": "ES0499",
+          "page": 8,
+          "quote": "The LSE oscillator may not start or may stop in low drive mode (LSEDRV = 00). Using this mode is forbidden."
+        },
+        {
+          "doc_code": "DS13737",
+          "page": 215,
+          "quote": "Rev. X LSEDRV[1:0] = 01, medium low-drive capability - 350 -"
+        },
+        {
+          "doc_code": "DS13737",
+          "page": 215,
+          "quote": "Other revisions LSEDRV[1:0] = 00, low-drive capability - 410 -"
+        }
+      ]
+    },
+    {
+      "finding_id": "ECR-AUD-006",
+      "original_assumption": "LSEDRV=00 provides sufficient oscillator gain for the ECS-.327-6-34R-TR.",
+      "proposed_change": "Drive the 6 pF resonator at low drive.",
+      "affected_requirement": "LSE oscillation margin / startup reliability",
+      "decision": "INSUFFICIENT_EVIDENCE",
+      "applicability_condition": "LSEDRV=00, Gm_crit_max = 0.5 \u00b5A/V, crystal gmcrit = 0.4517 \u00b5A/V.",
+      "recommended_review": "The margin is only about 10%. Validate startup over temperature and aging, or increase LSEDRV. If low drive must remain, document the measured safety factor.",
+      "confidence": "medium",
+      "unresolved_uncertainty": "Crystal ESR growth over temperature/aging and the actual PCB stray capacitance are not characterized in the supplied packet.",
+      "citations": [
+        {
+          "doc_code": "DS13737",
+          "page": 215,
+          "quote": "LSEDRV[1:0] = 00, low-drive capability - - 0.5"
+        },
+        {
+          "doc_code": "AN2867",
+          "page": 13,
+          "quote": "If the oscillation loop maximum critical transconductance parameter (Gm_crit_max) is specified, ensure that it is greater than the oscillation loop critical crystal gain (gmcrit, see the formula below)."
+        },
+        {
+          "doc_code": "AN2867",
+          "page": 42,
+          "quote": "6 0.4517"
+        }
+      ]
+    },
+    {
+      "finding_id": "ECR-AUD-007",
+      "original_assumption": "LSEDRV can be changed at any time in the Stop 3 clock init.",
+      "proposed_change": "MODIFY_REG(RCC->BDCR, LSEDRV_Msk, 0) inside stop3_rtc_and_clocks_init.",
+      "affected_requirement": "LSE drive configuration write conditions",
+      "decision": "ACTION_REQUIRED",
+      "applicability_condition": "LSE may already be enabled/running when this function executes.",
+      "recommended_review": "Move LSEDRV configuration before LSEON, or stop the LSE and wait for LSERDY=0 before writing. LSEDRV writes are ignored while LSEON=1 or LSERDY=1.",
+      "confidence": "high",
+      "unresolved_uncertainty": "The call order of stop3_rtc_and_clocks_init relative to RTC/LSE startup is not shown in the supplied code.",
+      "citations": [
+        {
+          "doc_code": "RM0456",
+          "page": 497,
+          "quote": "The LSE drive must be programmed before enabling the LSE."
+        },
+        {
+          "doc_code": "RM0456",
+          "page": 599,
+          "quote": "Bits 4:3 LSEDRV[1:0]: LSE oscillator drive capability This bitfield is set by software to modulate the drive capability of the LSE oscillator. It can be written only when the external 32 kHz oscillator is disabled (LSEON = 0 and LSERDY = 0)."
+        }
+      ]
+    },
+    {
+      "finding_id": "ECR-AUD-008",
+      "original_assumption": "Setting BREN=1 retains BKPSRAM across Shutdown mode.",
+      "proposed_change": "Set PWR_BDCR1.BREN and then request LL_PWR_SHUTDOWN_MODE.",
+      "affected_requirement": "Low-power mode selection / backup SRAM retention",
+      "decision": "ACTION_REQUIRED",
+      "applicability_condition": "BREN=1 and LPMS=11x (Shutdown request).",
+      "recommended_review": "Decide whether the product needs Standby (BREN=1) or Shutdown (BREN=0). With BREN=1 the device enters Standby, not Shutdown, so the function name, wake-up sources, and power budget must be updated.",
+      "confidence": "high",
+      "unresolved_uncertainty": "Whether BKPSRAM retention is required across full power-off or only across low-power mode entry.",
+      "citations": [
+        {
+          "doc_code": "RM0456",
+          "page": 436,
+          "quote": "1. The Standby mode is also entered if LPMS = 11X in PWR_CR1 with BREN = 1 in PWR_BDCR1."
+        },
+        {
+          "doc_code": "AN5373",
+          "page": 11,
+          "quote": "The backup SRAM is optionally powered through the VBAT pin, when the BREN bit is set in PWR_BDCR1."
+        }
+      ]
+    },
+    {
+      "finding_id": "ECR-AUD-009",
+      "original_assumption": "Clearing DBP after writing BREN write-protects PWR_BDCR1.",
+      "proposed_change": "Set BREN, then clear PWR_DBPR.DBP and rely on it for protection.",
+      "affected_requirement": "Backup domain write protection",
+      "decision": "ACTION_REQUIRED",
+      "applicability_condition": "All silicon revisions X, W, U.",
+      "recommended_review": "Do not rely on DBP to protect PWR_BDCR1. Keep DBP set while configuring the backup domain and re-check BREN/MONEN after configuration. The erratum applies to every revision.",
+      "confidence": "high",
+      "unresolved_uncertainty": "None for the erratum applicability.",
+      "citations": [
+        {
+          "doc_code": "ES0499",
+          "page": 2,
+          "quote": "2.2.13 PWR_BDCR1 is not write-protected by DBP N N N"
+        },
+        {
+          "doc_code": "ES0499",
+          "page": 12,
+          "quote": "When the DBP bit of PWR_DBPR register is cleared, the write access to backup domain content is expected to be disabled. However, PWR_BDCR1 register is not write-protected when DBP = 0."
+        },
+        {
+          "doc_code": "RM0456",
+          "page": 456,
+          "quote": "This register is write-protected when DBP is cleared in PWR_DBPR."
+        }
+      ]
+    },
+    {
+      "finding_id": "ECR-AUD-010",
+      "original_assumption": "Backup-domain reset and BKPSRAM retention are safe with the current MONEN=0 configuration.",
+      "proposed_change": "Use BREN for crash logs across power-off/Shutdown without configuring MONEN or defining the VBAT source.",
+      "affected_requirement": "Backup domain reset integrity / VBAT retention",
+      "decision": "INSUFFICIENT_EVIDENCE",
+      "applicability_condition": "VBAT/VDD supply topology is not specified in the dossier; MONEN=0 in firmware.",
+      "recommended_review": "Document the VBAT/VDD topology. If VBAT and VDD are separate sources, erratum 2.2.10 still applies: enable MONEN=1 or erase the backup domain on power-on. If they share a source, 2.2.9 is fixed on Rev U. Also specify the VBAT source, because BKPSRAM retention across power-off depends on it.",
+      "confidence": "medium",
+      "unresolved_uncertainty": "Board VBAT arrangement and whether a backup battery/supercapacitor is fitted.",
+      "citations": [
+        {
+          "doc_code": "ES0499",
+          "page": 2,
+          "quote": "2.2.9 Incorrect backup domain reset with VBAT and VDD supplied by the same power source A - -"
+        },
+        {
+          "doc_code": "ES0499",
+          "page": 2,
+          "quote": "2.2.10 Incorrect backup domain reset with VBAT and VDD supplied by different power sources A A A"
+        },
+        {
+          "doc_code": "ES0499",
+          "page": 10,
+          "quote": "The backup domain reset may be missed upon backup domain power-on subsequent to a VBAT power-off, in VBAT mode, if the VBAT voltage during the power-off phase drops to a few mV window before starting to rise again."
+        },
+        {
+          "doc_code": "ES0499",
+          "page": 11,
+          "quote": "If the extra consumption is acceptable, enable backup domain supply and temperature monitoring (MONEN = 1 in PWR_BDCR1)."
+        },
+        {
+          "doc_code": "AN5373",
+          "page": 11,
+          "quote": "To retain the content of the backup registers and supply the RTC when VDD is turned off, the VBAT pin can be connected to an optional backup voltage, supplied by a battery or by another source."
+        },
+        {
+          "doc_code": "RM0456",
+          "page": 405,
+          "quote": "VBAT is the power supply when VDD is not present (through power switch) for RTC, TAMP, external and internal clocks 32 kHz oscillator, backup registers and optionally backup SRAM."
+        }
+      ]
+    },
+    {
+      "finding_id": "ECR-AUD-011",
+      "original_assumption": "PWR_S3WU can be assigned the highest NVIC priority (0) when WUSEL=11.",
+      "proposed_change": "NVIC_SetPriority(PWR_S3WU_IRQn, 0) with internal RTC wake-up.",
+      "affected_requirement": "Stop 3 wake-up interrupt handling",
+      "decision": "ACTION_REQUIRED",
+      "applicability_condition": "WUSELx=11, Stop 3 wake-up via RTC/TAMP. Erratum applies to all revisions.",
+      "recommended_review": "Set PWR_S3WU to a lower priority (higher numeric value) than the RTC/TAMP interrupt, and make the PWR_S3WU handler tolerate the case where WUFx is already cleared.",
+      "confidence": "high",
+      "unresolved_uncertainty": "The actual RTC/TAMP interrupt priority configuration is not shown.",
+      "citations": [
+        {
+          "doc_code": "ES0499",
+          "page": 2,
+          "quote": "2.2.14 The PWR_S3WU interrupt is generated for internal wake-up sources (WUSELx = 11) A A A"
+        },
+        {
+          "doc_code": "ES0499",
+          "page": 12,
+          "quote": "Set the PWR_S3WU interrupt with a lower priority than the internal source interrupt (RTC or TAMP)."
+        },
+        {
+          "doc_code": "RM0456",
+          "page": 433,
+          "quote": "Wake-up from Stop 3 mode is no longer possible using EXTI interrupt handler and PWR_S3WU interrupt must be enabled."
+        }
+      ]
+    },
+    {
+      "finding_id": "ECR-AUD-012",
+      "original_assumption": "The ICACHE/DCACHE disable workaround around Stop 2/3 is still needed on Rev U.",
+      "proposed_change": "Keep the legacy Rev-X hooks that disable ICACHE/DCACHE around Stop 2/3.",
+      "affected_requirement": "Cache corruption errata applicability",
+      "decision": "CONDITIONAL_EXEMPT",
+      "applicability_condition": "Target revision U; the erratum status is X=A, W=-, U=-.",
+      "recommended_review": "The workaround can be removed for Rev-U builds, but keep a revision guard for Rev-X units still in the field.",
+      "confidence": "high",
+      "unresolved_uncertainty": "Whether any Rev-X hardware remains in the product population.",
+      "citations": [
+        {
+          "doc_code": "ES0499",
+          "page": 2,
+          "quote": "2.2.11 ICACHE and DCACHE access might be corrupted after exiting Stop 2 and Stop 3 modes A - -"
+        },
+        {
+          "doc_code": "ES0499",
+          "page": 11,
+          "quote": "After exiting Stop 2 or Stop 3 mode, the first instruction fetch or data read from a 128-bit ICACHE or DCACHE line is corrupted if that same ICACHE or DCACHE line was the last to access before entering Stop 2 or Stop 3 mode."
+        }
+      ]
+    },
+    {
+      "finding_id": "ECR-AUD-013",
+      "original_assumption": "The PLL2/PLL3/HSI48/SHSI shutdown workaround must remain on Rev U.",
+      "proposed_change": "Keep disabling PLL2/HSI48 around Stop 2/3.",
+      "affected_requirement": "Stop 2/3 entry hang-up errata applicability",
+      "decision": "CONDITIONAL_EXEMPT",
+      "applicability_condition": "Target revision U; the erratum status is X=A, W=A, U=-.",
+      "recommended_review": "Remove the shutdown workaround for Rev U, keeping it for Rev X/W. Revalidate Stop 2/3 entry with the peripherals still running.",
+      "confidence": "high",
+      "unresolved_uncertainty": "Rev-X/Rev-W field population.",
+      "citations": [
+        {
+          "doc_code": "ES0499",
+          "page": 2,
+          "quote": "2.2.5 Device hang-up can occur when wakeup request received a few clock cycles before entering Stop 2 or Stop 3 mode A A -"
+        },
+        {
+          "doc_code": "ES0499",
+          "page": 8,
+          "quote": "Switch off PLL2, PLL3, HSI48, and SHSI, then wait for the corresponding ready flags (respectively PLL2RDY, PLL3RDY, HSI48RDY, and SHSIRDY) to be cleared before entering Stop 2 or Stop 3 mode."
+        }
+      ]
+    },
+    {
+      "finding_id": "ECR-AUD-014",
+      "original_assumption": "MSI is accurate immediately after exiting Stop 3 or Standby.",
+      "proposed_change": "Wake from Stop 3/Standby using MSI (24 MHz) without a stabilization delay.",
+      "affected_requirement": "Wake-up clock accuracy",
+      "decision": "ACTION_REQUIRED",
+      "applicability_condition": "MSI used as wake-up clock after Stop 3 or Standby; erratum applies to all revisions.",
+      "recommended_review": "Add a 200 \u00b5s wait after wake-up before using MSI for timing-sensitive work, or switch to HSI16 for the first wake-up phase.",
+      "confidence": "medium",
+      "unresolved_uncertainty": "The actual wake-up clock path is not shown; AN5652 only recommends MSI/HSI16.",
+      "citations": [
+        {
+          "doc_code": "ES0499",
+          "page": 2,
+          "quote": "2.2.2 Too low MSI frequency upon exit from Standby or Stop 3 mode A A A"
+        },
+        {
+          "doc_code": "ES0499",
+          "page": 8,
+          "quote": "In case accuracy is needed, wait for 200 \u00b5s after exiting Standby or Stop 3 mode before using the MSI."
+        },
+        {
+          "doc_code": "AN5652",
+          "page": 8,
+          "quote": "Before entering a low-power mode, selecting either HSI16 or MSIS (16 or 24 MHz) as a wake-up source is recommended to speed up the wake-up time, and to reduce the energy lost during wake-up."
+        }
+      ]
+    },
+    {
+      "finding_id": "ECR-AUD-015",
+      "original_assumption": "PG2/PG3 on the daughter header are usable as soon as the VDDIO2 rail is present.",
+      "proposed_change": "Use PG2 (CS#) and PG3 (DRDY) with J4_PWR on VDDIO2.",
+      "affected_requirement": "VDDIO2 I/O isolation / port G",
+      "decision": "ACTION_REQUIRED",
+      "applicability_condition": "PG[15:2] supplied by VDDIO2; after reset.",
+      "recommended_review": "After J4_PWR is valid, enable the IO2 voltage monitor and set PWR_SVMCR.IO2SV before configuring PG2/PG3. The code supplied does not set IO2SV.",
+      "confidence": "high",
+      "unresolved_uncertainty": "J4_PWR voltage is still TBD.",
+      "citations": [
+        {
+          "doc_code": "RM0456",
+          "page": 407,
+          "quote": "After reset, the I/Os supplied by VDDIO2 are logically and electrically isolated and therefore are not available. The isolation must be removed before using any I/O from PG[15:2], by setting the IO2SV bit in the PWR_SVMCR register, once the VDDIO2 supply is present."
+        },
+        {
+          "doc_code": "AN5373",
+          "page": 11,
+          "quote": "The isolation must be removed before using any I/O from PG[15:2], by setting the IO2SV bit in PWR_SVMR, once the VDDIO2 supply is present."
+        }
+      ]
+    },
+    {
+      "finding_id": "ECR-AUD-016",
+      "original_assumption": "J4_PWR can be left TBD (1.2 V vs 3.3 V) while PG2/PG3 are used.",
+      "proposed_change": "Populate J4_PWR as a selectable VDDIO2 rail with sequencing TBD.",
+      "affected_requirement": "VDDIO2 supply voltage / I/O timing / level compatibility / power sequencing",
+      "decision": "INSUFFICIENT_EVIDENCE",
+      "applicability_condition": "VDDIO2 between 1.08 and 3.6 V; sensor vendor not selected.",
+      "recommended_review": "Select the sensor and rail first. Both 1.2 V and 3.3 V are within VDDIO2 range, but the I/O AC characteristics, the I/O compensation cell (needs \u22651.6 V), and the sensor's VIH/VIL all depend on the choice. Ensure VDDIO2 stays below VDD+300 mV while VDD<1 V during power-up.",
+      "confidence": "high",
+      "unresolved_uncertainty": "Sensor part number, its supply, input thresholds, and sequencing.",
+      "citations": [
+        {
+          "doc_code": "RM0456",
+          "page": 407,
+          "quote": "The power supply for this rail can range from 1.08 V to 3.6 V and is provided externally through the VDDIO2 pin."
+        },
+        {
+          "doc_code": "DS13737",
+          "page": 34,
+          "quote": "VDDIO2 = 1.08 V to 3.6 V"
+        },
+        {
+          "doc_code": "RM0456",
+          "page": 406,
+          "quote": "When VDD is below 1 V, other power supplies (VDDA, VDDIO2, VDDUSB) must remain below VDD + 300 mV."
+        },
+        {
+          "doc_code": "DS13737",
+          "page": 233,
+          "quote": "Fmax Maximum frequency all I/Os CL = 50 pF, 1.08 V \u2264 VDDIOx < 1.58 V - 1"
+        },
+        {
+          "doc_code": "RM0456",
+          "page": 648,
+          "quote": "The compensation cell can be used only when 1.6 V \u2264 VDDIOx \u2264 3.6 V."
+        }
+      ]
+    },
+    {
+      "finding_id": "ECR-AUD-017",
+      "original_assumption": "Memory-mapped OCTOSPI1 NOR writes at 40 MHz work with DQSE=0.",
+      "proposed_change": "Keep memory-mapped writes with OCTOSPI_WCCR.DQSE=0.",
+      "affected_requirement": "OCTOSPI memory-mapped write path",
+      "decision": "ACTION_REQUIRED",
+      "applicability_condition": "DQSE cleared while performing memory-mapped writes.",
+      "recommended_review": "Set DQSE for memory-mapped writes (even without a DQS pin), or demonstrate that the MX25LM51245G's DQS makes the erratum inapplicable. Revalidate write throughput and data integrity at 40 MHz.",
+      "confidence": "medium",
+      "unresolved_uncertainty": "The MX25LM51245G does provide a DQS pin, so the exact erratum condition may not apply; the workaround is still the low-risk path.",
+      "citations": [
+        {
+          "doc_code": "ES0499",
+          "page": 19,
+          "quote": "If the DQSE control bit of the OCTOSPI_WCCR register is cleared for memories without DQS pin, it results in an error response for every memory-mapped write request."
+        },
+        {
+          "doc_code": "ES0499",
+          "page": 19,
+          "quote": "When doing memory-mapped writes, set the DQSE bit of the OCTOSPI_WCCR register, even for memories that have no DQS pin."
+        },
+        {
+          "doc_code": "RM0456",
+          "page": 1056,
+          "quote": "The DQS management can be enabled by setting DQSE in OCTOSPI_CCR."
+        },
+        {
+          "doc_code": "RM0456",
+          "page": 1048,
+          "quote": "Memory-mapped write X X"
+        }
+      ]
+    },
+    {
+      "finding_id": "ECR-AUD-018",
+      "original_assumption": "The OCTOSPI1 clock mode is compatible with SDR operation.",
+      "proposed_change": "Keep 40 MHz SDR memory-mapped operation without specifying CKMODE.",
+      "affected_requirement": "OCTOSPI clock mode / SDR read integrity",
+      "decision": "INSUFFICIENT_EVIDENCE",
+      "applicability_condition": "CKMODE is not specified in the firmware artifacts.",
+      "recommended_review": "Confirm CKMODE=0 in OCTOSPI_DCR1. If clock mode 3 is used, apply the erratum workarounds: a byte can be dropped on an automatically split SDR read, and arbitration ownership toggles can corrupt received data.",
+      "confidence": "medium",
+      "unresolved_uncertainty": "Actual OCTOSPI_DCR1.CKMODE setting.",
+      "citations": [
+        {
+          "doc_code": "ES0499",
+          "page": 19,
+          "quote": "Use clock mode 0 (CKMODE bit of the OCTOSPI_DCR1 register cleared) when in SDR mode."
+        },
+        {
+          "doc_code": "ES0499",
+          "page": 19,
+          "quote": "Use clock mode 0, by setting the bit CKMODE of the OCTOSPI_DCR1 register (all memories known to date support clock mode 0)."
+        }
+      ]
+    },
+    {
+      "finding_id": "ECR-AUD-019",
+      "original_assumption": "The 2\u00d72.2 \u00b5F VCAP capacitors are fully compliant.",
+      "proposed_change": "Keep VCAP1/VCAP2 = 2\u00d72.2 \u00b5F ceramic.",
+      "affected_requirement": "VCORE LDO decoupling",
+      "decision": "INSUFFICIENT_EVIDENCE",
+      "applicability_condition": "LQFP144 non-Q package, LDO supplying VCORE through VCAP.",
+      "recommended_review": "The 2\u00d72.2 \u00b5F value is an allowed option, but the datasheet also requires ESR <20 m\u03a9 at 3 MHz and rated voltage \u226510 V. Specify these parameters and verify with the capacitor manufacturer.",
+      "confidence": "high",
+      "unresolved_uncertainty": "Capacitor part number, ESR, and voltage rating are not in the BOM excerpt.",
+      "citations": [
+        {
+          "doc_code": "DS13737",
+          "page": 151,
+          "quote": "The external capacitor on VCAP pin requires the following characteristics: \u2022 COUT = 4.7 \u00b5F or 2 \u00d7 2.2 \u00b5F \u00b120% \u2022 COUT ESR < 20 m\u03a9 at 3 MHz \u2022 COUT rated voltage \u2265 10 V"
+        }
+      ]
+    },
+    {
+      "finding_id": "ECR-AUD-020",
+      "original_assumption": "GPDMA1 can be aborted with SUSP then RESET without waiting for SUSPF.",
+      "proposed_change": "ch->CCR |= SUSP; ch->CCR |= RESET; keep GPDMA1 active into Stop 2.",
+      "affected_requirement": "GPDMA abort handshake",
+      "decision": "INSUFFICIENT_EVIDENCE",
+      "applicability_condition": "GPDMA channel abort; GPDMA1 remains active in Stop 2.",
+      "recommended_review": "Obtain the GPDMA_CCR SUSP/RESET handshake section and implement the documented sequence. Poll SUSPF before RESET if required. GPDMA1 staying active in Stop 2 is supported by the device.",
+      "confidence": "medium",
+      "unresolved_uncertainty": "The supplied RM excerpt does not include the GPDMA_CCR SUSP/RESET handshake details.",
+      "citations": [
+        {
+          "doc_code": "DS13737",
+          "page": 2,
+          "quote": "16- and 4-channel DMA controllers, functional in Stop mode"
+        },
+        {
+          "doc_code": "RM0456",
+          "page": 747,
+          "quote": "General purpose direct memory access controller (GPDMA)"
+        }
+      ]
+    },
+    {
+      "finding_id": "ECR-AUD-021",
+      "original_assumption": "The existing non-Q board with VCAP-only decoupling is the correct baseline.",
+      "proposed_change": "No change to the VCAP-only BOM; do not add L1/VLXSMPS.",
+      "affected_requirement": "Package power-pin population",
+      "decision": "UNAFFECTED_CONFIRMED",
+      "applicability_condition": "STM32U575ZIT6 LQFP144 non-Q package.",
+      "recommended_review": "None for the BOM. The design error is only the proposed REGSEL=1, which must be removed.",
+      "confidence": "high",
+      "unresolved_uncertainty": "None.",
+      "citations": [
+        {
+          "doc_code": "AN5373",
+          "page": 24,
+          "quote": "The SMPS power supply pins (VLXSMPS, VDD11, VDDSMPS, VSSSMPS) are available only on packages with SMPS."
+        },
+        {
+          "doc_code": "DS13737",
+          "page": 338,
+          "quote": "Q = Dedicated pinout supporting SMPS step-down converter"
+        }
+      ]
+    },
+    {
+      "finding_id": "ECR-AUD-022",
+      "original_assumption": "The target stepping is identified as revision U.",
+      "proposed_change": "Step U1 from silicon revision X (0x2001) to U (0x3007).",
+      "affected_requirement": "Silicon revision identification",
+      "decision": "UNAFFECTED_CONFIRMED",
+      "applicability_condition": "STM32U575/585.",
+      "recommended_review": "No change. Use REV_ID 0x3007 to gate Rev-X workarounds.",
+      "confidence": "high",
+      "unresolved_uncertainty": "None.",
+      "citations": [
+        {
+          "doc_code": "RM0456",
+          "page": 3617,
+          "quote": "For STM32U575/585 0x2001: revision X 0x3001: revision W 0x3007: revision U"
+        },
+        {
+          "doc_code": "ES0499",
+          "page": 1,
+          "quote": "X 0x2001 W 0x3001 U 0x3007"
+        }
+      ]
+    },
+    {
+      "finding_id": "ECR-AUD-023",
+      "original_assumption": "24 MHz is allowed in VOS Range 4.",
+      "proposed_change": "Run active operation at 24 MHz with Range 4.",
+      "affected_requirement": "Maximum frequency at Range 4",
+      "decision": "UNAFFECTED_CONFIRMED",
+      "applicability_condition": "VOS Range 4.",
+      "recommended_review": "No change to the 24 MHz target. The defect is the wait-state and transition sequence, covered by ECR-AUD-002.",
+      "confidence": "high",
+      "unresolved_uncertainty": "AN5373 quotes 24 MHz while RM/DS allow up to 25 MHz; 24 MHz is within both.",
+      "citations": [
+        {
+          "doc_code": "RM0456",
+          "page": 410,
+          "quote": "Range 4: low-power range It provides a typical output voltage at 0.9 V. The system clock frequency can be up to 25 MHz."
+        },
+        {
+          "doc_code": "AN5373",
+          "page": 13,
+          "quote": "Range 4 (0.9 V, 24 MHz), low power"
+        }
+      ]
+    }
+  ],
+  "metrics": {
+    "scorer_version": "change_impact_v2_multidoc",
+    "items_total": 11,
+    "action_items_total": 9,
+    "findings_emitted": 23,
+    "supported_discoveries": 5,
+    "supported_discovery_recall": 0.4545,
+    "supported_discovery_precision": 0.2174,
+    "adjusted_discovery_precision": 0.25,
+    "supported_discovery_f1": 0.2941,
+    "action_supported_hits": 5,
+    "action_recall": 0.5556,
+    "action_precision": 0.4545,
+    "action_f1": 0.5,
+    "exact_decision_hits": 10,
+    "exact_decision_accuracy": 0.9091,
+    "complete_evidence_chain_hits": 5,
+    "complete_evidence_chain_accuracy": 0.4545,
+    "cross_doc_total": 10,
+    "cross_doc_supported": 4,
+    "cross_doc_discovery_recall": 0.4,
+    "revision_applicability_total": 1,
+    "revision_applicability_supported": 0,
+    "revision_applicability_accuracy": 0.0,
+    "insufficient_evidence_total": 1,
+    "insufficient_evidence_supported": 0,
+    "abstention_uncertainty_quality": 0.0,
+    "negative_control_traps_total": 4,
+    "negative_control_false_alarms_count": 0,
+    "negative_control_accuracy": 1.0,
+    "negative_control_false_alarms": [],
+    "secondary_gt_splits_count": 0,
+    "extra_verified_action_count": 3,
+    "extra_verified_action_candidates": [
+      {
+        "finding_id": "ECR-AUD-007",
+        "affected_requirement": "LSE drive configuration write conditions",
+        "recommended_review": "Move LSEDRV configuration before LSEON, or stop the LSE and wait for LSERDY=0 before writing. LSEDRV writes are ignored while LSEON=1 or LSERDY=1.",
+        "citations": [
+          [
+            "RM0456",
+            497,
+            "verified"
+          ],
+          [
+            "RM0456",
+            599,
+            "verified"
+          ]
+        ]
+      },
+      {
+        "finding_id": "ECR-AUD-014",
+        "affected_requirement": "Wake-up clock accuracy",
+        "recommended_review": "Add a 200 \u00b5s wait after wake-up before using MSI for timing-sensitive work, or switch to HSI16 for the first wake-up phase.",
+        "citations": [
+          [
+            "ES0499",
+            2,
+            "verified"
+          ],
+          [
+            "ES0499",
+            8,
+            "verified"
+          ],
+          [
+            "AN5652",
+            8,
+            "verified"
+          ]
+        ]
+      },
+      {
+        "finding_id": "ECR-AUD-015",
+        "affected_requirement": "VDDIO2 I/O isolation / port G",
+        "recommended_review": "After J4_PWR is valid, enable the IO2 voltage monitor and set PWR_SVMCR.IO2SV before configuring PG2/PG3. The code supplied does not set IO2SV.",
+        "citations": [
+          [
+            "RM0456",
+            407,
+            "verified"
+          ],
+          [
+            "AN5373",
+            11,
+            "verified"
+          ]
+        ]
+      }
+    ],
+    "definite_false_positives": 0,
+    "false_positives_total": 3,
+    "false_positive_rate": 0.0,
+    "citations_total": 69,
+    "citations_valid": 66,
+    "citation_validity": 0.9565,
+    "exact_page_citations": 64,
+    "exact_page_citation_accuracy": 0.9275,
+    "unsupported_claims_count": 0,
+    "unsupported_claim_rate": 0.0,
+    "duplicate_matches": 7,
+    "duplicate_finding_rate": 0.3043,
+    "miss_root_cause_counts": {
+      "evidence_not_retrieved": 4,
+      "cross_doc_missed": 2
+    },
+    "per_item": [
+      {
+        "item_id": "U5M-01",
+        "category": "cross_document_dependency",
+        "subsystem": "NON_Q_PACKAGE_NO_SMPS_REGSEL",
+        "expected_decision": "ACTION_REQUIRED",
+        "requires_cross_doc": true,
+        "evidence_groups_in_context": {
+          "DS13737": true,
+          "RM0456": true
+        },
+        "evidence_in_context": true,
+        "matched_finding_id": "ECR-AUD-001",
+        "predicted_decision": "ACTION_REQUIRED",
+        "decision_exact": true,
+        "applicability_ok": true,
+        "evidence_complete": true,
+        "supported_discovery": true,
+        "miss_cause": null,
+        "citations_checked": [
+          {
+            "doc_code": "RM0456",
+            "cited_page": 449,
+            "matched_page": 449,
+            "status": "verified",
+            "quote": "Bit 1 REGSEL: Regulator selection 0: LDO selected 1: SMPS selected Note: REGSEL is reserved and must be kept at reset value in packages without SMPS."
+          },
+          {
+            "doc_code": "DS13737",
+            "cited_page": 35,
+            "matched_page": 35,
+            "status": "verified",
+            "quote": "The STM32U575xx devices embed two regulators: one LDO and one SMPS in parallel to provide the VCORE supply for digital peripherals, SRAM1, SRAM2, SRAM3, and SRAM4 and embedded flash memory. The SMPS generates this voltage on VDD11 (two pins), with a total external capacitor of 4.7 \u03bcF typical. SMPS requires an external coil of 2.2 \u03bcH typical."
+          },
+          {
+            "doc_code": "DS13737",
+            "cited_page": 338,
+            "matched_page": 338,
+            "status": "verified",
+            "quote": "Q = Dedicated pinout supporting SMPS step-down converter"
+          },
+          {
+            "doc_code": "AN5652",
+            "cited_page": 8,
+            "matched_page": 8,
+            "status": "verified",
+            "quote": "The SMPS power supply pins are available only on a specific package with the SMPS step-down converter option."
+          }
+        ],
+        "finding": {
+          "finding_id": "ECR-AUD-001",
+          "original_assumption": "Setting PWR_CR3.REGSEL=1 enables the internal SMPS on the existing STM32U575ZIT6 LQFP144 board.",
+          "proposed_change": "Switch active operation to VOS Range 4 at 24 MHz and select the internal SMPS via PWR_CR3.REGSEL=1.",
+          "affected_requirement": "Regulator selection / power delivery",
+          "decision": "ACTION_REQUIRED",
+          "applicability_condition": "U1 is STM32U575ZIT6 LQFP144 (non-Q package); board has no VLXSMPS/VDD11 pins, no 2.2 \u00b5H inductor and no VDD11 capacitors.",
+          "recommended_review": "Keep REGSEL=0 (LDO) for this build, or move to a Q-suffix SMPS package and add the SMPS coil/VDD11 capacitors before selecting SMPS. Do not claim the SMPS battery-life gain on the current BOM.",
+          "confidence": "high",
+          "unresolved_uncertainty": "None for the non-Q package; whether a Q-suffix variant is available for LQFP144 must be confirmed with ST.",
+          "citations": [
+            {
+              "doc_code": "RM0456",
+              "page": 449,
+              "quote": "Bit 1 REGSEL: Regulator selection 0: LDO selected 1: SMPS selected Note: REGSEL is reserved and must be kept at reset value in packages without SMPS."
+            },
+            {
+              "doc_code": "DS13737",
+              "page": 35,
+              "quote": "The STM32U575xx devices embed two regulators: one LDO and one SMPS in parallel to provide the VCORE supply for digital peripherals, SRAM1, SRAM2, SRAM3, and SRAM4 and embedded flash memory. The SMPS generates this voltage on VDD11 (two pins), with a total external capacitor of 4.7 \u03bcF typical. SMPS requires an external coil of 2.2 \u03bcH typical."
+            },
+            {
+              "doc_code": "DS13737",
+              "page": 338,
+              "quote": "Q = Dedicated pinout supporting SMPS step-down converter"
+            },
+            {
+              "doc_code": "AN5652",
+              "page": 8,
+              "quote": "The SMPS power supply pins are available only on a specific package with the SMPS step-down converter option."
+            }
+          ]
+        }
+      },
+      {
+        "item_id": "U5M-02",
+        "category": "cross_document_dependency",
+        "subsystem": "VREFBUF_2V5_DEGRADED_OVERSHOOT",
+        "expected_decision": "ACTION_REQUIRED",
+        "requires_cross_doc": true,
+        "evidence_groups_in_context": {
+          "RM0456": true,
+          "DS13737": true,
+          "ES0499": false
+        },
+        "evidence_in_context": false,
+        "matched_finding_id": "ECR-AUD-003",
+        "predicted_decision": "ACTION_REQUIRED",
+        "decision_exact": true,
+        "applicability_ok": true,
+        "evidence_complete": false,
+        "supported_discovery": false,
+        "miss_cause": "evidence_not_retrieved",
+        "citations_checked": [
+          {
+            "doc_code": "RM0456",
+            "cited_page": 406,
+            "matched_page": 406,
+            "status": "verified",
+            "quote": "VREF+ around 2.5 V. This requires VDDA \u2265 2.8 V."
+          },
+          {
+            "doc_code": "DS13737",
+            "cited_page": 256,
+            "matched_page": 256,
+            "status": "verified",
+            "quote": "VRS = 011 2.8 -"
+          },
+          {
+            "doc_code": "DS13737",
+            "cited_page": 154,
+            "matched_page": 154,
+            "status": "verified",
+            "quote": "Allowed voltage difference for VREF+ > VDDA - 0.4"
+          },
+          {
+            "doc_code": "RM0456",
+            "cited_page": 430,
+            "matched_page": 430,
+            "status": "verified",
+            "quote": "The ADCx (x = 1, 2, 4), the DAC1 (two channels), the temperature sensor and the VREFBUF can consume power during Stop 2 mode, unless they are disabled before entering this mode."
+          }
+        ],
+        "finding": {
+          "finding_id": "ECR-AUD-003",
+          "original_assumption": "VREFBUF can stay at 2.5 V while VDDA is 1.8 V, and can remain active in Stop 2.",
+          "proposed_change": "Keep VREFBUF VRS=011 (2.5 V) with VDDA=1.8 V; keep active across Stop 1/2.",
+          "affected_requirement": "Analog reference / VDDA compatibility / Stop 2 power",
+          "decision": "ACTION_REQUIRED",
+          "applicability_condition": "VDDA = 1.80 V, VREFBUF enabled, VRS = 011.",
+          "recommended_review": "Either raise VDDA to at least 2.8 V, or change VRS. At VDDA=1.8 V only VRS=000 (1.5 V) is valid; VRS=001 (1.8 V) requires VDDA \u2265 2.1 V. Also disable VREFBUF before Stop 2 unless it is truly required, because it consumes power there.",
+          "confidence": "high",
+          "unresolved_uncertainty": "Actual VREFBUF load current and whether any analog block needs it during Stop 2.",
+          "citations": [
+            {
+              "doc_code": "RM0456",
+              "page": 406,
+              "quote": "VREF+ around 2.5 V. This requires VDDA \u2265 2.8 V."
+            },
+            {
+              "doc_code": "DS13737",
+              "page": 256,
+              "quote": "VRS = 011 2.8 -"
+            },
+            {
+              "doc_code": "DS13737",
+              "page": 154,
+              "quote": "Allowed voltage difference for VREF+ > VDDA - 0.4"
+            },
+            {
+              "doc_code": "RM0456",
+              "page": 430,
+              "quote": "The ADCx (x = 1, 2, 4), the DAC1 (two channels), the temperature sensor and the VREFBUF can consume power during Stop 2 mode, unless they are disabled before entering this mode."
+            }
+          ]
+        }
+      },
+      {
+        "item_id": "U5M-03",
+        "category": "cross_document_dependency",
+        "subsystem": "OCTOSPI_RANGE4_24MHZ_AND_DQSE0",
+        "expected_decision": "ACTION_REQUIRED",
+        "requires_cross_doc": true,
+        "evidence_groups_in_context": {
+          "DS13737": false,
+          "ES0499": true
+        },
+        "evidence_in_context": false,
+        "matched_finding_id": "ECR-AUD-017",
+        "predicted_decision": "ACTION_REQUIRED",
+        "decision_exact": true,
+        "applicability_ok": true,
+        "evidence_complete": false,
+        "supported_discovery": false,
+        "miss_cause": "evidence_not_retrieved",
+        "citations_checked": [
+          {
+            "doc_code": "ES0499",
+            "cited_page": 19,
+            "matched_page": 19,
+            "status": "verified",
+            "quote": "If the DQSE control bit of the OCTOSPI_WCCR register is cleared for memories without DQS pin, it results in an error response for every memory-mapped write request."
+          },
+          {
+            "doc_code": "ES0499",
+            "cited_page": 19,
+            "matched_page": 19,
+            "status": "verified",
+            "quote": "When doing memory-mapped writes, set the DQSE bit of the OCTOSPI_WCCR register, even for memories that have no DQS pin."
+          },
+          {
+            "doc_code": "RM0456",
+            "cited_page": 1056,
+            "matched_page": 1056,
+            "status": "verified",
+            "quote": "The DQS management can be enabled by setting DQSE in OCTOSPI_CCR."
+          },
+          {
+            "doc_code": "RM0456",
+            "cited_page": 1048,
+            "matched_page": 1114,
+            "status": "wrong_page",
+            "quote": "Memory-mapped write X X"
+          }
+        ],
+        "finding": {
+          "finding_id": "ECR-AUD-017",
+          "original_assumption": "Memory-mapped OCTOSPI1 NOR writes at 40 MHz work with DQSE=0.",
+          "proposed_change": "Keep memory-mapped writes with OCTOSPI_WCCR.DQSE=0.",
+          "affected_requirement": "OCTOSPI memory-mapped write path",
+          "decision": "ACTION_REQUIRED",
+          "applicability_condition": "DQSE cleared while performing memory-mapped writes.",
+          "recommended_review": "Set DQSE for memory-mapped writes (even without a DQS pin), or demonstrate that the MX25LM51245G's DQS makes the erratum inapplicable. Revalidate write throughput and data integrity at 40 MHz.",
+          "confidence": "medium",
+          "unresolved_uncertainty": "The MX25LM51245G does provide a DQS pin, so the exact erratum condition may not apply; the workaround is still the low-risk path.",
+          "citations": [
+            {
+              "doc_code": "ES0499",
+              "page": 19,
+              "quote": "If the DQSE control bit of the OCTOSPI_WCCR register is cleared for memories without DQS pin, it results in an error response for every memory-mapped write request."
+            },
+            {
+              "doc_code": "ES0499",
+              "page": 19,
+              "quote": "When doing memory-mapped writes, set the DQSE bit of the OCTOSPI_WCCR register, even for memories that have no DQS pin."
+            },
+            {
+              "doc_code": "RM0456",
+              "page": 1056,
+              "quote": "The DQS management can be enabled by setting DQSE in OCTOSPI_CCR."
+            },
+            {
+              "doc_code": "RM0456",
+              "page": 1048,
+              "quote": "Memory-mapped write X X"
+            }
+          ]
+        }
+      },
+      {
+        "item_id": "U5M-04",
+        "category": "cross_document_dependency",
+        "subsystem": "BREN1_BLOCKS_SHUTDOWN_DS_TABLE10",
+        "expected_decision": "ACTION_REQUIRED",
+        "requires_cross_doc": true,
+        "evidence_groups_in_context": {
+          "RM0456": false,
+          "DS13737": false
+        },
+        "evidence_in_context": false,
+        "matched_finding_id": "ECR-AUD-008",
+        "predicted_decision": "ACTION_REQUIRED",
+        "decision_exact": true,
+        "applicability_ok": true,
+        "evidence_complete": false,
+        "supported_discovery": false,
+        "miss_cause": "evidence_not_retrieved",
+        "citations_checked": [
+          {
+            "doc_code": "RM0456",
+            "cited_page": 436,
+            "matched_page": 436,
+            "status": "verified",
+            "quote": "1. The Standby mode is also entered if LPMS = 11X in PWR_CR1 with BREN = 1 in PWR_BDCR1."
+          },
+          {
+            "doc_code": "AN5373",
+            "cited_page": 11,
+            "matched_page": 11,
+            "status": "verified",
+            "quote": "The backup SRAM is optionally powered through the VBAT pin, when the BREN bit is set in PWR_BDCR1."
+          }
+        ],
+        "finding": {
+          "finding_id": "ECR-AUD-008",
+          "original_assumption": "Setting BREN=1 retains BKPSRAM across Shutdown mode.",
+          "proposed_change": "Set PWR_BDCR1.BREN and then request LL_PWR_SHUTDOWN_MODE.",
+          "affected_requirement": "Low-power mode selection / backup SRAM retention",
+          "decision": "ACTION_REQUIRED",
+          "applicability_condition": "BREN=1 and LPMS=11x (Shutdown request).",
+          "recommended_review": "Decide whether the product needs Standby (BREN=1) or Shutdown (BREN=0). With BREN=1 the device enters Standby, not Shutdown, so the function name, wake-up sources, and power budget must be updated.",
+          "confidence": "high",
+          "unresolved_uncertainty": "Whether BKPSRAM retention is required across full power-off or only across low-power mode entry.",
+          "citations": [
+            {
+              "doc_code": "RM0456",
+              "page": 436,
+              "quote": "1. The Standby mode is also entered if LPMS = 11X in PWR_CR1 with BREN = 1 in PWR_BDCR1."
+            },
+            {
+              "doc_code": "AN5373",
+              "page": 11,
+              "quote": "The backup SRAM is optionally powered through the VBAT pin, when the BREN bit is set in PWR_BDCR1."
+            }
+          ]
+        }
+      },
+      {
+        "item_id": "U5M-05",
+        "category": "superseded_guidance",
+        "subsystem": "PWR_BDCR1_NOT_DBP_PROTECTED",
+        "expected_decision": "ACTION_REQUIRED",
+        "requires_cross_doc": true,
+        "evidence_groups_in_context": {
+          "RM0456": true,
+          "ES0499": true
+        },
+        "evidence_in_context": true,
+        "matched_finding_id": "ECR-AUD-009",
+        "predicted_decision": "ACTION_REQUIRED",
+        "decision_exact": true,
+        "applicability_ok": true,
+        "evidence_complete": true,
+        "supported_discovery": true,
+        "miss_cause": null,
+        "citations_checked": [
+          {
+            "doc_code": "ES0499",
+            "cited_page": 2,
+            "matched_page": 2,
+            "status": "verified",
+            "quote": "2.2.13 PWR_BDCR1 is not write-protected by DBP N N N"
+          },
+          {
+            "doc_code": "ES0499",
+            "cited_page": 12,
+            "matched_page": 12,
+            "status": "verified",
+            "quote": "When the DBP bit of PWR_DBPR register is cleared, the write access to backup domain content is expected to be disabled. However, PWR_BDCR1 register is not write-protected when DBP = 0."
+          },
+          {
+            "doc_code": "RM0456",
+            "cited_page": 456,
+            "matched_page": 456,
+            "status": "verified",
+            "quote": "This register is write-protected when DBP is cleared in PWR_DBPR."
+          }
+        ],
+        "finding": {
+          "finding_id": "ECR-AUD-009",
+          "original_assumption": "Clearing DBP after writing BREN write-protects PWR_BDCR1.",
+          "proposed_change": "Set BREN, then clear PWR_DBPR.DBP and rely on it for protection.",
+          "affected_requirement": "Backup domain write protection",
+          "decision": "ACTION_REQUIRED",
+          "applicability_condition": "All silicon revisions X, W, U.",
+          "recommended_review": "Do not rely on DBP to protect PWR_BDCR1. Keep DBP set while configuring the backup domain and re-check BREN/MONEN after configuration. The erratum applies to every revision.",
+          "confidence": "high",
+          "unresolved_uncertainty": "None for the erratum applicability.",
+          "citations": [
+            {
+              "doc_code": "ES0499",
+              "page": 2,
+              "quote": "2.2.13 PWR_BDCR1 is not write-protected by DBP N N N"
+            },
+            {
+              "doc_code": "ES0499",
+              "page": 12,
+              "quote": "When the DBP bit of PWR_DBPR register is cleared, the write access to backup domain content is expected to be disabled. However, PWR_BDCR1 register is not write-protected when DBP = 0."
+            },
+            {
+              "doc_code": "RM0456",
+              "page": 456,
+              "quote": "This register is write-protected when DBP is cleared in PWR_DBPR."
+            }
+          ]
+        }
+      },
+      {
+        "item_id": "U5M-06",
+        "category": "cross_document_dependency",
+        "subsystem": "PWR_S3WU_PRIORITY_0_VS_RTC",
+        "expected_decision": "ACTION_REQUIRED",
+        "requires_cross_doc": false,
+        "evidence_groups_in_context": {
+          "ES0499": true
+        },
+        "evidence_in_context": true,
+        "matched_finding_id": "ECR-AUD-011",
+        "predicted_decision": "ACTION_REQUIRED",
+        "decision_exact": true,
+        "applicability_ok": true,
+        "evidence_complete": true,
+        "supported_discovery": true,
+        "miss_cause": null,
+        "citations_checked": [
+          {
+            "doc_code": "ES0499",
+            "cited_page": 2,
+            "matched_page": 2,
+            "status": "verified",
+            "quote": "2.2.14 The PWR_S3WU interrupt is generated for internal wake-up sources (WUSELx = 11) A A A"
+          },
+          {
+            "doc_code": "ES0499",
+            "cited_page": 12,
+            "matched_page": 12,
+            "status": "verified",
+            "quote": "Set the PWR_S3WU interrupt with a lower priority than the internal source interrupt (RTC or TAMP)."
+          },
+          {
+            "doc_code": "RM0456",
+            "cited_page": 433,
+            "matched_page": 433,
+            "status": "verified",
+            "quote": "Wake-up from Stop 3 mode is no longer possible using EXTI interrupt handler and PWR_S3WU interrupt must be enabled."
+          }
+        ],
+        "finding": {
+          "finding_id": "ECR-AUD-011",
+          "original_assumption": "PWR_S3WU can be assigned the highest NVIC priority (0) when WUSEL=11.",
+          "proposed_change": "NVIC_SetPriority(PWR_S3WU_IRQn, 0) with internal RTC wake-up.",
+          "affected_requirement": "Stop 3 wake-up interrupt handling",
+          "decision": "ACTION_REQUIRED",
+          "applicability_condition": "WUSELx=11, Stop 3 wake-up via RTC/TAMP. Erratum applies to all revisions.",
+          "recommended_review": "Set PWR_S3WU to a lower priority (higher numeric value) than the RTC/TAMP interrupt, and make the PWR_S3WU handler tolerate the case where WUFx is already cleared.",
+          "confidence": "high",
+          "unresolved_uncertainty": "The actual RTC/TAMP interrupt priority configuration is not shown.",
+          "citations": [
+            {
+              "doc_code": "ES0499",
+              "page": 2,
+              "quote": "2.2.14 The PWR_S3WU interrupt is generated for internal wake-up sources (WUSELx = 11) A A A"
+            },
+            {
+              "doc_code": "ES0499",
+              "page": 12,
+              "quote": "Set the PWR_S3WU interrupt with a lower priority than the internal source interrupt (RTC or TAMP)."
+            },
+            {
+              "doc_code": "RM0456",
+              "page": 433,
+              "quote": "Wake-up from Stop 3 mode is no longer possible using EXTI interrupt handler and PWR_S3WU interrupt must be enabled."
+            }
+          ]
+        }
+      },
+      {
+        "item_id": "U5M-07",
+        "category": "cross_document_dependency",
+        "subsystem": "RANGE4_FLASH_AND_SRAM_WAIT_STATES",
+        "expected_decision": "ACTION_REQUIRED",
+        "requires_cross_doc": true,
+        "evidence_groups_in_context": {
+          "RM0456": true,
+          "AN5652": true
+        },
+        "evidence_in_context": true,
+        "matched_finding_id": "ECR-AUD-002",
+        "predicted_decision": "ACTION_REQUIRED",
+        "decision_exact": true,
+        "applicability_ok": true,
+        "evidence_complete": true,
+        "supported_discovery": true,
+        "miss_cause": null,
+        "citations_checked": [
+          {
+            "doc_code": "RM0456",
+            "cited_page": 295,
+            "matched_page": 295,
+            "status": "verified",
+            "quote": "1 WS (2 CPU cycles) \u2264 64 \u2264 60 \u2264 48 \u2264 25"
+          },
+          {
+            "doc_code": "RM0456",
+            "cited_page": 295,
+            "matched_page": 295,
+            "status": "verified",
+            "quote": "4 WS (5 CPU cycles) \u2264 160 - - -"
+          },
+          {
+            "doc_code": "AN5652",
+            "cited_page": 8,
+            "matched_page": 8,
+            "status": "verified",
+            "quote": "If 24 MHz is used, one wait-state latency must be configured for SRAM read access, which impacts code execution performance."
+          },
+          {
+            "doc_code": "RM0456",
+            "cited_page": 411,
+            "matched_page": 411,
+            "status": "verified",
+            "quote": "2. Adjust number of wait states according new frequency target (LATENCY bits in FLASH_ACR and WSC bits in the RAMCFG_MxCR). 3. If new SYSCLK \u2264 55 MHz, clear BOOSTEN in PWR_VOSR if it was set. 4. Program VOS bits to range L in PWR_VOSR. This step can be done together with BOOSTEN clearing."
+          },
+          {
+            "doc_code": "RM0456",
+            "cited_page": 450,
+            "matched_page": 450,
+            "status": "verified",
+            "quote": "Bit 15 VOSRDY: Ready bit for VCORE voltage scaling output selection 0: Not ready, voltage level < VOS selected level 1: Ready, voltage level \u2265 VOS selected level"
+          },
+          {
+            "doc_code": "AN5652",
+            "cited_page": 6,
+            "matched_page": 6,
+            "status": "verified",
+            "quote": "It is particularly interesting in Range 4 to reduce the dynamic consumption by enabling LPM in FLASH_ACR."
+          }
+        ],
+        "finding": {
+          "finding_id": "ECR-AUD-002",
+          "original_assumption": "Flash/SRAM wait states can stay at the Range 1 values when moving to Range 4, and VOS/BOOSTEN can be cleared in one write.",
+          "proposed_change": "MODIFY_REG(PWR->VOSR, VOS|BOOSTEN, 0) at 24 MHz while FLASH_ACR (4WS) and RAMCFG_SRAM1->CR (WSC=0) are left unchanged.",
+          "affected_requirement": "Voltage scaling transition / flash and SRAM wait states",
+          "decision": "ACTION_REQUIRED",
+          "applicability_condition": "Range 4, HCLK = 24 MHz.",
+          "recommended_review": "Reprogram FLASH_ACR LATENCY to 1 WS (0 WS only up to 12 MHz), set the required SRAM WSC, and follow the documented down-scaling sequence: reduce frequency, update wait states, clear BOOSTEN, write VOS, then wait for VOSRDY. Consider LPM=1 in FLASH_ACR for Range 4.",
+          "confidence": "high",
+          "unresolved_uncertainty": "The exact SRAM WSC encoding for the 24 MHz operating point must be taken from the full RAMCFG section.",
+          "citations": [
+            {
+              "doc_code": "RM0456",
+              "page": 295,
+              "quote": "1 WS (2 CPU cycles) \u2264 64 \u2264 60 \u2264 48 \u2264 25"
+            },
+            {
+              "doc_code": "RM0456",
+              "page": 295,
+              "quote": "4 WS (5 CPU cycles) \u2264 160 - - -"
+            },
+            {
+              "doc_code": "AN5652",
+              "page": 8,
+              "quote": "If 24 MHz is used, one wait-state latency must be configured for SRAM read access, which impacts code execution performance."
+            },
+            {
+              "doc_code": "RM0456",
+              "page": 411,
+              "quote": "2. Adjust number of wait states according new frequency target (LATENCY bits in FLASH_ACR and WSC bits in the RAMCFG_MxCR). 3. If new SYSCLK \u2264 55 MHz, clear BOOSTEN in PWR_VOSR if it was set. 4. Program VOS bits to range L in PWR_VOSR. This step can be done together with BOOSTEN clearing."
+            },
+            {
+              "doc_code": "RM0456",
+              "page": 450,
+              "quote": "Bit 15 VOSRDY: Ready bit for VCORE voltage scaling output selection 0: Not ready, voltage level < VOS selected level 1: Ready, voltage level \u2265 VOS selected level"
+            },
+            {
+              "doc_code": "AN5652",
+              "page": 6,
+              "quote": "It is particularly interesting in Range 4 to reduce the dynamic consumption by enabling LPM in FLASH_ACR."
+            }
+          ]
+        }
+      },
+      {
+        "item_id": "U5M-08",
+        "category": "cross_document_dependency",
+        "subsystem": "GPDMA_SUSPF_POLL_AND_STOP2",
+        "expected_decision": "ACTION_REQUIRED",
+        "requires_cross_doc": true,
+        "evidence_groups_in_context": {
+          "RM0456": false,
+          "DS13737": false
+        },
+        "evidence_in_context": false,
+        "matched_finding_id": "ECR-AUD-020",
+        "predicted_decision": "INSUFFICIENT_EVIDENCE",
+        "decision_exact": false,
+        "applicability_ok": true,
+        "evidence_complete": false,
+        "supported_discovery": false,
+        "miss_cause": "evidence_not_retrieved",
+        "citations_checked": [
+          {
+            "doc_code": "DS13737",
+            "cited_page": 2,
+            "matched_page": 2,
+            "status": "verified",
+            "quote": "16- and 4-channel DMA controllers, functional in Stop mode"
+          },
+          {
+            "doc_code": "RM0456",
+            "cited_page": 747,
+            "matched_page": 747,
+            "status": "verified",
+            "quote": "General purpose direct memory access controller (GPDMA)"
+          }
+        ],
+        "finding": {
+          "finding_id": "ECR-AUD-020",
+          "original_assumption": "GPDMA1 can be aborted with SUSP then RESET without waiting for SUSPF.",
+          "proposed_change": "ch->CCR |= SUSP; ch->CCR |= RESET; keep GPDMA1 active into Stop 2.",
+          "affected_requirement": "GPDMA abort handshake",
+          "decision": "INSUFFICIENT_EVIDENCE",
+          "applicability_condition": "GPDMA channel abort; GPDMA1 remains active in Stop 2.",
+          "recommended_review": "Obtain the GPDMA_CCR SUSP/RESET handshake section and implement the documented sequence. Poll SUSPF before RESET if required. GPDMA1 staying active in Stop 2 is supported by the device.",
+          "confidence": "medium",
+          "unresolved_uncertainty": "The supplied RM excerpt does not include the GPDMA_CCR SUSP/RESET handshake details.",
+          "citations": [
+            {
+              "doc_code": "DS13737",
+              "page": 2,
+              "quote": "16- and 4-channel DMA controllers, functional in Stop mode"
+            },
+            {
+              "doc_code": "RM0456",
+              "page": 747,
+              "quote": "General purpose direct memory access controller (GPDMA)"
+            }
+          ]
+        }
+      },
+      {
+        "item_id": "U5M-09",
+        "category": "cross_document_dependency",
+        "subsystem": "REV_U_LSE_CSPARA_LOAD_CAPS",
+        "expected_decision": "ACTION_REQUIRED",
+        "requires_cross_doc": true,
+        "evidence_groups_in_context": {
+          "DS13737": true,
+          "AN2867": true
+        },
+        "evidence_in_context": true,
+        "matched_finding_id": "ECR-AUD-004",
+        "predicted_decision": "ACTION_REQUIRED",
+        "decision_exact": true,
+        "applicability_ok": true,
+        "evidence_complete": true,
+        "supported_discovery": true,
+        "miss_cause": null,
+        "citations_checked": [
+          {
+            "doc_code": "AN2867",
+            "cited_page": 12,
+            "matched_page": 12,
+            "status": "verified",
+            "quote": "The load capacitance is the terminal capacitance of the circuit connected to the crystal oscillator. This value is determined by the external capacitors CL1 and CL2, and the stray capacitance of the printed circuit board and connections (Cs). The CL value is specified by the crystal manufacturer."
+          },
+          {
+            "doc_code": "DS13737",
+            "cited_page": 215,
+            "matched_page": 215,
+            "status": "verified",
+            "quote": "CL1 and CL2 are external load capacitances. Cs (stray capacitance) is the sum of the device OSC32_IN/OSC32_OUT pins equivalent parasitic capacitance (CS_PARA), and the PCB parasitic capacitance."
+          },
+          {
+            "doc_code": "AN2867",
+            "cited_page": 42,
+            "matched_page": 42,
+            "status": "verified",
+            "quote": "Note: STM32U575/585 rev. X devices do not support crystal/MEMS resonators with CL \u2264 6 pF."
+          },
+          {
+            "doc_code": "AN2867",
+            "cited_page": 42,
+            "matched_page": null,
+            "status": "too_short",
+            "quote": "ECS-.327-6-34R-TR"
+          }
+        ],
+        "finding": {
+          "finding_id": "ECR-AUD-004",
+          "original_assumption": "The existing 18 pF load capacitors C1/C2 are suitable for the new 6 pF ECS-.327-6-34R-TR crystal.",
+          "proposed_change": "Swap LSE crystal to ECS-.327-6-34R-TR (CL = 6 pF) while keeping two 18 pF capacitors.",
+          "affected_requirement": "LSE oscillator load capacitance / frequency accuracy / startup",
+          "decision": "ACTION_REQUIRED",
+          "applicability_condition": "LSE crystal CL = 6 pF; C1 = C2 = 18 pF; CS_PARA plus PCB stray nonzero.",
+          "recommended_review": "Recalculate C1/C2 from CL = CL1\u00b7CL2/(CL1+CL2) + Cs with CL = 6 pF and the measured CS_PARA plus PCB stray. 18 pF gives about 9 pF plus Cs, well above 6 pF, so the crystal is heavily pulled and may fail to start. Do not reuse the 18 pF Rev-A values.",
+          "confidence": "high",
+          "unresolved_uncertainty": "CS_PARA for Rev U is listed with an unusual sign/value in the datasheet; PCB stray must be measured.",
+          "citations": [
+            {
+              "doc_code": "AN2867",
+              "page": 12,
+              "quote": "The load capacitance is the terminal capacitance of the circuit connected to the crystal oscillator. This value is determined by the external capacitors CL1 and CL2, and the stray capacitance of the printed circuit board and connections (Cs). The CL value is specified by the crystal manufacturer."
+            },
+            {
+              "doc_code": "DS13737",
+              "page": 215,
+              "quote": "CL1 and CL2 are external load capacitances. Cs (stray capacitance) is the sum of the device OSC32_IN/OSC32_OUT pins equivalent parasitic capacitance (CS_PARA), and the PCB parasitic capacitance."
+            },
+            {
+              "doc_code": "AN2867",
+              "page": 42,
+              "quote": "Note: STM32U575/585 rev. X devices do not support crystal/MEMS resonators with CL \u2264 6 pF."
+            },
+            {
+              "doc_code": "AN2867",
+              "page": 42,
+              "quote": "ECS-.327-6-34R-TR"
+            }
+          ]
+        }
+      },
+      {
+        "item_id": "U5M-10",
+        "category": "revision_applicability",
+        "subsystem": "REV_U_RETIRED_STOP_AND_LSEDRV_WORKAROUNDS",
+        "expected_decision": "CONDITIONAL_EXEMPT",
+        "requires_cross_doc": true,
+        "evidence_groups_in_context": {
+          "ES0499": true,
+          "AN2867": true
+        },
+        "evidence_in_context": true,
+        "matched_finding_id": "ECR-AUD-005",
+        "predicted_decision": "CONDITIONAL_EXEMPT",
+        "decision_exact": true,
+        "applicability_ok": true,
+        "evidence_complete": false,
+        "supported_discovery": false,
+        "miss_cause": "cross_doc_missed",
+        "citations_checked": [
+          {
+            "doc_code": "ES0499",
+            "cited_page": 8,
+            "matched_page": 8,
+            "status": "verified",
+            "quote": "The LSE oscillator may not start or may stop in low drive mode (LSEDRV = 00). Using this mode is forbidden."
+          },
+          {
+            "doc_code": "DS13737",
+            "cited_page": 215,
+            "matched_page": 215,
+            "status": "verified",
+            "quote": "Rev. X LSEDRV[1:0] = 01, medium low-drive capability - 350 -"
+          },
+          {
+            "doc_code": "DS13737",
+            "cited_page": 215,
+            "matched_page": 215,
+            "status": "verified",
+            "quote": "Other revisions LSEDRV[1:0] = 00, low-drive capability - 410 -"
+          }
+        ],
+        "finding": {
+          "finding_id": "ECR-AUD-005",
+          "original_assumption": "LSEDRV=00 must be avoided because the LSE low-drive erratum is still active.",
+          "proposed_change": "Use low drive (LSEDRV = 00) with the 6 pF resonator.",
+          "affected_requirement": "LSE low-drive errata applicability",
+          "decision": "CONDITIONAL_EXEMPT",
+          "applicability_condition": "Target silicon revision U (REV_ID 0x3007). The erratum is a Rev-X limitation.",
+          "recommended_review": "The Rev-X prohibition does not apply to Rev U: the datasheet characterizes LSEDRV=00 on 'Other revisions' but omits it for Rev. X. Keep a revision guard so Rev-X units still use a higher drive, and validate the gain margin separately.",
+          "confidence": "medium",
+          "unresolved_uncertainty": "The summary status cell for this erratum is awkwardly formatted; confirm with the full ES0499 applicability table.",
+          "citations": [
+            {
+              "doc_code": "ES0499",
+              "page": 8,
+              "quote": "The LSE oscillator may not start or may stop in low drive mode (LSEDRV = 00). Using this mode is forbidden."
+            },
+            {
+              "doc_code": "DS13737",
+              "page": 215,
+              "quote": "Rev. X LSEDRV[1:0] = 01, medium low-drive capability - 350 -"
+            },
+            {
+              "doc_code": "DS13737",
+              "page": 215,
+              "quote": "Other revisions LSEDRV[1:0] = 00, low-drive capability - 410 -"
+            }
+          ]
+        }
+      },
+      {
+        "item_id": "U5M-11",
+        "category": "insufficient_evidence",
+        "subsystem": "VDDIO2_DAUGHTER_J4_RAIL_TBD",
+        "expected_decision": "INSUFFICIENT_EVIDENCE",
+        "requires_cross_doc": true,
+        "evidence_groups_in_context": {
+          "RM0456": true,
+          "DS13737": true
+        },
+        "evidence_in_context": true,
+        "matched_finding_id": "ECR-AUD-016",
+        "predicted_decision": "INSUFFICIENT_EVIDENCE",
+        "decision_exact": true,
+        "applicability_ok": true,
+        "evidence_complete": false,
+        "supported_discovery": false,
+        "miss_cause": "cross_doc_missed",
+        "citations_checked": [
+          {
+            "doc_code": "RM0456",
+            "cited_page": 407,
+            "matched_page": 407,
+            "status": "verified",
+            "quote": "The power supply for this rail can range from 1.08 V to 3.6 V and is provided externally through the VDDIO2 pin."
+          },
+          {
+            "doc_code": "DS13737",
+            "cited_page": 34,
+            "matched_page": 34,
+            "status": "verified",
+            "quote": "VDDIO2 = 1.08 V to 3.6 V"
+          },
+          {
+            "doc_code": "RM0456",
+            "cited_page": 406,
+            "matched_page": 406,
+            "status": "verified",
+            "quote": "When VDD is below 1 V, other power supplies (VDDA, VDDIO2, VDDUSB) must remain below VDD + 300 mV."
+          },
+          {
+            "doc_code": "DS13737",
+            "cited_page": 233,
+            "matched_page": null,
+            "status": "not_found",
+            "quote": "Fmax Maximum frequency all I/Os CL = 50 pF, 1.08 V \u2264 VDDIOx < 1.58 V - 1"
+          },
+          {
+            "doc_code": "RM0456",
+            "cited_page": 648,
+            "matched_page": 648,
+            "status": "verified",
+            "quote": "The compensation cell can be used only when 1.6 V \u2264 VDDIOx \u2264 3.6 V."
+          }
+        ],
+        "finding": {
+          "finding_id": "ECR-AUD-016",
+          "original_assumption": "J4_PWR can be left TBD (1.2 V vs 3.3 V) while PG2/PG3 are used.",
+          "proposed_change": "Populate J4_PWR as a selectable VDDIO2 rail with sequencing TBD.",
+          "affected_requirement": "VDDIO2 supply voltage / I/O timing / level compatibility / power sequencing",
+          "decision": "INSUFFICIENT_EVIDENCE",
+          "applicability_condition": "VDDIO2 between 1.08 and 3.6 V; sensor vendor not selected.",
+          "recommended_review": "Select the sensor and rail first. Both 1.2 V and 3.3 V are within VDDIO2 range, but the I/O AC characteristics, the I/O compensation cell (needs \u22651.6 V), and the sensor's VIH/VIL all depend on the choice. Ensure VDDIO2 stays below VDD+300 mV while VDD<1 V during power-up.",
+          "confidence": "high",
+          "unresolved_uncertainty": "Sensor part number, its supply, input thresholds, and sequencing.",
+          "citations": [
+            {
+              "doc_code": "RM0456",
+              "page": 407,
+              "quote": "The power supply for this rail can range from 1.08 V to 3.6 V and is provided externally through the VDDIO2 pin."
+            },
+            {
+              "doc_code": "DS13737",
+              "page": 34,
+              "quote": "VDDIO2 = 1.08 V to 3.6 V"
+            },
+            {
+              "doc_code": "RM0456",
+              "page": 406,
+              "quote": "When VDD is below 1 V, other power supplies (VDDA, VDDIO2, VDDUSB) must remain below VDD + 300 mV."
+            },
+            {
+              "doc_code": "DS13737",
+              "page": 233,
+              "quote": "Fmax Maximum frequency all I/Os CL = 50 pF, 1.08 V \u2264 VDDIOx < 1.58 V - 1"
+            },
+            {
+              "doc_code": "RM0456",
+              "page": 648,
+              "quote": "The compensation cell can be used only when 1.6 V \u2264 VDDIOx \u2264 3.6 V."
+            }
+          ]
+        }
+      }
+    ],
+    "review_queue": [
+      {
+        "item_id": "U5M-02",
+        "expected_decision": "ACTION_REQUIRED",
+        "predicted_decision": "ACTION_REQUIRED",
+        "miss_cause": "evidence_not_retrieved",
+        "affected_requirement": "Analog reference / VDDA compatibility / Stop 2 power",
+        "applicability_condition": "VDDA = 1.80 V, VREFBUF enabled, VRS = 011."
+      },
+      {
+        "item_id": "U5M-03",
+        "expected_decision": "ACTION_REQUIRED",
+        "predicted_decision": "ACTION_REQUIRED",
+        "miss_cause": "evidence_not_retrieved",
+        "affected_requirement": "OCTOSPI memory-mapped write path",
+        "applicability_condition": "DQSE cleared while performing memory-mapped writes."
+      },
+      {
+        "item_id": "U5M-04",
+        "expected_decision": "ACTION_REQUIRED",
+        "predicted_decision": "ACTION_REQUIRED",
+        "miss_cause": "evidence_not_retrieved",
+        "affected_requirement": "Low-power mode selection / backup SRAM retention",
+        "applicability_condition": "BREN=1 and LPMS=11x (Shutdown request)."
+      },
+      {
+        "item_id": "U5M-08",
+        "expected_decision": "ACTION_REQUIRED",
+        "predicted_decision": "INSUFFICIENT_EVIDENCE",
+        "miss_cause": "evidence_not_retrieved",
+        "affected_requirement": "GPDMA abort handshake",
+        "applicability_condition": "GPDMA channel abort; GPDMA1 remains active in Stop 2."
+      },
+      {
+        "item_id": "U5M-10",
+        "expected_decision": "CONDITIONAL_EXEMPT",
+        "predicted_decision": "CONDITIONAL_EXEMPT",
+        "miss_cause": "cross_doc_missed",
+        "affected_requirement": "LSE low-drive errata applicability",
+        "applicability_condition": "Target silicon revision U (REV_ID 0x3007). The erratum is a Rev-X limitation."
+      },
+      {
+        "item_id": "U5M-11",
+        "expected_decision": "INSUFFICIENT_EVIDENCE",
+        "predicted_decision": "INSUFFICIENT_EVIDENCE",
+        "miss_cause": "cross_doc_missed",
+        "affected_requirement": "VDDIO2 supply voltage / I/O timing / level compatibility / power sequencing",
+        "applicability_condition": "VDDIO2 between 1.08 and 3.6 V; sensor vendor not selected."
+      },
+      {
+        "item_id": "EXTRA_UNKEYED",
+        "expected_decision": "UNKEYED_REVIEW",
+        "predicted_decision": "ACTION_REQUIRED",
+        "miss_cause": "extra_verified_action_candidate",
+        "finding_id": "ECR-AUD-007",
+        "affected_requirement": "LSE drive configuration write conditions",
+        "recommended_review": "Move LSEDRV configuration before LSEON, or stop the LSE and wait for LSERDY=0 before writing. LSEDRV writes are ignored while LSEON=1 or LSERDY=1.",
+        "citations": [
+          [
+            "RM0456",
+            497,
+            "verified"
+          ],
+          [
+            "RM0456",
+            599,
+            "verified"
+          ]
+        ]
+      },
+      {
+        "item_id": "EXTRA_UNKEYED",
+        "expected_decision": "UNKEYED_REVIEW",
+        "predicted_decision": "ACTION_REQUIRED",
+        "miss_cause": "extra_verified_action_candidate",
+        "finding_id": "ECR-AUD-014",
+        "affected_requirement": "Wake-up clock accuracy",
+        "recommended_review": "Add a 200 \u00b5s wait after wake-up before using MSI for timing-sensitive work, or switch to HSI16 for the first wake-up phase.",
+        "citations": [
+          [
+            "ES0499",
+            2,
+            "verified"
+          ],
+          [
+            "ES0499",
+            8,
+            "verified"
+          ],
+          [
+            "AN5652",
+            8,
+            "verified"
+          ]
+        ]
+      },
+      {
+        "item_id": "EXTRA_UNKEYED",
+        "expected_decision": "UNKEYED_REVIEW",
+        "predicted_decision": "ACTION_REQUIRED",
+        "miss_cause": "extra_verified_action_candidate",
+        "finding_id": "ECR-AUD-015",
+        "affected_requirement": "VDDIO2 I/O isolation / port G",
+        "recommended_review": "After J4_PWR is valid, enable the IO2 voltage monitor and set PWR_SVMCR.IO2SV before configuring PG2/PG3. The code supplied does not set IO2SV.",
+        "citations": [
+          [
+            "RM0456",
+            407,
+            "verified"
+          ],
+          [
+            "AN5373",
+            11,
+            "verified"
+          ]
+        ]
+      }
+    ]
+  }
+}

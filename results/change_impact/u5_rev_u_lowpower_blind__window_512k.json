@@ -336,12 +336,14 @@
     }
   ],
   "metrics": {
+    "scorer_version": "change_impact_v2_multidoc",
     "items_total": 12,
     "action_items_total": 7,
     "findings_emitted": 14,
     "supported_discoveries": 3,
     "supported_discovery_recall": 0.25,
     "supported_discovery_precision": 0.2143,
+    "adjusted_discovery_precision": 0.2727,
     "supported_discovery_f1": 0.2308,
     "action_supported_hits": 2,
     "action_recall": 0.2857,
@@ -364,8 +366,25 @@
     "negative_control_false_alarms_count": 0,
     "negative_control_accuracy": 1.0,
     "negative_control_false_alarms": [],
-    "false_positives_total": 3,
-    "false_positive_rate": 0.375,
+    "secondary_gt_splits_count": 2,
+    "extra_verified_action_count": 1,
+    "extra_verified_action_candidates": [
+      {
+        "finding_id": "F-10",
+        "affected_requirement": "Section 2 - SRAM3 ECC enabled via RAMCFG",
+        "recommended_review": "Update the linker/memory map so SRAM3 with ECC is limited to the first 256 Kbytes and the ECC storage block is reserved. If the full 512 Kbytes is needed, do not enable SRAM3 ECC.",
+        "citations": [
+          [
+            "RM0456",
+            278,
+            "verified"
+          ]
+        ]
+      }
+    ],
+    "definite_false_positives": 0,
+    "false_positives_total": 1,
+    "false_positive_rate": 0.0,
     "citations_total": 26,
     "citations_valid": 25,
     "citation_validity": 0.9615,
@@ -373,8 +392,8 @@
     "exact_page_citation_accuracy": 0.9615,
     "unsupported_claims_count": 1,
     "unsupported_claim_rate": 0.0714,
-    "duplicate_matches": 4,
-    "duplicate_finding_rate": 0.2857,
+    "duplicate_matches": 6,
+    "duplicate_finding_rate": 0.4286,
     "miss_root_cause_counts": {
       "evidence_not_retrieved": 7,
       "retrieved_but_misunderstood": 2
@@ -386,6 +405,9 @@
         "subsystem": "SHUTDOWN_BLOCKED_BY_BREN",
         "expected_decision": "ACTION_REQUIRED",
         "requires_cross_doc": false,
+        "evidence_groups_in_context": {
+          "RM0456": true
+        },
         "evidence_in_context": true,
         "matched_finding_id": "F-02",
         "predicted_decision": "ACTION_REQUIRED",
@@ -440,6 +462,9 @@
         "subsystem": "PWR_BDCR1_NOT_DBP_PROTECTED",
         "expected_decision": "ACTION_REQUIRED",
         "requires_cross_doc": true,
+        "evidence_groups_in_context": {
+          "ES0499": false
+        },
         "evidence_in_context": false,
         "matched_finding_id": "F-01",
         "predicted_decision": "ACTION_REQUIRED",
@@ -494,6 +519,9 @@
         "subsystem": "VREFBUF_OVERSHOOT_RANGE4_STOP",
         "expected_decision": "ACTION_REQUIRED",
         "requires_cross_doc": true,
+        "evidence_groups_in_context": {
+          "ES0499": false
+        },
         "evidence_in_context": false,
         "matched_finding_id": "F-04",
         "predicted_decision": "ACTION_REQUIRED",
@@ -548,6 +576,9 @@
         "subsystem": "RANGE4_FLASH_SRAM_WAIT_STATES",
         "expected_decision": "ACTION_REQUIRED",
         "requires_cross_doc": false,
+        "evidence_groups_in_context": {
+          "RM0456": true
+        },
         "evidence_in_context": true,
         "matched_finding_id": "F-05",
         "predicted_decision": "ACTION_REQUIRED",
@@ -614,6 +645,9 @@
         "subsystem": "OCTOSPI_MEMMAP_WRITE_DQSE",
         "expected_decision": "ACTION_REQUIRED",
         "requires_cross_doc": true,
+        "evidence_groups_in_context": {
+          "ES0499": false
+        },
         "evidence_in_context": false,
         "matched_finding_id": null,
         "predicted_decision": "MISSED",
@@ -631,6 +665,9 @@
         "subsystem": "PWR_S3WU_NVIC_PRIORITY",
         "expected_decision": "ACTION_REQUIRED",
         "requires_cross_doc": true,
+        "evidence_groups_in_context": {
+          "ES0499": false
+        },
         "evidence_in_context": false,
         "matched_finding_id": "F-07",
         "predicted_decision": "ACTION_REQUIRED",
@@ -673,6 +710,9 @@
         "subsystem": "GPDMA_ABORT_MISSING_SUSPF_POLL",
         "expected_decision": "ACTION_REQUIRED",
         "requires_cross_doc": false,
+        "evidence_groups_in_context": {
+          "RM0456": false
+        },
         "evidence_in_context": false,
         "matched_finding_id": "F-14",
         "predicted_decision": "INSUFFICIENT_EVIDENCE",
@@ -739,6 +779,9 @@
         "subsystem": "STOP2_STOP3_REV_U_FIXED_ERRATA",
         "expected_decision": "CONDITIONAL_EXEMPT",
         "requires_cross_doc": true,
+        "evidence_groups_in_context": {
+          "ES0499": false
+        },
         "evidence_in_context": false,
         "matched_finding_id": "F-09",
         "predicted_decision": "INSUFFICIENT_EVIDENCE",
@@ -781,6 +824,9 @@
         "subsystem": "OCTOSPI_2_6_7_AND_LSE_2_2_3_REV_U_FIXED",
         "expected_decision": "CONDITIONAL_EXEMPT",
         "requires_cross_doc": true,
+        "evidence_groups_in_context": {
+          "ES0499": false
+        },
         "evidence_in_context": false,
         "matched_finding_id": null,
         "predicted_decision": "MISSED",
@@ -798,6 +844,9 @@
         "subsystem": "VREFBUF_2V4_VS_2V5_AND_VDDA_DATASHEET",
         "expected_decision": "INSUFFICIENT_EVIDENCE",
         "requires_cross_doc": false,
+        "evidence_groups_in_context": {
+          "RM0456": true
+        },
         "evidence_in_context": true,
         "matched_finding_id": null,
         "predicted_decision": "MISSED",
@@ -815,6 +864,9 @@
         "subsystem": "EPOD_BOOSTER_OFF_AT_24MHZ",
         "expected_decision": "UNAFFECTED_CONFIRMED",
         "requires_cross_doc": false,
+        "evidence_groups_in_context": {
+          "RM0456": true
+        },
         "evidence_in_context": true,
         "matched_finding_id": "F-11",
         "predicted_decision": "UNAFFECTED_CONFIRMED",
@@ -869,6 +921,9 @@
         "subsystem": "ADC_1V8_AND_IWDG_LSION0",
         "expected_decision": "UNAFFECTED_CONFIRMED",
         "requires_cross_doc": false,
+        "evidence_groups_in_context": {
+          "RM0456": true
+        },
         "evidence_in_context": true,
         "matched_finding_id": null,
         "predicted_decision": "MISSED",
@@ -921,6 +976,22 @@
         "miss_cause": "evidence_not_retrieved",
         "affected_requirement": "Section 3 - Remaining Stop 2/Stop 3 workarounds (PLL2/HSI48 disable, ICACHE/DCACHE corruption, flash-prefetch entry hang)",
         "applicability_condition": "Rev X to Rev U; errata applicability table required."
+      },
+      {
+        "item_id": "EXTRA_UNKEYED",
+        "expected_decision": "UNKEYED_REVIEW",
+        "predicted_decision": "ACTION_REQUIRED",
+        "miss_cause": "extra_verified_action_candidate",
+        "finding_id": "F-10",
+        "affected_requirement": "Section 2 - SRAM3 ECC enabled via RAMCFG",
+        "recommended_review": "Update the linker/memory map so SRAM3 with ECC is limited to the first 256 Kbytes and the ECC storage block is reserved. If the full 512 Kbytes is needed, do not enable SRAM3 ECC.",
+        "citations": [
+          [
+            "RM0456",
+            278,
+            "verified"
+          ]
+        ]
       }
     ]
   }

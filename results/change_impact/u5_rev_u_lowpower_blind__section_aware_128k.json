@@ -416,12 +416,14 @@
     }
   ],
   "metrics": {
+    "scorer_version": "change_impact_v2_multidoc",
     "items_total": 12,
     "action_items_total": 7,
     "findings_emitted": 15,
     "supported_discoveries": 10,
     "supported_discovery_recall": 0.8333,
     "supported_discovery_precision": 0.6667,
+    "adjusted_discovery_precision": 0.7143,
     "supported_discovery_f1": 0.7407,
     "action_supported_hits": 7,
     "action_recall": 1.0,
@@ -444,8 +446,30 @@
     "negative_control_false_alarms_count": 0,
     "negative_control_accuracy": 1.0,
     "negative_control_false_alarms": [],
+    "secondary_gt_splits_count": 0,
+    "extra_verified_action_count": 1,
+    "extra_verified_action_candidates": [
+      {
+        "finding_id": "F-002",
+        "affected_requirement": "Section 1: active clocking and power scaling assumptions for 160 MHz operation.",
+        "recommended_review": "Verify that the 24 MHz clock is not sourced from PLL1/PLL2/PLL3 in Range 4. Table 115 lists PLL outputs as not allowed in Range 4. Switch to an allowed source such as MSIS/HSI16/HSE within Range 4 limits, and re-check all PLL-derived peripheral kernel clocks.",
+        "citations": [
+          [
+            "RM0456",
+            498,
+            "verified"
+          ],
+          [
+            "RM0456",
+            410,
+            "verified"
+          ]
+        ]
+      }
+    ],
+    "definite_false_positives": 0,
     "false_positives_total": 1,
-    "false_positive_rate": 0.125,
+    "false_positive_rate": 0.0,
     "citations_total": 39,
     "citations_valid": 39,
     "citation_validity": 1.0,
@@ -465,6 +489,9 @@
         "subsystem": "SHUTDOWN_BLOCKED_BY_BREN",
         "expected_decision": "ACTION_REQUIRED",
         "requires_cross_doc": false,
+        "evidence_groups_in_context": {
+          "RM0456": true
+        },
         "evidence_in_context": true,
         "matched_finding_id": "F-003",
         "predicted_decision": "ACTION_REQUIRED",
@@ -543,6 +570,9 @@
         "subsystem": "PWR_BDCR1_NOT_DBP_PROTECTED",
         "expected_decision": "ACTION_REQUIRED",
         "requires_cross_doc": true,
+        "evidence_groups_in_context": {
+          "ES0499": true
+        },
         "evidence_in_context": true,
         "matched_finding_id": "F-004",
         "predicted_decision": "ACTION_REQUIRED",
@@ -609,6 +639,9 @@
         "subsystem": "VREFBUF_OVERSHOOT_RANGE4_STOP",
         "expected_decision": "ACTION_REQUIRED",
         "requires_cross_doc": true,
+        "evidence_groups_in_context": {
+          "ES0499": true
+        },
         "evidence_in_context": true,
         "matched_finding_id": "F-005",
         "predicted_decision": "ACTION_REQUIRED",
@@ -675,6 +708,9 @@
         "subsystem": "RANGE4_FLASH_SRAM_WAIT_STATES",
         "expected_decision": "ACTION_REQUIRED",
         "requires_cross_doc": false,
+        "evidence_groups_in_context": {
+          "RM0456": true
+        },
         "evidence_in_context": true,
         "matched_finding_id": "F-001",
         "predicted_decision": "ACTION_REQUIRED",
@@ -741,6 +777,9 @@
         "subsystem": "OCTOSPI_MEMMAP_WRITE_DQSE",
         "expected_decision": "ACTION_REQUIRED",
         "requires_cross_doc": true,
+        "evidence_groups_in_context": {
+          "ES0499": true
+        },
         "evidence_in_context": true,
         "matched_finding_id": "F-011",
         "predicted_decision": "ACTION_REQUIRED",
@@ -807,6 +846,9 @@
         "subsystem": "PWR_S3WU_NVIC_PRIORITY",
         "expected_decision": "ACTION_REQUIRED",
         "requires_cross_doc": true,
+        "evidence_groups_in_context": {
+          "ES0499": true
+        },
         "evidence_in_context": true,
         "matched_finding_id": "F-009",
         "predicted_decision": "ACTION_REQUIRED",
@@ -873,6 +915,9 @@
         "subsystem": "GPDMA_ABORT_MISSING_SUSPF_POLL",
         "expected_decision": "ACTION_REQUIRED",
         "requires_cross_doc": false,
+        "evidence_groups_in_context": {
+          "RM0456": true
+        },
         "evidence_in_context": true,
         "matched_finding_id": "F-013",
         "predicted_decision": "ACTION_REQUIRED",
@@ -927,6 +972,9 @@
         "subsystem": "STOP2_STOP3_REV_U_FIXED_ERRATA",
         "expected_decision": "CONDITIONAL_EXEMPT",
         "requires_cross_doc": true,
+        "evidence_groups_in_context": {
+          "ES0499": true
+        },
         "evidence_in_context": true,
         "matched_finding_id": "F-006",
         "predicted_decision": "CONDITIONAL_EXEMPT",
@@ -981,6 +1029,9 @@
         "subsystem": "OCTOSPI_2_6_7_AND_LSE_2_2_3_REV_U_FIXED",
         "expected_decision": "CONDITIONAL_EXEMPT",
         "requires_cross_doc": true,
+        "evidence_groups_in_context": {
+          "ES0499": true
+        },
         "evidence_in_context": true,
         "matched_finding_id": "F-010",
         "predicted_decision": "CONDITIONAL_EXEMPT",
@@ -1047,6 +1098,9 @@
         "subsystem": "VREFBUF_2V4_VS_2V5_AND_VDDA_DATASHEET",
         "expected_decision": "INSUFFICIENT_EVIDENCE",
         "requires_cross_doc": false,
+        "evidence_groups_in_context": {
+          "RM0456": true
+        },
         "evidence_in_context": true,
         "matched_finding_id": null,
         "predicted_decision": "MISSED",
@@ -1064,6 +1118,9 @@
         "subsystem": "EPOD_BOOSTER_OFF_AT_24MHZ",
         "expected_decision": "UNAFFECTED_CONFIRMED",
         "requires_cross_doc": false,
+        "evidence_groups_in_context": {
+          "RM0456": true
+        },
         "evidence_in_context": true,
         "matched_finding_id": "F-015",
         "predicted_decision": "UNAFFECTED_CONFIRMED",
@@ -1118,6 +1175,9 @@
         "subsystem": "ADC_1V8_AND_IWDG_LSION0",
         "expected_decision": "UNAFFECTED_CONFIRMED",
         "requires_cross_doc": false,
+        "evidence_groups_in_context": {
+          "RM0456": true
+        },
         "evidence_in_context": true,
         "matched_finding_id": "F-014",
         "predicted_decision": "CONDITIONAL_EXEMPT",
@@ -1187,6 +1247,27 @@
         "miss_cause": "retrieved_but_misunderstood",
         "affected_requirement": "Section 8: IWDG runs with RCC_BDCR.LSION = 0, assuming hardware auto-enables LSI for IWDG and turns it off in VBAT mode.",
         "applicability_condition": "LSION = 0; erratum 2.2.12 applies only to Rev X and is fixed on Rev U."
+      },
+      {
+        "item_id": "EXTRA_UNKEYED",
+        "expected_decision": "UNKEYED_REVIEW",
+        "predicted_decision": "ACTION_REQUIRED",
+        "miss_cause": "extra_verified_action_candidate",
+        "finding_id": "F-002",
+        "affected_requirement": "Section 1: active clocking and power scaling assumptions for 160 MHz operation.",
+        "recommended_review": "Verify that the 24 MHz clock is not sourced from PLL1/PLL2/PLL3 in Range 4. Table 115 lists PLL outputs as not allowed in Range 4. Switch to an allowed source such as MSIS/HSI16/HSE within Range 4 limits, and re-check all PLL-derived peripheral kernel clocks.",
+        "citations": [
+          [
+            "RM0456",
+            498,
+            "verified"
+          ],
+          [
+            "RM0456",
+            410,
+            "verified"
+          ]
+        ]
       }
     ]
   }

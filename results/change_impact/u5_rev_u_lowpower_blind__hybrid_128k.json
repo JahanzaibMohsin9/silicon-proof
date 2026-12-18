@@ -606,12 +606,14 @@
     }
   ],
   "metrics": {
+    "scorer_version": "change_impact_v2_multidoc",
     "items_total": 12,
     "action_items_total": 7,
     "findings_emitted": 25,
     "supported_discoveries": 10,
     "supported_discovery_recall": 0.8333,
     "supported_discovery_precision": 0.4,
+    "adjusted_discovery_precision": 0.5882,
     "supported_discovery_f1": 0.5405,
     "action_supported_hits": 7,
     "action_recall": 1.0,
@@ -634,8 +636,139 @@
     "negative_control_false_alarms_count": 0,
     "negative_control_accuracy": 1.0,
     "negative_control_false_alarms": [],
+    "secondary_gt_splits_count": 0,
+    "extra_verified_action_count": 8,
+    "extra_verified_action_candidates": [
+      {
+        "finding_id": "F-003",
+        "affected_requirement": "SYSCLK source must be legal in VOS Range 4.",
+        "recommended_review": "Verify the 24 MHz clock source. If it is PLL-derived, switch to MSIS/HSI16/HSE and disable PLL before entering Range 4.",
+        "citations": [
+          [
+            "RM0456",
+            498,
+            "verified"
+          ]
+        ]
+      },
+      {
+        "finding_id": "F-006",
+        "affected_requirement": "BREN write is valid only when the regulator is LDO.",
+        "recommended_review": "Select LDO before writing BREN or verify that the regulator is already LDO. If SMPS is required, sequence LDO first, write BREN, then switch to SMPS if allowed by the application.",
+        "citations": [
+          [
+            "RM0456",
+            457,
+            "verified"
+          ]
+        ]
+      },
+      {
+        "finding_id": "F-007",
+        "affected_requirement": "Backup-domain reset integrity when VBAT and VDD are supplied by different sources.",
+        "recommended_review": "For different VBAT/VDD sources, enable MONEN=1 if the extra consumption is acceptable, or implement the documented backup-domain reset detection/erase workaround. Do not assume retained telemetry is valid after every backup-domain power-on.",
+        "citations": [
+          [
+            "ES0499",
+            2,
+            "verified"
+          ],
+          [
+            "ES0499",
+            2,
+            "verified"
+          ],
+          [
+            "ES0499",
+            11,
+            "verified"
+          ]
+        ]
+      },
+      {
+        "finding_id": "F-011",
+        "affected_requirement": "MSI accuracy immediately after Stop 3 exit.",
+        "recommended_review": "If MSI accuracy matters immediately after Stop 3 wake-up, wait 200 \u00b5s before using MSI. Otherwise document why the reduced accuracy is acceptable.",
+        "citations": [
+          [
+            "ES0499",
+            2,
+            "verified"
+          ],
+          [
+            "ES0499",
+            8,
+            "verified"
+          ]
+        ]
+      },
+      {
+        "finding_id": "F-020",
+        "affected_requirement": "I2C Fast-mode data sampling versus I2C kernel clock.",
+        "recommended_review": "Verify I2C1 kernel clock is at least 10 MHz for Fast mode when the transmitter minimum tSU;DAT is 100 ns, or increase the transmitter setup time.",
+        "citations": [
+          [
+            "ES0499",
+            4,
+            "verified"
+          ],
+          [
+            "ES0499",
+            32,
+            "verified"
+          ]
+        ]
+      },
+      {
+        "finding_id": "F-021",
+        "affected_requirement": "LPTIM interrupt behavior when entering Stop mode.",
+        "recommended_review": "Implement the documented LPTIM workaround or ensure LPTIM interrupt is not the Stop entry/wake path. Verify the LPTIM interrupt cannot remain stuck when entering Stop.",
+        "citations": [
+          [
+            "ES0499",
+            4,
+            "verified"
+          ]
+        ]
+      },
+      {
+        "finding_id": "F-022",
+        "affected_requirement": "IWDG early wake-up interrupt as a Stop wake source.",
+        "recommended_review": "Do not rely on the IWDG early wake-up interrupt to wake from Stop 0/1/2. Use IWDG reset or another wake source, or document that the early interrupt is not used.",
+        "citations": [
+          [
+            "ES0499",
+            4,
+            "verified"
+          ],
+          [
+            "ES0499",
+            30,
+            "verified"
+          ]
+        ]
+      },
+      {
+        "finding_id": "F-023",
+        "affected_requirement": "IWDG clock continuity if BDRST is set.",
+        "recommended_review": "If BDRST is used, set and clear it immediately to minimize LSI stopped time, and re-arm/verify IWDG afterwards. Protect BDRST with secure RTC/TAMP configuration if nonsecure access is a concern.",
+        "citations": [
+          [
+            "ES0499",
+            4,
+            "verified"
+          ],
+          [
+            "ES0499",
+            30,
+            "verified"
+          ]
+        ]
+      }
+    ],
+    "definite_false_positives": 0,
     "false_positives_total": 8,
-    "false_positive_rate": 0.5333,
+    "false_positive_rate": 0.0,
     "citations_total": 51,
     "citations_valid": 51,
     "citation_validity": 1.0,
@@ -656,6 +789,9 @@
         "subsystem": "SHUTDOWN_BLOCKED_BY_BREN",
         "expected_decision": "ACTION_REQUIRED",
         "requires_cross_doc": false,
+        "evidence_groups_in_context": {
+          "RM0456": true
+        },
         "evidence_in_context": true,
         "matched_finding_id": "F-004",
         "predicted_decision": "ACTION_REQUIRED",
@@ -710,6 +846,9 @@
         "subsystem": "PWR_BDCR1_NOT_DBP_PROTECTED",
         "expected_decision": "ACTION_REQUIRED",
         "requires_cross_doc": true,
+        "evidence_groups_in_context": {
+          "ES0499": true
+        },
         "evidence_in_context": true,
         "matched_finding_id": "F-005",
         "predicted_decision": "ACTION_REQUIRED",
@@ -776,6 +915,9 @@
         "subsystem": "VREFBUF_OVERSHOOT_RANGE4_STOP",
         "expected_decision": "ACTION_REQUIRED",
         "requires_cross_doc": true,
+        "evidence_groups_in_context": {
+          "ES0499": true
+        },
         "evidence_in_context": true,
         "matched_finding_id": "F-015",
         "predicted_decision": "ACTION_REQUIRED",
@@ -830,6 +972,9 @@
         "subsystem": "RANGE4_FLASH_SRAM_WAIT_STATES",
         "expected_decision": "ACTION_REQUIRED",
         "requires_cross_doc": false,
+        "evidence_groups_in_context": {
+          "RM0456": true
+        },
         "evidence_in_context": true,
         "matched_finding_id": "F-001",
         "predicted_decision": "ACTION_REQUIRED",
@@ -908,6 +1053,9 @@
         "subsystem": "OCTOSPI_MEMMAP_WRITE_DQSE",
         "expected_decision": "ACTION_REQUIRED",
         "requires_cross_doc": true,
+        "evidence_groups_in_context": {
+          "ES0499": true
+        },
         "evidence_in_context": true,
         "matched_finding_id": "F-017",
         "predicted_decision": "ACTION_REQUIRED",
@@ -974,6 +1122,9 @@
         "subsystem": "PWR_S3WU_NVIC_PRIORITY",
         "expected_decision": "ACTION_REQUIRED",
         "requires_cross_doc": true,
+        "evidence_groups_in_context": {
+          "ES0499": true
+        },
         "evidence_in_context": true,
         "matched_finding_id": "F-012",
         "predicted_decision": "ACTION_REQUIRED",
@@ -1028,6 +1179,9 @@
         "subsystem": "GPDMA_ABORT_MISSING_SUSPF_POLL",
         "expected_decision": "ACTION_REQUIRED",
         "requires_cross_doc": false,
+        "evidence_groups_in_context": {
+          "RM0456": true
+        },
         "evidence_in_context": true,
         "matched_finding_id": "F-019",
         "predicted_decision": "ACTION_REQUIRED",
@@ -1094,6 +1248,9 @@
         "subsystem": "STOP2_STOP3_REV_U_FIXED_ERRATA",
         "expected_decision": "CONDITIONAL_EXEMPT",
         "requires_cross_doc": true,
+        "evidence_groups_in_context": {
+          "ES0499": true
+        },
         "evidence_in_context": true,
         "matched_finding_id": "F-008",
         "predicted_decision": "CONDITIONAL_EXEMPT",
@@ -1148,6 +1305,9 @@
         "subsystem": "OCTOSPI_2_6_7_AND_LSE_2_2_3_REV_U_FIXED",
         "expected_decision": "CONDITIONAL_EXEMPT",
         "requires_cross_doc": true,
+        "evidence_groups_in_context": {
+          "ES0499": true
+        },
         "evidence_in_context": true,
         "matched_finding_id": "F-013",
         "predicted_decision": "CONDITIONAL_EXEMPT",
@@ -1202,6 +1362,9 @@
         "subsystem": "VREFBUF_2V4_VS_2V5_AND_VDDA_DATASHEET",
         "expected_decision": "INSUFFICIENT_EVIDENCE",
         "requires_cross_doc": false,
+        "evidence_groups_in_context": {
+          "RM0456": true
+        },
         "evidence_in_context": true,
         "matched_finding_id": "F-016",
         "predicted_decision": "UNAFFECTED_CONFIRMED",
@@ -1244,6 +1407,9 @@
         "subsystem": "EPOD_BOOSTER_OFF_AT_24MHZ",
         "expected_decision": "UNAFFECTED_CONFIRMED",
         "requires_cross_doc": false,
+        "evidence_groups_in_context": {
+          "RM0456": true
+        },
         "evidence_in_context": true,
         "matched_finding_id": "F-002",
         "predicted_decision": "UNAFFECTED_CONFIRMED",
@@ -1310,6 +1476,9 @@
         "subsystem": "ADC_1V8_AND_IWDG_LSION0",
         "expected_decision": "UNAFFECTED_CONFIRMED",
         "requires_cross_doc": false,
+        "evidence_groups_in_context": {
+          "RM0456": true
+        },
         "evidence_in_context": true,
         "matched_finding_id": "F-024",
         "predicted_decision": "UNAFFECTED_CONFIRMED",
@@ -1375,6 +1544,164 @@
         "miss_cause": "improperly_cited",
         "affected_requirement": "LSI consumption in VBAT mode with IWDG.",
         "applicability_condition": "Rev U, IWDG active, LSION=0."
+      },
+      {
+        "item_id": "EXTRA_UNKEYED",
+        "expected_decision": "UNKEYED_REVIEW",
+        "predicted_decision": "ACTION_REQUIRED",
+        "miss_cause": "extra_verified_action_candidate",
+        "finding_id": "F-003",
+        "affected_requirement": "SYSCLK source must be legal in VOS Range 4.",
+        "recommended_review": "Verify the 24 MHz clock source. If it is PLL-derived, switch to MSIS/HSI16/HSE and disable PLL before entering Range 4.",
+        "citations": [
+          [
+            "RM0456",
+            498,
+            "verified"
+          ]
+        ]
+      },
+      {
+        "item_id": "EXTRA_UNKEYED",
+        "expected_decision": "UNKEYED_REVIEW",
+        "predicted_decision": "ACTION_REQUIRED",
+        "miss_cause": "extra_verified_action_candidate",
+        "finding_id": "F-006",
+        "affected_requirement": "BREN write is valid only when the regulator is LDO.",
+        "recommended_review": "Select LDO before writing BREN or verify that the regulator is already LDO. If SMPS is required, sequence LDO first, write BREN, then switch to SMPS if allowed by the application.",
+        "citations": [
+          [
+            "RM0456",
+            457,
+            "verified"
+          ]
+        ]
+      },
+      {
+        "item_id": "EXTRA_UNKEYED",
+        "expected_decision": "UNKEYED_REVIEW",
+        "predicted_decision": "ACTION_REQUIRED",
+        "miss_cause": "extra_verified_action_candidate",
+        "finding_id": "F-007",
+        "affected_requirement": "Backup-domain reset integrity when VBAT and VDD are supplied by different sources.",
+        "recommended_review": "For different VBAT/VDD sources, enable MONEN=1 if the extra consumption is acceptable, or implement the documented backup-domain reset detection/erase workaround. Do not assume retained telemetry is valid after every backup-domain power-on.",
+        "citations": [
+          [
+            "ES0499",
+            2,
+            "verified"
+          ],
+          [
+            "ES0499",
+            2,
+            "verified"
+          ],
+          [
+            "ES0499",
+            11,
+            "verified"
+          ]
+        ]
+      },
+      {
+        "item_id": "EXTRA_UNKEYED",
+        "expected_decision": "UNKEYED_REVIEW",
+        "predicted_decision": "ACTION_REQUIRED",
+        "miss_cause": "extra_verified_action_candidate",
+        "finding_id": "F-011",
+        "affected_requirement": "MSI accuracy immediately after Stop 3 exit.",
+        "recommended_review": "If MSI accuracy matters immediately after Stop 3 wake-up, wait 200 \u00b5s before using MSI. Otherwise document why the reduced accuracy is acceptable.",
+        "citations": [
+          [
+            "ES0499",
+            2,
+            "verified"
+          ],
+          [
+            "ES0499",
+            8,
+            "verified"
+          ]
+        ]
+      },
+      {
+        "item_id": "EXTRA_UNKEYED",
+        "expected_decision": "UNKEYED_REVIEW",
+        "predicted_decision": "ACTION_REQUIRED",
+        "miss_cause": "extra_verified_action_candidate",
+        "finding_id": "F-020",
+        "affected_requirement": "I2C Fast-mode data sampling versus I2C kernel clock.",
+        "recommended_review": "Verify I2C1 kernel clock is at least 10 MHz for Fast mode when the transmitter minimum tSU;DAT is 100 ns, or increase the transmitter setup time.",
+        "citations": [
+          [
+            "ES0499",
+            4,
+            "verified"
+          ],
+          [
+            "ES0499",
+            32,
+            "verified"
+          ]
+        ]
+      },
+      {
+        "item_id": "EXTRA_UNKEYED",
+        "expected_decision": "UNKEYED_REVIEW",
+        "predicted_decision": "ACTION_REQUIRED",
+        "miss_cause": "extra_verified_action_candidate",
+        "finding_id": "F-021",
+        "affected_requirement": "LPTIM interrupt behavior when entering Stop mode.",
+        "recommended_review": "Implement the documented LPTIM workaround or ensure LPTIM interrupt is not the Stop entry/wake path. Verify the LPTIM interrupt cannot remain stuck when entering Stop.",
+        "citations": [
+          [
+            "ES0499",
+            4,
+            "verified"
+          ]
+        ]
+      },
+      {
+        "item_id": "EXTRA_UNKEYED",
+        "expected_decision": "UNKEYED_REVIEW",
+        "predicted_decision": "ACTION_REQUIRED",
+        "miss_cause": "extra_verified_action_candidate",
+        "finding_id": "F-022",
+        "affected_requirement": "IWDG early wake-up interrupt as a Stop wake source.",
+        "recommended_review": "Do not rely on the IWDG early wake-up interrupt to wake from Stop 0/1/2. Use IWDG reset or another wake source, or document that the early interrupt is not used.",
+        "citations": [
+          [
+            "ES0499",
+            4,
+            "verified"
+          ],
+          [
+            "ES0499",
+            30,
+            "verified"
+          ]
+        ]
+      },
+      {
+        "item_id": "EXTRA_UNKEYED",
+        "expected_decision": "UNKEYED_REVIEW",
+        "predicted_decision": "ACTION_REQUIRED",
+        "miss_cause": "extra_verified_action_candidate",
+        "finding_id": "F-023",
+        "affected_requirement": "IWDG clock continuity if BDRST is set.",
+        "recommended_review": "If BDRST is used, set and clear it immediately to minimize LSI stopped time, and re-arm/verify IWDG afterwards. Protect BDRST with secure RTC/TAMP configuration if nonsecure access is a concern.",
+        "citations": [
+          [
+            "ES0499",
+            4,
+            "verified"
+          ],
+          [
+            "ES0499",
+            30,
+            "verified"
+          ]
+        ]
       }
     ]
   }

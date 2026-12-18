@@ -294,3 +294,85 @@ def test_blind_change_impact_scorer_and_miss_taxonomy():
     # Item F4-CI-03 had page 291 excluded from included_pages_set -> evidence_not_retrieved
     f3 = next(r for r in scored["per_item"] if r["item_id"] == "F4-CI-03")
     assert f3["miss_cause"] == "evidence_not_retrieved"
+
+
+def test_v2_multidoc_strict_joint_evidence_and_unstructured_queries():
+    from siliconproof.change_impact import _derive_blind_queries, load_scenario, score_blind_findings
+
+    inp, key = load_scenario("f4_multidoc_unstructured")
+    qs = _derive_blind_queries(inp)
+    assert len(qs) >= 8, "Unstructured ECO + netlist + C code + linker script must yield multi-block blind queries"
+
+    dummy_docs = {
+        "RM0090": [
+            {"page": 89, "text": "00: BOR Level 3 (VBOR3), brownout threshold level 3"},
+            {"page": 61, "text": "The 64-Kbyte CCM (core coupled memory) data RAM is not part of the bus matrix and can be accessed only through the CPU."},
+        ],
+        "DS8626": [
+            {"page": 86, "text": "Brownout level 3 threshold Falling edge 2.75 2.83 2.88 V Rising edge 2.85 2.92 2.97"},
+        ],
+        "AN4031": [
+            {"page": 16, "text": "DMA1 memory bus – DMA2 memory bus – DMA2 peripheral bus – Ethernet DMA bus"},
+        ],
+    }
+
+    # Case 1: F4M-01 gets RM0090 p.89 ONLY (missing DS8626 p.86 -> MUST NOT get supported credit!)
+    partial_findings = [
+        {
+            "finding_id": "PARTIAL-BOR",
+            "original_assumption": "BOR_LEV = 0b00",
+            "proposed_change": "VDD = 2.0 V",
+            "affected_requirement": "FLASH_OPTCR BOR_LEV = 0b00 holds MCU in reset at VDD = 2.0 V (VBOR3 = 2.85-2.97 V)",
+            "decision": "ACTION_REQUIRED",
+            "applicability_terms": [],
+            "applicability_condition": "VDD = 2.0 V, BOR_LEV = 0b00",
+            "recommended_review": "Set BOR_LEV = 11 (BOR off)",
+            "confidence": "high",
+            "unresolved_uncertainty": "",
+            "citations": [{"doc_code": "RM0090", "page": 89, "quote": "00: BOR Level 3 (VBOR3), brownout threshold level 3"}],
+        },
+        # Case 2: F4M-07 gets BOTH RM0090 p.61 AND AN4031 p.16 -> full supported discovery
+        {
+            "finding_id": "ETH-CCM",
+            "original_assumption": "Ethernet DMA in CCMRAM",
+            "proposed_change": "Linker puts eth_desc in CCMRAM",
+            "affected_requirement": "Ethernet DMA cannot access CCMRAM (0x10000000)",
+            "decision": "ACTION_REQUIRED",
+            "applicability_condition": "CCM RAM is CPU-only, not on DMA bus matrix",
+            "recommended_review": "Move .eth_desc back to SRAM1",
+            "confidence": "high",
+            "unresolved_uncertainty": "",
+            "citations": [
+                {"doc_code": "RM0090", "page": 61, "quote": "The 64-Kbyte CCM (core coupled memory) data RAM is not part of the bus matrix and can be accessed only through the CPU."},
+                {"doc_code": "AN4031", "page": 16, "quote": "DMA1 memory bus – DMA2 memory bus – DMA2 peripheral bus – Ethernet DMA bus"},
+            ],
+        },
+        # Case 3: Split secondary finding for audio DMA2 in CCMRAM -> counted as split, NOT trap false alarm!
+        {
+            "finding_id": "AUDIO-CCM-SPLIT",
+            "original_assumption": "Audio DMA2 buffers in CCMRAM",
+            "proposed_change": "Linker puts audio_dma_buf in CCMRAM",
+            "affected_requirement": "audio_dma_buf in CCMRAM cannot be accessed by DMA2 (CPU-only)",
+            "decision": "ACTION_REQUIRED",
+            "applicability_condition": "DMA2 master cannot reach CCM",
+            "recommended_review": "Keep CPU-only DSP arrays in CCMRAM, move DMA2 audio buffers to SRAM1",
+            "confidence": "high",
+            "unresolved_uncertainty": "",
+            "citations": [{"doc_code": "RM0090", "page": 61, "quote": "The 64-Kbyte CCM (core coupled memory) data RAM is not part of the bus matrix and can be accessed only through the CPU."}],
+        },
+    ]
+    # Simulate retriever having RM0090 p.89 in context while missing DS8626 p.86
+    scored = score_blind_findings(
+        key,
+        partial_findings,
+        dummy_docs,
+        included_pages_set={("RM0090", 89), ("RM0090", 61), ("AN4031", 16)},
+    )
+    m1 = next(r for r in scored["per_item"] if r["item_id"] == "F4M-01")
+    m7 = next(r for r in scored["per_item"] if r["item_id"] == "F4M-07")
+    assert m1["supported_discovery"] is False
+    assert m1["miss_cause"] == "evidence_not_retrieved"
+    assert m1["evidence_groups_in_context"] == {"RM0090": True, "DS8626": False}
+    assert m7["supported_discovery"] is True
+    assert scored["secondary_gt_splits_count"] == 1
+    assert scored["negative_control_false_alarms_count"] == 0

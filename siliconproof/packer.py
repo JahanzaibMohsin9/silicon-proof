@@ -197,10 +197,10 @@ def select_hal_headers(
     return out
 
 
-def load_family_docs(family: str) -> Dict[str, List[dict]]:
-    """Load cached PDF pages for a family's Reference Manual and Errata Sheet(s)."""
+def load_family_docs(family: str, doc_codes: Optional[List[str]] = None) -> Dict[str, List[dict]]:
+    """Load cached PDF pages for a family's documents (or explicit `doc_codes` list)."""
     cfg = FAMILY_DOCS[family]
-    codes = [*cfg["errata"], cfg["rm"]]
+    codes = list(doc_codes) if doc_codes else [*cfg["errata"], cfg["rm"]]
     docs: Dict[str, List[dict]] = {}
     for code in codes:
         path = PDF_DIR / PDF_SOURCES[code]["filename"]

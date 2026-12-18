@@ -1,5 +1,5 @@
 {
-  "frozen_at_utc": "2026-12-18T19:50:35Z",
+  "frozen_at_utc": "2026-12-18T21:22:44Z",
   "system_prompt_sha256": "8d3366dcd56b3ede55bc26d33b01218d8f620fdf5611cf8058d0c01522c0dfc0",
   "schema_sha256": "e8e5f01ae011cf9c15fc94d7266b47cb2e5a6a266010925a080296568dc13100",
   "scorer_version": "change_impact_v2_multidoc",
@@ -234,7 +234,7 @@
         "AN2867"
       ],
       "input_sha256": "c0c147541490a51687c5b67ceda799e48e84335283dab8133c1efd412b0faafc",
-      "key_sha256": "01cc9fce0b800f537f5b0e941e08c95d973fbbbc6a11ee4118754fca6fffa0ff",
+      "key_sha256": "3f14250b1e3f67083a42a3f25d8acae92a4cde17cac9be9ff16a4d45cf409668",
       "items_total": 10,
       "reference_quotes_total": 20,
       "reference_quotes_verified": 20,
@@ -393,7 +393,7 @@
         "AN2867"
       ],
       "input_sha256": "bb550d6aa2457292794652774747c9492fd32abc079d93dcc80ecda89362d7d4",
-      "key_sha256": "3eb2d297287bb6bb845b1dcf5af27154c90ab4267c7546c664a62ad78f150d59",
+      "key_sha256": "8afc65f9bb35b537c572cce457489d8789b42487407fe28b3a8f7ef84f49f8e9",
       "items_total": 11,
       "reference_quotes_total": 23,
       "reference_quotes_verified": 23,

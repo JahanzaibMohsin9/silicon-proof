@@ -1431,11 +1431,25 @@ export function App() {
                       <td>Complaint evidence dashboard</td>
                     </tr>
                     <tr>
+                      <td><strong>Spall</strong></td>
+                      <td>16 CA ADU municipal ordinances + HCD letters</td>
+                      <td className="mono">44% (165/375) vs 46% (173/375) section-BM25 (p=0.475)</td>
+                      <td>Real HCD state-review violation letters + quote filter</td>
+                      <td>Side-by-side ordinance audit table</td>
+                    </tr>
+                    <tr>
+                      <td><strong>DriftRead</strong></td>
+                      <td>Spec + Source + Docs in 1 request (~3.6M tok)</td>
+                      <td className="mono">Mechanical quote verification + multi-run merge</td>
+                      <td>Unlabeled multi-run CLI merge workflow</td>
+                      <td>CLI verifier (sweep/triage early stage)</td>
+                    </tr>
+                    <tr>
                       <td><strong>SiliconProof</strong></td>
-                      <td>Official STMicroelectronics PDFs (2,142–4,183p; 1.28M–2.70M tok) + firmware + SVD</td>
-                      <td className="mono">Live blind multi-doc &amp; V1 suite in Top Change-Impact view</td>
-                      <td>Source-backed ST keys + ST HAL/Zephyr commits + C11 probes</td>
-                      <td>Hardware X-Ray, PDF highlighter, 32-bit SVD bitfields, C11 probes, no-key replay</td>
+                      <td>Official STMicroelectronics PDFs (2,142–4,183p; 1.48M–3.14M tok) + firmware + SVD</td>
+                      <td className="mono">U5 V2: 7/11 (63.6%, 0.636 F1, 70/70 cites) vs 0.294–0.400 retrieval &amp; 0/11 512K (F4/V1 competitive)</td>
+                      <td>Source-backed ST keys + ST HAL/Zephyr commits + 11/11 C11 probes</td>
+                      <td>Hardware X-Ray, PDF highlighter, 32-bit SVD bitfields, 11 C11 probes, no-key replay</td>
                     </tr>
                   </tbody>
                 </table>
@@ -1466,7 +1480,7 @@ export function App() {
                 <div className="code-card-head" style={{ background: '#1e293b', color: '#cbd5e1' }}>
                   <span>REPRODUCIBLE EVALUATION COMMANDS (WINDOWS POWERSHELL / UNIX)</span>
                 </div>
-                <pre>{`# 1. Run offline unit tests, SVD checks, and all 10 C11 MMIO simulation fixtures (zero API key)
+                <pre>{`# 1. Run offline unit tests, SVD checks, and all 11 C11 MMIO simulation fixtures (zero API key)
 python -m pytest -q
 
 # 2. Verify Document Consistency 16/16 answer key verbatim against RM0090 + ES0182 PDFs (zero API key)
@@ -1497,7 +1511,7 @@ python -m siliconproof.server`}</pre>
                     Controlled Hardware Register Simulations
                   </p>
                   <h2 className="panel-title" style={{ fontSize: 18 }}>
-                    10 Author-Written C11 MMIO Fixtures (Pre-Fix FAIL → Patched PASS)
+                    {bundle.mmio_probes.length} Author-Written C11 MMIO Fixtures (Pre-Fix FAIL → Patched PASS)
                   </h2>
                 </div>
                 <span className={`badge ${runtimeMode === 'local_server' ? 'ok' : 'warn'}`}>

@@ -10,6 +10,9 @@ web/dist/
 harness/*.exe
 harness/*.obj
 harness/*.pdb
+video_studio/out/
+video_studio/public/audio/*.wav
+media/tts_cache/
 
 # Large external vendor downloads & cloned firmware trees (re-fetched via siliconproof.corpus_fetch)
 data/pdfs/

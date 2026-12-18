@@ -1,0 +1,43 @@
+{
+  "item_id": "U5M-03",
+  "title": "OCTOSPI1 40 MHz Memory-Mapped Writes in VOS Range 4 (DQSE = 0)",
+  "plain_english_summary": "Lowering chip voltage to Range 4 cuts external Flash memory max speed from 93 MHz to 24 MHz—and on Silicon Rev U, a separate silicon bug document warns every memory-mapped write fails unless hardware data-strobe (DQSE) is enabled. Keyword search found the bug note but missed the 24 MHz speed table across 4,183 pages; Savant read all 6 PDFs together and connected all 3.",
+  "documents_linked": [
+    {
+      "doc_code": "DS13737",
+      "doc_type": "Electrical Datasheet (Rev 10)",
+      "page": 286,
+      "table_ref": "Table 140 · OCTOSPI SDR characteristics",
+      "fact": "At Voltage Range 4 (1.71–3.6 V, CL = 15 pF), maximum OCTOSPI clock f(CLK) drops from 93/100 MHz down to 24 MHz (violated by 40 MHz).",
+      "quote": "1.71 V ≤ VDD ≤ 3.6 V Voltage range 4 CL = 15 pF - - 24"
+    },
+    {
+      "doc_code": "ES0499",
+      "doc_type": "Silicon Errata Sheet (Rev 12)",
+      "page": 19,
+      "table_ref": "§2.6.1 & Table 3 p.3 (Rev X/W/U = P P P)",
+      "fact": "Applicable on Silicon Rev U ('P' = partial workaround): clearing OCTOSPI_WCCR.DQSE causes an AHB error response on every memory-mapped write even when external NOR Flash has no DQS pin.",
+      "quote": "If the DQSE control bit of the OCTOSPI_WCCR register is cleared for memories without DQS pin, it results in an error response for every memory-mapped write request."
+    },
+    {
+      "doc_code": "RM0456",
+      "doc_type": "Reference Manual (Rev 7)",
+      "page": 1098,
+      "table_ref": "§28.7.23 OCTOSPI_WCCR",
+      "fact": "Defines register offset 0x0180 (absolute 0x420D1580 on OCTOSPI1) with Bit 29 DQSE controlling write data-strobe management in memory-mapped mode.",
+      "quote": "Bit 29 DQSE: DQS enable This bit enables the data strobe management."
+    }
+  ],
+  "independent_upstream_corroboration": {
+    "source": "zephyrproject-rtos/zephyr · drivers/flash/flash_stm32_ospi.c",
+    "lines": "1049-1102 & 1462",
+    "url": "https://github.com/zephyrproject-rtos/zephyr/blob/main/drivers/flash/flash_stm32_ospi.c#L1049-L1102",
+    "snippet": "s_command.OperationType = HAL_OSPI_OPTYPE_WRITE_CFG;\ns_command.DQSMode = HAL_OSPI_DQS_DISABLE;\n...\nret = HAL_OSPI_MemoryMapped(&dev_data->hospi, &s_MemMappedCfg);\n/* L1462: NOTE: writing in MemoryMapped mode is not guaranteed */",
+    "significance": "Independently confirms real open-source STM32U5 firmware clears DQSMode (DQSE=0) during HAL_OSPI_OPTYPE_WRITE_CFG and warns that memory-mapped writes are unsupported."
+  },
+  "svd_registers_verified": [
+    {"peripheral": "OCTOSPI1", "register": "WCCR", "address": "0x420D1580", "field": "DQSE", "bits": "[29:29]", "mask": "0x20000000"},
+    {"peripheral": "PWR", "register": "PWR_VOSR", "address": "0x4602080C", "field": "VOS", "bits": "[17:16]", "mask": "0x00030000"}
+  ],
+  "controlled_c11_fixture": "u5m03_octospi_range4_dqse"
+}

@@ -157,6 +157,28 @@ AGENTIC_PASS1_PROMPT = (
     "package pinouts, crystal parameters, or revision histories) needed to find cross-document evidence across all supplied PDFs."
 )
 
+SYSTEM_PROMPT_V2 = (
+    "You are a principal embedded hardware systems architect conducting a blind Engineering Change-Impact Audit. "
+    "You are given an unstructured Engineering Change Request (ECO/ECR), BOM/netlist/linker/C artifacts, and complete "
+    "official manufacturer PDFs (Reference Manual RM*, Datasheet DS*, Errata Sheet ES*, Application Notes AN*). "
+    "Perform an exhaustive cross-document review across EVERY subsystem, pin, power rail, clock limit, DMA buffer, memory map, and silicon revision.\n"
+    "STRICT METHODOLOGY RULES:\n"
+    "1. ONE CONSOLIDATED FINDING PER ENGINEERING TOPIC: Never split RM register limits, DS electrical tables, ES errata applicability, and AN rules for the SAME peripheral/constraint into multiple findings. Merge every cross-document fact touching the same hardware/firmware item into ONE finding whose `citations` array cites ALL contributing documents.\n"
+    "2. VERBATIM QUOTES ONLY: Every quote in `citations` MUST copy at least 25 contiguous characters word-for-word from a single `<<<DOC ... PAGE N>>>` header (NEVER use '...' ellipsis and NEVER paraphrase inside `quote`). Cite the exact 1-based page number.\n"
+    "3. CROSS-CHECK ALL FOUR DOCUMENT TIERS: Whenever a requirement involves electrical ratings, wait states, clock limits by voltage range, package suffixes, or pin tolerances, pair the Reference Manual (`RM*`) or App Note (`AN*`) rule with the corresponding Datasheet (`DS*`) table row AND check the Errata Sheet (`ES*`) revision matrix (`A`/`P`/`N`/`-`). Do not miss Datasheet Table limits when RM and DS differ or refine one another.\n"
+    "4. DECISIONS: `ACTION_REQUIRED` (conflict/update needed under target mode/revision), `CONDITIONAL_EXEMPT` (fixed on target silicon rev or explicitly exempted in target mode), `INSUFFICIENT_EVIDENCE` (depends on TBD external passive/BOM/rail spec or unresolved documentation gap), `UNAFFECTED_CONFIRMED` (explicitly verified safe under target parameters).\n"
+    "5. HIGH PRECISION: Emit only substantiated, non-redundant engineering findings grounded directly in cited pages. Return valid JSON matching the schema."
+)
+
+AUDIT_REPAIR_PROMPT = (
+    "You are conducting Pass 2 (Self-Audit & Multi-Document Consolidation) over the COMPLETE manufacturer documentation above, "
+    "which remains visible in context. Using ONLY the supplied official documents and mechanical verification notes below:\n"
+    "1. REPAIR every flagged unverified, too-short (<20 char), or '...' ellipsis quote using an exact >=25-character contiguous substring from the matching PDF page.\n"
+    "2. CONSOLIDATE fragmented findings that address the SAME peripheral/subsystem/rule across RM/DS/ES/AN into ONE unified finding retaining verified citations from ALL contributing documents.\n"
+    "3. CLOSE CROSS-DOCUMENT GAPS: For any Pass 1 finding that cited only ONE document (or omitted an RM, DS electrical table, ES erratum applicability row, or AN formula present in context), inspect all other PDFs in context and add the verified paired quote(s)—or add any genuinely missed actionable/exempt/insufficient requirement visible in the ECR artifacts.\n"
+    "4. PRUNE REDUNDANCY: Merge duplicate entries and remove weak speculative observations lacking direct verbatim support. Preserve every legitimate confirmed exempt/unaffected control item backed by verbatim evidence."
+)
+
 SCENARIO_MAP = {
     "f4_vdd20_blind": ("f4_vdd20_input.json", "f4_vdd20.key.json"),
     "u5_rev_u_lowpower_blind": ("u5_rev_u_lowpower_input.json", "u5_rev_u_lowpower.key.json"),
@@ -393,7 +415,7 @@ def select_units_for_method(
     extra_queries: Optional[List[str]] = None,
 ) -> Tuple[List[dict], dict]:
     """Select corpus pages fairly for each comparison method (zero answer-key leakage)."""
-    if method in ("full", "full_medium"):
+    if method in ("full", "full_medium", "full_consolidated", "full_audited"):
         return units, {"strategy": "complete_corpus_single_request", "pages_included": len(units), "pages_total": len(units)}
 
     if method == "window_512k":
@@ -916,6 +938,76 @@ def _format_blind_prompt(inp: dict, kept_units: List[dict]) -> str:
     )
 
 
+def _format_blind_prompt_v2(inp: dict, kept_units: List[dict]) -> str:
+    corpus = "".join(u["text"] for u in kept_units)
+    return (
+        f"{inp['ecr_text']}\n\n"
+        f"=== BOARD BASELINE DESIGN DOSSIER ===\n{inp['board_baseline_dossier']}\n\n"
+        f"=== OFFICIAL MANUFACTURER DOCUMENTATION ===\n{corpus}\n\n"
+        f"=== AUDIT TASK REMINDER (BLIND, NO EXTERNAL CHECKLIST) ===\n"
+        f"Target Device: {inp['target_device']} ({inp['target_silicon_revision']}). "
+        "Re-check every change, BOM line, C register write, linker section, and crystal/power parameter in the ECR/Dossier above "
+        "across ALL supplied documents (RM*, DS*, ES*, AN*). Unify all cross-document citations for each topic into ONE finding, "
+        "ensure every quote is >=25 contiguous verbatim characters (no '...'), and verify revision applicability before deciding."
+    )
+
+
+def _filter_unverified_findings(findings: List[dict], docs_cache: Dict[str, List[dict]]) -> Tuple[List[dict], dict]:
+    """Deterministically drop findings with zero verbatim-verified PDF citations (ClauseWake/DriftRead precision gate)."""
+    kept = []
+    dropped = []
+    for f in findings:
+        cits = f.get("citations") or []
+        valid_any = False
+        for c in cits:
+            dc = str(c.get("doc_code", "")).upper().strip()
+            pg = int(c.get("page") or 0)
+            qt = str(c.get("quote") or "")
+            pages = docs_cache.get(dc)
+            if not pages:
+                continue
+            chk = verify_quote_in_pages(pages, qt, cited_page=pg)
+            if chk["status"] in ("verified", "wrong_page"):
+                valid_any = True
+                break
+        if valid_any:
+            kept.append(f)
+        else:
+            dropped.append({"finding_id": f.get("finding_id"), "affected_requirement": f.get("affected_requirement")})
+    return kept, {"pre_filter_findings_count": len(findings), "dropped_unverified_count": len(dropped), "dropped_unverified": dropped}
+
+
+def _build_mechanical_audit_notes(findings: List[dict], docs_cache: Dict[str, List[dict]]) -> str:
+    """Build strictly blind mechanical verification feedback from Pass 1 (zero answer-key access)."""
+    lines = []
+    for f in findings:
+        fid = f.get("finding_id", "?")
+        req = f.get("affected_requirement", "")
+        cits = f.get("citations") or []
+        doc_codes = sorted({str(c.get("doc_code", "")).upper().strip() for c in cits if c.get("doc_code")})
+        bad_cits = []
+        for c in cits:
+            dc = str(c.get("doc_code", "")).upper().strip()
+            pg = int(c.get("page") or 0)
+            qt = str(c.get("quote") or "")
+            pages = docs_cache.get(dc)
+            if not pages:
+                bad_cits.append(f"unknown doc_code={dc}")
+            else:
+                chk = verify_quote_in_pages(pages, qt, cited_page=pg)
+                if chk["status"] not in ("verified", "wrong_page"):
+                    bad_cits.append(f"{dc} p.{pg} [{chk['status']}]: {qt[:60]!r}")
+                elif chk["status"] == "wrong_page":
+                    bad_cits.append(f"{dc} cited p.{pg} but exact quote is on p.{chk.get('matched_page')}")
+        flags = []
+        if bad_cits:
+            flags.append("CITATION_REPAIR_NEEDED: " + "; ".join(bad_cits))
+        if len(doc_codes) < 2:
+            flags.append(f"SINGLE_DOC_ONLY ({doc_codes[0] if doc_codes else 'none'}): check if DS/RM/ES/AN adds paired limits or consolidation")
+        lines.append(f"- {fid} [{f.get('decision')}] {req} | docs={doc_codes} | " + (" ; ".join(flags) if flags else "quotes verified"))
+    return "\n".join(lines)
+
+
 def run_method(
     scenario_id: str,
     method: str,
@@ -1075,23 +1167,139 @@ def run_method(
             "pages_total": len(units),
         }
 
-    else:
-        eff_used = "medium" if method == "full_medium" else effort
+    elif method == "full_audited":
         kept, sel_meta = select_units_for_method(method, inp, units, index)
-        included_set = {(u["doc_code"], u["page"]) for u in kept}
-        prompt = _format_blind_prompt(inp, kept)
+        included_set = None
+        prefix_prompt = _format_blind_prompt_v2(inp, kept)
+        cons_path = OUT_DIR / f"{scenario_id}__full_consolidated.json"
+        if cons_path.is_file() and not force:
+            c_rec = json.loads(cons_path.read_text(encoding="utf-8"))
+            cu = c_rec["usage"]
+            requests_count += int(cu.get("requests", 1))
+            total_prompt_tok += int(cu.get("input_tokens_total", 0))
+            total_cached_tok += int(cu.get("cached_tokens", 0))
+            total_completion_tok += int(cu.get("output_tokens_total", 0))
+            max_single_call_tok = max(max_single_call_tok, int(cu.get("max_single_call_tokens", 0)))
+            p1_findings = c_rec.get("raw_findings", [])
+            print(f"[ci-bench] {scenario_id} | full_audited reusing cached Pass 1 ({len(p1_findings)} findings) ...", flush=True)
+        else:
+            print(
+                f"[ci-bench] {scenario_id} | full_audited Pass 1 (effort=medium, pages={len(kept)}/{len(units)}, ~{count_tokens(prefix_prompt):,} tok) ...",
+                flush=True,
+            )
+            r1 = call_savant(
+                system_prompt=SYSTEM_PROMPT_V2,
+                user_text=prefix_prompt,
+                schema_name="engineering_change_impact",
+                json_schema=CHANGE_IMPACT_SCHEMA,
+                reasoning_effort="medium",
+                max_tokens=131072,
+                prompt_cache_key=f"ci_{scenario_id}_full_consolidated",
+                timeout_s=1200.0,
+            )
+            requests_count += 1
+            total_prompt_tok += r1["prompt_tokens"]
+            total_cached_tok += r1["cached_tokens"]
+            total_completion_tok += r1["completion_tokens"]
+            max_single_call_tok = max(max_single_call_tok, r1["prompt_tokens"])
+            p1_findings = (r1.get("parsed") or {}).get("findings", [])
+
+        audit_notes = _build_mechanical_audit_notes(p1_findings, docs_cache)
+        p2_prompt = (
+            prefix_prompt
+            + "\n\n=== PASS 1 DRAFT FINDINGS & MECHANICAL VERIFIER NOTES ===\n"
+            + json.dumps(p1_findings, indent=2, ensure_ascii=False)
+            + "\n\n=== DETERMINISTIC VERIFICATION FLAGS ===\n"
+            + audit_notes
+        )
+        print(
+            f"[ci-bench] {scenario_id} | full_audited Pass 2 KV-cached ({len(p1_findings)} draft findings, ~{count_tokens(p2_prompt):,} tok) ...",
+            flush=True,
+        )
+        r2 = call_savant(
+            system_prompt=AUDIT_REPAIR_PROMPT,
+            user_text=p2_prompt,
+            schema_name="engineering_change_impact",
+            json_schema=CHANGE_IMPACT_SCHEMA,
+            reasoning_effort="medium",
+            max_tokens=131072,
+            prompt_cache_key=f"ci_{scenario_id}_full_consolidated",
+            timeout_s=1200.0,
+        )
+        requests_count += 1
+        total_prompt_tok += r2["prompt_tokens"]
+        total_cached_tok += r2["cached_tokens"]
+        total_completion_tok += r2["completion_tokens"]
+        max_single_call_tok = max(max_single_call_tok, r2["prompt_tokens"])
+        raw_p2 = (r2.get("parsed") or {}).get("findings", [])
+        findings, qgate = _filter_unverified_findings(raw_p2, docs_cache)
+        req_sha, resp_sha = r2["request_sha256"], r2["response_sha256"]
+        sel_meta = {**sel_meta, "strategy": "full_audited_2pass_kv_cached", "pass1_findings_count": len(p1_findings), **qgate}
+
+    elif method == "iterative_agentic_v2":
+        kept1, meta1 = select_units_for_method("iterative_pass1_64k", inp, units, index)
+        p1_prompt = _format_blind_prompt(inp, kept1)
+        print(f"[ci-bench] {scenario_id} | iterative_agentic_v2 Pass 1 (~{count_tokens(p1_prompt):,} tok) ...", flush=True)
+        r1 = call_savant(
+            system_prompt=AGENTIC_PASS1_PROMPT,
+            user_text=p1_prompt,
+            schema_name="agentic_followup_queries",
+            json_schema=AGENTIC_QUERY_SCHEMA,
+            reasoning_effort="medium",
+            max_tokens=16384,
+            prompt_cache_key=f"ci_{scenario_id}_ag2_p1",
+        )
+        requests_count += 1
+        total_prompt_tok += r1["prompt_tokens"]
+        total_cached_tok += r1["cached_tokens"]
+        total_completion_tok += r1["completion_tokens"]
+        max_single_call_tok = max(max_single_call_tok, r1["prompt_tokens"])
+        follow_qs = (r1.get("parsed") or {}).get("follow_up_queries", [])[:14]
+
+        kept2, meta2 = select_units_for_method("iterative_pass2_128k", inp, units, index, extra_queries=follow_qs)
+        included_set = {(u["doc_code"], u["page"]) for u in kept2}
+        p2_prompt = _format_blind_prompt_v2(inp, kept2)
+        print(f"[ci-bench] {scenario_id} | iterative_agentic_v2 Pass 2 (effort=medium, {len(follow_qs)} queries, ~{count_tokens(p2_prompt):,} tok) ...", flush=True)
+        r2 = call_savant(
+            system_prompt=SYSTEM_PROMPT_V2,
+            user_text=p2_prompt,
+            schema_name="engineering_change_impact",
+            json_schema=CHANGE_IMPACT_SCHEMA,
+            reasoning_effort="medium",
+            max_tokens=131072,
+            prompt_cache_key=f"ci_{scenario_id}_ag2_p2",
+        )
+        requests_count += 1
+        total_prompt_tok += r2["prompt_tokens"]
+        total_cached_tok += r2["cached_tokens"]
+        total_completion_tok += r2["completion_tokens"]
+        max_single_call_tok = max(max_single_call_tok, r2["prompt_tokens"])
+        raw_f = (r2.get("parsed") or {}).get("findings", [])
+        findings, qgate = _filter_unverified_findings(raw_f, docs_cache)
+        req_sha, resp_sha = r2["request_sha256"], r2["response_sha256"]
+        sel_meta = {**meta2, "strategy": "iterative_2pass_agentic_v2_128k", "pass1_pages": len(kept1), "generated_queries": follow_qs, **qgate}
+
+    else:
+        v2_alias = {"bm25_128k_v2": "bm25_128k_expanded", "section_aware_v2": "section_aware_128k", "full_consolidated": "full"}
+        base_m = v2_alias.get(method, method)
+        is_v2_pipe = method in ("full_consolidated", "bm25_128k_v2", "section_aware_v2")
+        eff_used = "medium" if (method in ("full_medium", "full_consolidated") or is_v2_pipe) else effort
+        kept, sel_meta = select_units_for_method(base_m, inp, units, index)
+        included_set = None if base_m == "full" else {(u["doc_code"], u["page"]) for u in kept}
+        prompt = _format_blind_prompt_v2(inp, kept) if is_v2_pipe else _format_blind_prompt(inp, kept)
+        sys_p = SYSTEM_PROMPT_V2 if is_v2_pipe else SYSTEM_PROMPT
         print(
             f"[ci-bench] {scenario_id} | method={method} (effort={eff_used}) | "
             f"pages={len(kept)}/{len(units)} | est_tokens={count_tokens(prompt):,} ...",
             flush=True,
         )
         r = call_savant(
-            system_prompt=SYSTEM_PROMPT,
+            system_prompt=sys_p,
             user_text=prompt,
             schema_name="engineering_change_impact",
             json_schema=CHANGE_IMPACT_SCHEMA,
             reasoning_effort=eff_used,
-            max_tokens=65536,
+            max_tokens=131072,
             prompt_cache_key=f"ci_{scenario_id}_{method}",
             timeout_s=1200.0,
         )
@@ -1100,7 +1308,12 @@ def run_method(
         total_cached_tok = r["cached_tokens"]
         total_completion_tok = r["completion_tokens"]
         max_single_call_tok = r["prompt_tokens"]
-        findings = (r.get("parsed") or {}).get("findings", [])
+        raw_f = (r.get("parsed") or {}).get("findings", [])
+        if is_v2_pipe:
+            findings, qgate = _filter_unverified_findings(raw_f, docs_cache)
+            sel_meta = {**sel_meta, **qgate}
+        else:
+            findings = raw_f
         req_sha, resp_sha = r["request_sha256"], r["response_sha256"]
 
     scored = score_blind_findings(key, findings, docs_cache, included_pages_set=included_set)
@@ -1108,7 +1321,7 @@ def run_method(
         "scenario_id": scenario_id,
         "method": method,
         "model": "subq-savant-1.4",
-        "reasoning_effort": "medium" if method == "full_medium" else effort,
+        "reasoning_effort": "medium" if method in ("full_medium", "full_consolidated", "full_audited", "iterative_agentic_v2", "bm25_128k_v2", "section_aware_v2") else effort,
         "timestamp_utc": datetime.now(timezone.utc).strftime("%Y-%m-%dT%H:%M:%SZ"),
         "selection": sel_meta,
         "usage": {
@@ -1155,14 +1368,15 @@ def rescore_all() -> dict:
         for p in sorted(OUT_DIR.glob(f"{sid}__*.json")):
             rec = json.loads(p.read_text(encoding="utf-8"))
             method = rec["method"]
-            if method == "doc_by_doc":
+            if method in ("doc_by_doc", "full", "full_medium", "full_consolidated", "full_audited"):
                 inc_set = None
-            elif method == "iterative_agentic":
+            elif method in ("iterative_agentic", "iterative_agentic_v2"):
                 follow_qs = (rec.get("selection") or {}).get("generated_queries", [])
                 kept, _ = select_units_for_method("iterative_pass2_128k", inp, units, index, extra_queries=follow_qs)
                 inc_set = {(u["doc_code"], u["page"]) for u in kept}
             else:
-                kept, _ = select_units_for_method(method, inp, units, index)
+                v2_alias = {"bm25_128k_v2": "bm25_128k_expanded", "section_aware_v2": "section_aware_128k"}
+                kept, _ = select_units_for_method(v2_alias.get(method, method), inp, units, index)
                 inc_set = {(u["doc_code"], u["page"]) for u in kept}
             # Recover raw findings from existing scored per_item + review or original findings if stored
             # Note: store raw_findings on new runs; if rescored on saved runs, use stored findings

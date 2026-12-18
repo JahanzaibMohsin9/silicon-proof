@@ -9,7 +9,7 @@
 **Project Name:** SiliconProof
 
 **One-Line Tagline:**
-One engineering change, thousands of pages of silicon documentation: blind multi-document hardware change-impact auditing with side-by-side highlighted PDFs, 7-step evidence chains, 32-bit CMSIS-SVD register maps, and controlled C11 simulations.
+One engineering change, thousands of pages of silicon documentation: blind multi-document hardware change-impact auditing with side-by-side highlighted PDFs, 7-step evidence chains, ARM CMSIS-SVD bitmaps, and controlled C11 simulations.
 
 **Target Tracks:**
 - Best Document Intelligence
@@ -17,26 +17,26 @@ One engineering change, thousands of pages of silicon documentation: blind multi
 - Best Coding Application
 
 **How We Used SubQ Savant (`subq-savant-1.4`):**
-SiliconProof packs complete STMicroelectronics Reference Manuals, Datasheets, Silicon Errata Sheets, and Application Notes—up to **6 PDFs / 4,183 pages (`3.14M` input tokens)** in Blind Change-Impact V2 and **3,702 pages + 101 drivers (`3.73M` input tokens)** in Whole-Stack Discovery across a **9,751-page, 15-PDF corpus**—into a single `subq-savant-1.4` request with strict JSON-schema structured outputs (`minItems: 1` on `citations`) and `prompt_cache_key` KV reuse (`16.27M` cached tokens across `100` saved runs, `$0.00` competition tier). Unlike structured dossiers where retrieval can search each heading, our V2 benchmark gives only unstructured BOM CSV, pinmux, linker script, C code, and raw ECOs requiring **2–3 distinct ST PDFs** per finding (`20/21` cross-doc items). Every finding passes a 6-level offline verifier separating verbatim PDF quotes (`pypdfium2` + amber highlights), source refs, and ARM CMSIS-SVD 32-bit register masks from deterministic zero-LLM-judge scoring, 10 author-written C11 MMIO fixtures (`ziglang cc`), and explicit physical-silicon non-confirmation. We benchmark against 8 baselines (`bm25_64k`, `bm25_128k_expanded`, `hybrid_128k`, `section_aware_128k`, `domain_aware_errata_rag`, `iterative_agentic`, `window_512k`, `doc_by_doc`) plus both `low` and `medium` reasoning effort, reporting every retrieval win and pre/post-audit delta honestly.
+SiliconProof packs complete STMicroelectronics Reference Manuals, Datasheets, Silicon Errata Sheets, and Application Notes—up to **6 PDFs / `4,183` pages (`3.14M` input tokens)** in Blind Change-Impact V2 and **`3,702` pages + `101` drivers (`3.73M` tokens)** in Whole-Stack Discovery across a **`9,751`-page, 15-PDF corpus**—into `subq-savant-1.4` using strict JSON-schema structured outputs and `prompt_cache_key` KV reuse (`22.85M` cached tokens across `110` saved runs, `$0.00` competition tier). Unlike structured dossiers where search matches headers, our V2 benchmark provides only unstructured BOM CSV, pinmux, linker scripts, C firmware, and raw ECOs requiring **2–3 distinct ST PDFs** per discovery (`20/21` cross-doc items). With topic consolidation, a mechanical `pypdfium2` quote gate, and 2-pass KV-cached auditing (`full_audited`), Savant achieved **`63.6%` supported recall, `63.6%` precision, `0.6364 F1`, `70/70 (100%)` exact-page citations, and `0/4` negative-control false alarms** on the `4,183`-page STM32U5 suite—beating 10 retrieval & truncated baselines (`0.207–0.400` F1; `0/11` at 512K) and uniquely solving **`U5M-03`** (`ES0499 + RM0456 + DS13737`, missed by `0/10` baselines, independently corroborated in upstream Zephyr OSPI firmware + `STM32U575.svd` + C11 probe). All pre-frozen keys, retrieval wins on smaller suites, `11/11` C11 fixtures, and `L1–L6` provenance boundaries are published transparently.
 
 ---
 
 ## 2. X (Twitter) Launch Post Draft
 
-> Attach `media/change-impact-preview.png` (or the final demo video once produced) and replace `<REPO_URL>` and `<DEMO_URL>` before posting.
+> Attach `media/siliconproof-demo.mp4` and `media/siliconproof-thumbnail.png` (and replace `<REPO_URL>` and `<DEMO_URL>`) before posting.
 
 **Primary Post Draft:**
 
 ```text
-One engineering change. Thousands of pages of silicon manuals. What else needs to change?
+One hardware change. 4,183 pages across 6 separate PDFs. What else silently broke?
 
 Built SiliconProof with @subquadratic Savant 1.4:
-- Reads 6 official ST PDFs + raw BOM/netlist/C firmware in 1 blind pass (up to 4,183p / 3.14M tok — zero checklists, zero subsystem hints)
-- On STM32U5 6-PDF blind audits (4,183p), Savant Full Context hit 54.5% supported recall, 50% precision, 0.522 F1, 0/4 false alarms, and 31/31 verbatim citations — beating every retrieval & 512K baseline (including U5M-03 OCTOSPI across ES0499+RM0456+DS13737 where 0/7 baselines succeeded)
-- Every finding links to a 7-step Visual Evidence Chain, Side-by-Side highlighted PDFs, 32-bit CMSIS-SVD bitmaps, and 10 C11 hardware register fixtures
+- Reads complete ST Reference Manuals, Datasheets, Errata & App Notes + raw BOM/linker/C code in one 3.14M-token blind pass (zero checklists, zero subsystem hints)
+- On STM32U5 (4,183p), KV-cached Full Context reached 63.6% recall, 0.636 F1, 0/4 false alarms & 70/70 exact-page quotes — beating all 10 retrieval & 512K baselines (U5M-03 OCTOSPI solved across 3 PDFs where 0/10 baselines succeeded)
+- Every finding links to Side-by-Side highlighted PDFs, 7-step Evidence Chains, ARM SVD bitmaps, upstream Zephyr/ST HAL code & 11/11 C11 probes
 
 Zero-key demo: <DEMO_URL>
-Repo & honest benchmarks (100 runs, retrieval wins included): <REPO_URL>
+Repo & 110-run benchmark: <REPO_URL>
 
 #BuiltWithSavant #contest
 ```
@@ -44,8 +44,8 @@ Repo & honest benchmarks (100 runs, retrieval wins included): <REPO_URL>
 **Optional Thread Reply (Scientific Rigor & Transparency):**
 
 ```text
-What makes SiliconProof scientifically honest:
-1. Scale crossover tested cleanly: On a smaller 2,142p 6-PDF F4 suite, 2-pass iterative agentic retrieval reached 7/10 vs 6/10 Full. When the blind multi-doc suite doubled to 4,183p (U5), iterative agentic collapsed to 3/11 while Full 3.14M held 6/11 (0.522 vs 0.214 F1).
-2. Verified quotes != correct engineering: 512K truncated windows scored 96.4% valid PDF quotes (53/55) on V2 while recovering 0/21 supported discoveries.
-3. Whole-stack DMA/VREFBUF findings (U5-08/09/10) match public ST stm32u5xx-hal-driver & Zephyr commits; everything runs offline with 0 API key.
+Why full context matters at real scale (all baselines & unfavorable results published):
+1. Scale crossover: On a 2,142p 6-PDF F4 suite, 2-pass agentic retrieval kept up (7/10 vs 6/10 Full). When the suite doubled to 4,183p (U5), retrieval capped at 27-45% recall (0.21-0.40 F1) while KV-cached Full Context hit 7/11 (0.636 F1, 70/70 quotes).
+2. Quotes != engineering correctness: Truncated 512K hit 96.4% valid quotes (53/55) on V2 with 0/21 supported discoveries.
+3. Whole-stack DMA/VREFBUF & OCTOSPI findings independently match public ST HAL & Zephyr commits.
 ```

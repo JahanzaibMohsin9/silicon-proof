@@ -505,6 +505,17 @@ def build_web_bundle(dest_dir: Path | None = None) -> dict:
             if pg_q:
                 af["crop_path"] = ensure_crop("stm32u5", "RM0456", pg_q[0], pg_q[1])
 
+    u5m03_val = None
+    val_path = RESULTS_DIR / "u5m03_validation.json"
+    if val_path.is_file():
+        u5m03_val = json.loads(val_path.read_text("utf8"))
+        register_svd("stm32u5", "OCTOSPI1", "WCCR")
+        register_svd("stm32u5", "PWR", "PWR_VOSR")
+        for doc_entry in u5m03_val.get("documents_linked", []):
+            cp = ensure_crop("stm32u5", doc_entry["doc_code"], int(doc_entry["page"]), doc_entry["quote"])
+            if cp:
+                doc_entry["crop_path"] = cp
+
     featured_walkthroughs = _build_featured_walkthroughs(cases_by_id, ensure_crop, register_svd)
 
     # Copy any existing crops in results/crops
@@ -519,6 +530,7 @@ def build_web_bundle(dest_dir: Path | None = None) -> dict:
         "bundle_generated_at_utc": recorded_ts,
         "change_impact": change_impact,
         "u5_deep_manual_adjudication": u5_deep_adj,
+        "u5m03_validation": u5m03_val,
         "featured_walkthroughs": featured_walkthroughs,
         "doc_consistency": doc_consistency,
         "cases": cases,

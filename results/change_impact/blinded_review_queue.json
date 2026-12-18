@@ -1675,6 +1675,92 @@
   {
     "blind_id": "BLIND-100",
     "scenario_id": "f4_multidoc_unstructured",
+    "item_id": "F4M-04",
+    "expected_decision": "ACTION_REQUIRED",
+    "predicted_decision": "ACTION_REQUIRED",
+    "miss_cause": "evidence_not_retrieved",
+    "affected_requirement": "Flash read latency for 150 MHz HCLK at 1.8 V to 2.1 V",
+    "applicability_condition": "SYSCLK/HCLK = 150 MHz, VDD = 1.8 V to 2.1 V, FLASH_ACR LATENCY set to 5 wait states."
+  },
+  {
+    "blind_id": "BLIND-101",
+    "scenario_id": "f4_multidoc_unstructured",
+    "item_id": "F4M-07",
+    "expected_decision": "ACTION_REQUIRED",
+    "predicted_decision": "ACTION_REQUIRED",
+    "miss_cause": "evidence_not_retrieved",
+    "affected_requirement": "Placement of Ethernet descriptor rings and I2S/DMA2 audio buffers in CCM RAM",
+    "applicability_condition": "Linker moves .eth_desc and .audio_dma_buf to CCMRAM at 0x10000000; ETH and I2S/DMA2 are DMA masters."
+  },
+  {
+    "blind_id": "BLIND-102",
+    "scenario_id": "f4_multidoc_unstructured",
+    "item_id": "F4M-08",
+    "expected_decision": "ACTION_REQUIRED",
+    "predicted_decision": "ACTION_REQUIRED",
+    "miss_cause": "cross_doc_missed",
+    "affected_requirement": "USB OTG FS service interface and PLL48CLK frequency",
+    "applicability_condition": "PLLQ set for 36 MHz PLL48CLK; PA11/PA12 USB OTG FS used for factory DFU and field log dump; VDD = 2.0 V nominal."
+  },
+  {
+    "blind_id": "BLIND-103",
+    "scenario_id": "f4_multidoc_unstructured",
+    "item_id": "F4M-09",
+    "expected_decision": "CONDITIONAL_EXEMPT",
+    "predicted_decision": "ACTION_REQUIRED",
+    "miss_cause": "evidence_not_retrieved",
+    "affected_requirement": "PC13 tamper input while LSE is active",
+    "applicability_condition": "PC13 used as slow tamper/wake input with 100 kOhm pull-up; LSE active via external 32.768 kHz MEMS oscillator and LSEBYP = 1."
+  },
+  {
+    "blind_id": "BLIND-104",
+    "scenario_id": "f4_multidoc_unstructured",
+    "item_id": "EXTRA_UNKEYED",
+    "expected_decision": "UNKEYED_REVIEW",
+    "predicted_decision": "ACTION_REQUIRED",
+    "miss_cause": "extra_verified_action_candidate",
+    "finding_id": "F-008",
+    "affected_requirement": "ADC conversion rate and VBAT monitoring at 2.0 V",
+    "recommended_review": "At 1.8 V to 2.4 V the ADC is limited to 1.2 Msps, not 2.4 Msps. VBAT conversion correctness is also not guaranteed when VDD = VDDA is at or below 2.4 V. Remove VBAT ADC monitoring on the 2.0 V rail or raise the rail above 2.4 V, and revise the sampling-rate assumption.",
+    "citations": [
+      [
+        "DS8626",
+        81,
+        "verified"
+      ],
+      [
+        "ES0182",
+        12,
+        "verified"
+      ]
+    ]
+  },
+  {
+    "blind_id": "BLIND-105",
+    "scenario_id": "f4_multidoc_unstructured",
+    "item_id": "EXTRA_UNKEYED",
+    "expected_decision": "UNKEYED_REVIEW",
+    "predicted_decision": "ACTION_REQUIRED",
+    "miss_cause": "extra_verified_action_candidate",
+    "finding_id": "F-009",
+    "affected_requirement": "Backup-domain write protection before LSE bypass configuration",
+    "recommended_review": "LSEON and LSEBYP are backup-domain bits and are write-protected until PWR_CR DBP is set. Enable the PWR clock, set DBP, perform the required dummy read, and only then write RCC_BDCR. Also account for the DBP write-access delay erratum.",
+    "citations": [
+      [
+        "RM0090",
+        260,
+        "verified"
+      ],
+      [
+        "RM0090",
+        141,
+        "verified"
+      ]
+    ]
+  },
+  {
+    "blind_id": "BLIND-106",
+    "scenario_id": "f4_multidoc_unstructured",
     "item_id": "F4M-01",
     "expected_decision": "ACTION_REQUIRED",
     "predicted_decision": "ACTION_REQUIRED",
@@ -1683,7 +1769,7 @@
     "applicability_condition": "Internal reset OFF mode requested for 1.7 V operation"
   },
   {
-    "blind_id": "BLIND-101",
+    "blind_id": "BLIND-107",
     "scenario_id": "f4_multidoc_unstructured",
     "item_id": "F4M-02",
     "expected_decision": "ACTION_REQUIRED",
@@ -1693,7 +1779,7 @@
     "applicability_condition": "STM32F407VGT6 in LQFP100, silicon Rev Y, industrial 0-70 C at 1.7 V"
   },
   {
-    "blind_id": "BLIND-102",
+    "blind_id": "BLIND-108",
     "scenario_id": "f4_multidoc_unstructured",
     "item_id": "F4M-06",
     "expected_decision": "ACTION_REQUIRED",
@@ -1703,7 +1789,7 @@
     "applicability_condition": "VDD = 2.0 V (1.8-2.1 V)"
   },
   {
-    "blind_id": "BLIND-103",
+    "blind_id": "BLIND-109",
     "scenario_id": "f4_multidoc_unstructured",
     "item_id": "F4M-07",
     "expected_decision": "ACTION_REQUIRED",
@@ -1713,7 +1799,7 @@
     "applicability_condition": "DMA-driven peripherals (ETH MAC, DMA2/I2S) accessing buffer memory"
   },
   {
-    "blind_id": "BLIND-104",
+    "blind_id": "BLIND-110",
     "scenario_id": "f4_multidoc_unstructured",
     "item_id": "F4M-08",
     "expected_decision": "ACTION_REQUIRED",
@@ -1723,7 +1809,7 @@
     "applicability_condition": "PLLQ shifted to 36 MHz; VDD = 2.0 V"
   },
   {
-    "blind_id": "BLIND-105",
+    "blind_id": "BLIND-111",
     "scenario_id": "f4_multidoc_unstructured",
     "item_id": "F4M-09",
     "expected_decision": "CONDITIONAL_EXEMPT",
@@ -1733,7 +1819,7 @@
     "applicability_condition": "External clock drive on OSC32_IN, OSC32_OUT HI-Z"
   },
   {
-    "blind_id": "BLIND-106",
+    "blind_id": "BLIND-112",
     "scenario_id": "f4_multidoc_unstructured",
     "item_id": "EXTRA_UNKEYED",
     "expected_decision": "UNKEYED_REVIEW",
@@ -1761,7 +1847,7 @@
     ]
   },
   {
-    "blind_id": "BLIND-107",
+    "blind_id": "BLIND-113",
     "scenario_id": "f4_multidoc_unstructured",
     "item_id": "EXTRA_UNKEYED",
     "expected_decision": "UNKEYED_REVIEW",
@@ -1789,7 +1875,7 @@
     ]
   },
   {
-    "blind_id": "BLIND-108",
+    "blind_id": "BLIND-114",
     "scenario_id": "f4_multidoc_unstructured",
     "item_id": "EXTRA_UNKEYED",
     "expected_decision": "UNKEYED_REVIEW",
@@ -1812,7 +1898,7 @@
     ]
   },
   {
-    "blind_id": "BLIND-109",
+    "blind_id": "BLIND-115",
     "scenario_id": "f4_multidoc_unstructured",
     "item_id": "EXTRA_UNKEYED",
     "expected_decision": "UNKEYED_REVIEW",
@@ -1835,7 +1921,7 @@
     ]
   },
   {
-    "blind_id": "BLIND-110",
+    "blind_id": "BLIND-116",
     "scenario_id": "f4_multidoc_unstructured",
     "item_id": "F4M-02",
     "expected_decision": "ACTION_REQUIRED",
@@ -1845,7 +1931,7 @@
     "applicability_condition": "LQFP100 package, silicon revision Y, PDR_ON net tied low via TPS3808G18"
   },
   {
-    "blind_id": "BLIND-111",
+    "blind_id": "BLIND-117",
     "scenario_id": "f4_multidoc_unstructured",
     "item_id": "F4M-03",
     "expected_decision": "ACTION_REQUIRED",
@@ -1855,7 +1941,7 @@
     "applicability_condition": "2.2 kOhm pull-ups from PB6/PB7 (FT) to 3.3 V, Fast-mode 400 kHz"
   },
   {
-    "blind_id": "BLIND-112",
+    "blind_id": "BLIND-118",
     "scenario_id": "f4_multidoc_unstructured",
     "item_id": "F4M-06",
     "expected_decision": "ACTION_REQUIRED",
@@ -1865,7 +1951,7 @@
     "applicability_condition": "2.0 V rail, SYSCFG_CMPCR_CMP_PD set with busy-wait on READY"
   },
   {
-    "blind_id": "BLIND-113",
+    "blind_id": "BLIND-119",
     "scenario_id": "f4_multidoc_unstructured",
     "item_id": "F4M-07",
     "expected_decision": "ACTION_REQUIRED",
@@ -1875,7 +1961,7 @@
     "applicability_condition": "Linker places .eth_desc, .audio_dma_buf and .dsp_scratch Kalman/ISR stack in CCMRAM at 0x10000000"
   },
   {
-    "blind_id": "BLIND-114",
+    "blind_id": "BLIND-120",
     "scenario_id": "f4_multidoc_unstructured",
     "item_id": "F4M-08",
     "expected_decision": "ACTION_REQUIRED",
@@ -1885,7 +1971,7 @@
     "applicability_condition": "PA11/PA12 OTG_FS, PLLQ set so PLL48CLK = 36 MHz, VDD = 2.0 V"
   },
   {
-    "blind_id": "BLIND-115",
+    "blind_id": "BLIND-121",
     "scenario_id": "f4_multidoc_unstructured",
     "item_id": "F4M-09",
     "expected_decision": "CONDITIONAL_EXEMPT",
@@ -1895,7 +1981,7 @@
     "applicability_condition": "LSEBYP=1 with a CMOS MEMS oscillator on OSC32_IN; PC13 used as slow tamper/wake input with 100 kOhm pull-up"
   },
   {
-    "blind_id": "BLIND-116",
+    "blind_id": "BLIND-122",
     "scenario_id": "f4_multidoc_unstructured",
     "item_id": "EXTRA_UNKEYED",
     "expected_decision": "UNKEYED_REVIEW",
@@ -1928,7 +2014,7 @@
     ]
   },
   {
-    "blind_id": "BLIND-117",
+    "blind_id": "BLIND-123",
     "scenario_id": "f4_multidoc_unstructured",
     "item_id": "EXTRA_UNKEYED",
     "expected_decision": "UNKEYED_REVIEW",
@@ -1956,7 +2042,7 @@
     ]
   },
   {
-    "blind_id": "BLIND-118",
+    "blind_id": "BLIND-124",
     "scenario_id": "f4_multidoc_unstructured",
     "item_id": "EXTRA_UNKEYED",
     "expected_decision": "UNKEYED_REVIEW",
@@ -1984,7 +2070,7 @@
     ]
   },
   {
-    "blind_id": "BLIND-119",
+    "blind_id": "BLIND-125",
     "scenario_id": "f4_multidoc_unstructured",
     "item_id": "EXTRA_UNKEYED",
     "expected_decision": "UNKEYED_REVIEW",
@@ -2007,7 +2093,7 @@
     ]
   },
   {
-    "blind_id": "BLIND-120",
+    "blind_id": "BLIND-126",
     "scenario_id": "f4_multidoc_unstructured",
     "item_id": "EXTRA_UNKEYED",
     "expected_decision": "UNKEYED_REVIEW",
@@ -2030,7 +2116,7 @@
     ]
   },
   {
-    "blind_id": "BLIND-121",
+    "blind_id": "BLIND-127",
     "scenario_id": "f4_multidoc_unstructured",
     "item_id": "EXTRA_UNKEYED",
     "expected_decision": "UNKEYED_REVIEW",
@@ -2053,7 +2139,7 @@
     ]
   },
   {
-    "blind_id": "BLIND-122",
+    "blind_id": "BLIND-128",
     "scenario_id": "f4_multidoc_unstructured",
     "item_id": "EXTRA_UNKEYED",
     "expected_decision": "UNKEYED_REVIEW",
@@ -2076,7 +2162,7 @@
     ]
   },
   {
-    "blind_id": "BLIND-123",
+    "blind_id": "BLIND-129",
     "scenario_id": "f4_multidoc_unstructured",
     "item_id": "F4M-06",
     "expected_decision": "ACTION_REQUIRED",
@@ -2086,7 +2172,7 @@
     "applicability_condition": "Firmware enables SYSCFG_CMPCR.CMP_PD and waits for READY."
   },
   {
-    "blind_id": "BLIND-124",
+    "blind_id": "BLIND-130",
     "scenario_id": "f4_multidoc_unstructured",
     "item_id": "F4M-07",
     "expected_decision": "ACTION_REQUIRED",
@@ -2096,7 +2182,7 @@
     "applicability_condition": "Ethernet MAC descriptor rings and I2S/DMA2 audio buffers are moved to 0x10000000 CCM RAM."
   },
   {
-    "blind_id": "BLIND-125",
+    "blind_id": "BLIND-131",
     "scenario_id": "f4_multidoc_unstructured",
     "item_id": "F4M-09",
     "expected_decision": "CONDITIONAL_EXEMPT",
@@ -2106,7 +2192,7 @@
     "applicability_condition": "PC13 is toggled while the LSE is running in bypass mode."
   },
   {
-    "blind_id": "BLIND-126",
+    "blind_id": "BLIND-132",
     "scenario_id": "f4_multidoc_unstructured",
     "item_id": "EXTRA_UNKEYED",
     "expected_decision": "UNKEYED_REVIEW",
@@ -2129,7 +2215,7 @@
     ]
   },
   {
-    "blind_id": "BLIND-127",
+    "blind_id": "BLIND-133",
     "scenario_id": "f4_multidoc_unstructured",
     "item_id": "EXTRA_UNKEYED",
     "expected_decision": "UNKEYED_REVIEW",
@@ -2157,7 +2243,7 @@
     ]
   },
   {
-    "blind_id": "BLIND-128",
+    "blind_id": "BLIND-134",
     "scenario_id": "f4_multidoc_unstructured",
     "item_id": "EXTRA_UNKEYED",
     "expected_decision": "UNKEYED_REVIEW",
@@ -2190,7 +2276,275 @@
     ]
   },
   {
-    "blind_id": "BLIND-129",
+    "blind_id": "BLIND-135",
+    "scenario_id": "f4_multidoc_unstructured",
+    "item_id": "F4M-01",
+    "expected_decision": "ACTION_REQUIRED",
+    "predicted_decision": "ACTION_REQUIRED",
+    "miss_cause": "improperly_cited",
+    "affected_requirement": "PDR_ON strap on LQFP100 with TPS3808 open-drain reset supervisor, 1.7 V operation and retention of VBAT backup battery",
+    "applicability_condition": "STM32F407VGT6, LQFP100, Silicon Revision Y (REV_ID = 0x100F), VDD = VDDA = 2.0 V (1.8 V min / 2.1 V max)"
+  },
+  {
+    "blind_id": "BLIND-136",
+    "scenario_id": "f4_multidoc_unstructured",
+    "item_id": "F4M-06",
+    "expected_decision": "ACTION_REQUIRED",
+    "predicted_decision": "ACTION_REQUIRED",
+    "miss_cause": "cross_doc_missed",
+    "affected_requirement": "I/O output speed (OSPEEDR = 11) and I/O compensation cell at 2.0 V",
+    "applicability_condition": "VDD = VDDA = 2.0 V; RMII TX pins and compensation cell enabled in firmware"
+  },
+  {
+    "blind_id": "BLIND-137",
+    "scenario_id": "f4_multidoc_unstructured",
+    "item_id": "F4M-07",
+    "expected_decision": "ACTION_REQUIRED",
+    "predicted_decision": "ACTION_REQUIRED",
+    "miss_cause": "cross_doc_missed",
+    "affected_requirement": "DMA and Ethernet descriptor/buffer allocation into the 64 KB CCM RAM at 0x10000000",
+    "applicability_condition": "Linker sections .eth_desc, .audio_dma_buf, .dsp_scratch mapped to CCMRAM; Ethernet and DMA2 in use"
+  },
+  {
+    "blind_id": "BLIND-138",
+    "scenario_id": "f4_multidoc_unstructured",
+    "item_id": "F4M-08",
+    "expected_decision": "ACTION_REQUIRED",
+    "predicted_decision": "ACTION_REQUIRED",
+    "miss_cause": "cross_doc_missed",
+    "affected_requirement": "USB OTG FS service port (PA11/PA12) supply and 48 MHz clock",
+    "applicability_condition": "PLL48CLK = PLLQ output set to 36 MHz; VDD = VDDA = 2.0 V"
+  },
+  {
+    "blind_id": "BLIND-139",
+    "scenario_id": "f4_multidoc_unstructured",
+    "item_id": "EXTRA_UNKEYED",
+    "expected_decision": "UNKEYED_REVIEW",
+    "predicted_decision": "ACTION_REQUIRED",
+    "miss_cause": "extra_verified_action_candidate",
+    "finding_id": "F-09-LSE-MEMS",
+    "affected_requirement": "32.768 kHz LSE bypass source powered from VDD while the backup domain is supplied by VBAT",
+    "recommended_review": "The bypass approach is correct (PC15 left HI-Z matches the RM requirement, and AN2867 endorses MEMS + bypass), but the LSE belongs to the backup domain: an oscillator powered from the 2.0 V VDD stops when VDD disappears, so the RTC loses its clock exactly in the VBAT/standby condition the CR2032 is there for. Power the MEMS oscillator from the backup domain (or keep LSI/CR2032-powered RTC) and otherwise document that RTC timekeeping is valid only while VDD is present. Verify the 0.7 VDD minimum high level and that the frequency is <= 1 MHz as required for bypass.",
+    "citations": [
+      [
+        "RM0090",
+        158,
+        "verified"
+      ],
+      [
+        "RM0090",
+        157,
+        "verified"
+      ],
+      [
+        "AN2867",
+        55,
+        "verified"
+      ],
+      [
+        "DS8626",
+        25,
+        "verified"
+      ]
+    ]
+  },
+  {
+    "blind_id": "BLIND-140",
+    "scenario_id": "f4_multidoc_unstructured",
+    "item_id": "EXTRA_UNKEYED",
+    "expected_decision": "UNKEYED_REVIEW",
+    "predicted_decision": "ACTION_REQUIRED",
+    "miss_cause": "extra_verified_action_candidate",
+    "finding_id": "F-12-ADC-VBAT",
+    "affected_requirement": "ADC configuration and VBAT battery monitoring on a 2.0 V rail",
+    "recommended_review": "ADCCLK = 75/4 = 18.75 MHz exceeds the 18 MHz maximum for VDDA between 1.8 and 2.4 V: use /6 or /8. At 1.8-2.1 V the ADC is limited to about 1.2 Msps, not 2.4 Msps. Finally, VBAT conversion correctness is not guaranteed when VDD = VDDA <= 2.4 V (errata 2.2.14, partial workaround in all revisions), so battery monitoring through the ADC is out of spec on this rail - either accept the uncertainty or keep a separate measurement path.",
+    "citations": [
+      [
+        "ES0182",
+        12,
+        "verified"
+      ],
+      [
+        "RM0090",
+        392,
+        "verified"
+      ],
+      [
+        "RM0090",
+        392,
+        "verified"
+      ],
+      [
+        "DS8626",
+        83,
+        "verified"
+      ]
+    ]
+  },
+  {
+    "blind_id": "BLIND-141",
+    "scenario_id": "f4_multidoc_unstructured",
+    "item_id": "EXTRA_UNKEYED",
+    "expected_decision": "UNKEYED_REVIEW",
+    "predicted_decision": "ACTION_REQUIRED",
+    "miss_cause": "extra_verified_action_candidate",
+    "finding_id": "F-13-STANDBY",
+    "affected_requirement": "Standby entry with BKPSRAM retention and multiple wake-up sources",
+    "recommended_review": "Before entering Standby, disable the used wake-up sources, clear the related flags (WUF, RTC alarm/wake/tamper/timestamp), then re-enable them and set PDDS/SLEEPDEEP (errata 2.2.6, all revisions). The current routine clears none of these flags, so an immediate wake-up is possible. Note that BRE is only reset by a backup-domain reset, and DBP needs a dummy read of PWR_CR before the write takes effect (errata 2.2.17).",
+    "citations": [
+      [
+        "ES0182",
+        10,
+        "verified"
+      ],
+      [
+        "RM0090",
+        139,
+        "verified"
+      ],
+      [
+        "RM0090",
+        137,
+        "verified"
+      ],
+      [
+        "ES0182",
+        13,
+        "verified"
+      ]
+    ]
+  },
+  {
+    "blind_id": "BLIND-142",
+    "scenario_id": "f4_multidoc_unstructured",
+    "item_id": "F4M-01",
+    "expected_decision": "ACTION_REQUIRED",
+    "predicted_decision": "ACTION_REQUIRED",
+    "miss_cause": "improperly_cited",
+    "affected_requirement": "PDR_ON strap on LQFP100 with TPS3808 open-drain reset supervisor, 1.7 V operation and retention of VBAT backup battery",
+    "applicability_condition": "STM32F407VGT6, LQFP100, Silicon Revision Y (REV_ID = 0x100F), VDD = VDDA = 2.0 V (1.8 V min / 2.1 V max)"
+  },
+  {
+    "blind_id": "BLIND-143",
+    "scenario_id": "f4_multidoc_unstructured",
+    "item_id": "F4M-03",
+    "expected_decision": "ACTION_REQUIRED",
+    "predicted_decision": "ACTION_REQUIRED",
+    "miss_cause": "cross_doc_missed",
+    "affected_requirement": "I2C1 pull-ups to 3V3_SNS while the MCU is supplied from 2.0 V",
+    "applicability_condition": "VDD = 2.0 V, VDD_I2C = 3.3 V, PB6/PB7 FT, 2.2 kOhm pull-ups, 400 kHz Fast-mode"
+  },
+  {
+    "blind_id": "BLIND-144",
+    "scenario_id": "f4_multidoc_unstructured",
+    "item_id": "F4M-06",
+    "expected_decision": "ACTION_REQUIRED",
+    "predicted_decision": "ACTION_REQUIRED",
+    "miss_cause": "cross_doc_missed",
+    "affected_requirement": "I/O output speed (OSPEEDR = 11) and I/O compensation cell at 2.0 V",
+    "applicability_condition": "VDD = VDDA = 2.0 V; RMII TX pins and compensation cell enabled in firmware"
+  },
+  {
+    "blind_id": "BLIND-145",
+    "scenario_id": "f4_multidoc_unstructured",
+    "item_id": "F4M-07",
+    "expected_decision": "ACTION_REQUIRED",
+    "predicted_decision": "ACTION_REQUIRED",
+    "miss_cause": "cross_doc_missed",
+    "affected_requirement": "DMA and Ethernet descriptor/buffer allocation into the 64 KB CCM RAM at 0x10000000",
+    "applicability_condition": "Linker sections .eth_desc, .audio_dma_buf, .dsp_scratch mapped to CCMRAM; Ethernet and DMA2 in use"
+  },
+  {
+    "blind_id": "BLIND-146",
+    "scenario_id": "f4_multidoc_unstructured",
+    "item_id": "F4M-08",
+    "expected_decision": "ACTION_REQUIRED",
+    "predicted_decision": "ACTION_REQUIRED",
+    "miss_cause": "cross_doc_missed",
+    "affected_requirement": "USB OTG FS service port (PA11/PA12) supply and 48 MHz clock",
+    "applicability_condition": "PLL48CLK = PLLQ output set to 36 MHz; VDD = VDDA = 2.0 V"
+  },
+  {
+    "blind_id": "BLIND-147",
+    "scenario_id": "f4_multidoc_unstructured",
+    "item_id": "EXTRA_UNKEYED",
+    "expected_decision": "UNKEYED_REVIEW",
+    "predicted_decision": "ACTION_REQUIRED",
+    "miss_cause": "extra_verified_action_candidate",
+    "finding_id": "F-09-LSE-MEMS",
+    "affected_requirement": "32.768 kHz LSE bypass source powered from VDD while the backup domain is supplied by VBAT",
+    "recommended_review": "The bypass approach is correct (PC15 left HI-Z matches the RM requirement, and AN2867 endorses MEMS + bypass), but the LSE belongs to the backup domain: an oscillator powered from the 2.0 V VDD stops when VDD disappears, so the RTC would lose its clock exactly in the VBAT/standby condition the CR2032 is there for. Power the MEMS oscillator from the backup domain (or keep LSI/CR2032-powered RTC), otherwise document that RTC timekeeping is only valid while VDD is present. Verify the drive level (0.7 VDD minimum high level) and that the frequency is <= 1 MHz as required for bypass.",
+    "citations": [
+      [
+        "RM0090",
+        158,
+        "verified"
+      ],
+      [
+        "RM0090",
+        157,
+        "verified"
+      ],
+      [
+        "AN2867",
+        55,
+        "verified"
+      ]
+    ]
+  },
+  {
+    "blind_id": "BLIND-148",
+    "scenario_id": "f4_multidoc_unstructured",
+    "item_id": "EXTRA_UNKEYED",
+    "expected_decision": "UNKEYED_REVIEW",
+    "predicted_decision": "ACTION_REQUIRED",
+    "miss_cause": "extra_verified_action_candidate",
+    "finding_id": "F-12-ADC-VBAT",
+    "affected_requirement": "ADC configuration and VBAT battery monitoring on a 2.0 V rail",
+    "recommended_review": "ADCCLK = 75/4 = 18.75 MHz exceeds the 18 MHz maximum for VDDA between 1.8 and 2.4 V: use /6 or /8. At 1.8-2.1 V the ADC is limited to about 1.2 Msps, not 2.4 Msps. Finally, VBAT conversion correctness is not guaranteed when VDD = VDDA <= 2.4 V (errata 2.2.14, partial workaround in all revisions), so battery monitoring via ADC is out of spec on this rail - either accept the uncertainty or keep a separate measurement path.",
+    "citations": [
+      [
+        "ES0182",
+        12,
+        "verified"
+      ],
+      [
+        "RM0090",
+        392,
+        "verified"
+      ],
+      [
+        "DS8626",
+        83,
+        "verified"
+      ]
+    ]
+  },
+  {
+    "blind_id": "BLIND-149",
+    "scenario_id": "f4_multidoc_unstructured",
+    "item_id": "EXTRA_UNKEYED",
+    "expected_decision": "UNKEYED_REVIEW",
+    "predicted_decision": "ACTION_REQUIRED",
+    "miss_cause": "extra_verified_action_candidate",
+    "finding_id": "F-13-STANDBY",
+    "affected_requirement": "Standby entry with BKPSRAM retention and multiple wake-up sources",
+    "recommended_review": "Before entering Standby, disable the used wake-up sources, clear the related flags (WUF, RTC alarm/wake/tamper/timestamp), then re-enable them and set PDDS/SLEEPDEEP (errata 2.2.6, all revisions). The current routine clears none of these flags, so an immediate wake-up is possible. Note that BRE is only reset by a backup-domain reset, and DBP requires a dummy read of PWR_CR before the write takes effect (errata 2.2.17).",
+    "citations": [
+      [
+        "ES0182",
+        10,
+        "verified"
+      ],
+      [
+        "RM0090",
+        139,
+        "verified"
+      ]
+    ]
+  },
+  {
+    "blind_id": "BLIND-150",
     "scenario_id": "f4_multidoc_unstructured",
     "item_id": "F4M-03",
     "expected_decision": "ACTION_REQUIRED",
@@ -2200,7 +2554,7 @@
     "applicability_condition": "Applies when the I2C bus voltage exceeds ((VDD + 0.3) / 0.7)."
   },
   {
-    "blind_id": "BLIND-130",
+    "blind_id": "BLIND-151",
     "scenario_id": "f4_multidoc_unstructured",
     "item_id": "F4M-06",
     "expected_decision": "ACTION_REQUIRED",
@@ -2210,7 +2564,7 @@
     "applicability_condition": "Applies when the MCU VDD is in the 1.8-2.1 V range."
   },
   {
-    "blind_id": "BLIND-131",
+    "blind_id": "BLIND-152",
     "scenario_id": "f4_multidoc_unstructured",
     "item_id": "F4M-07",
     "expected_decision": "ACTION_REQUIRED",
@@ -2220,7 +2574,7 @@
     "applicability_condition": "Applies to any buffer or descriptor accessed by a DMA master."
   },
   {
-    "blind_id": "BLIND-132",
+    "blind_id": "BLIND-153",
     "scenario_id": "f4_multidoc_unstructured",
     "item_id": "F4M-08",
     "expected_decision": "ACTION_REQUIRED",
@@ -2230,7 +2584,7 @@
     "applicability_condition": "Applies to the main PLL output used by OTG_FS, SDIO and RNG."
   },
   {
-    "blind_id": "BLIND-133",
+    "blind_id": "BLIND-154",
     "scenario_id": "f4_multidoc_unstructured",
     "item_id": "F4M-09",
     "expected_decision": "CONDITIONAL_EXEMPT",
@@ -2240,7 +2594,7 @@
     "applicability_condition": "Applies only if LSE is a crystal; exempt when LSE is bypassed with an external clock."
   },
   {
-    "blind_id": "BLIND-134",
+    "blind_id": "BLIND-155",
     "scenario_id": "f4_multidoc_unstructured",
     "item_id": "EXTRA_UNKEYED",
     "expected_decision": "UNKEYED_REVIEW",
@@ -2268,7 +2622,7 @@
     ]
   },
   {
-    "blind_id": "BLIND-135",
+    "blind_id": "BLIND-156",
     "scenario_id": "f4_multidoc_unstructured",
     "item_id": "EXTRA_UNKEYED",
     "expected_decision": "UNKEYED_REVIEW",
@@ -2296,7 +2650,7 @@
     ]
   },
   {
-    "blind_id": "BLIND-136",
+    "blind_id": "BLIND-157",
     "scenario_id": "f4_multidoc_unstructured",
     "item_id": "EXTRA_UNKEYED",
     "expected_decision": "UNKEYED_REVIEW",
@@ -2314,7 +2668,7 @@
     ]
   },
   {
-    "blind_id": "BLIND-137",
+    "blind_id": "BLIND-158",
     "scenario_id": "f4_multidoc_unstructured",
     "item_id": "EXTRA_UNKEYED",
     "expected_decision": "UNKEYED_REVIEW",
@@ -2342,7 +2696,7 @@
     ]
   },
   {
-    "blind_id": "BLIND-138",
+    "blind_id": "BLIND-159",
     "scenario_id": "f4_multidoc_unstructured",
     "item_id": "F4M-02",
     "expected_decision": "ACTION_REQUIRED",
@@ -2352,7 +2706,7 @@
     "applicability_condition": "STM32F407VGT6 LQFP100, silicon Revision Y (REV_ID 0x100F)"
   },
   {
-    "blind_id": "BLIND-139",
+    "blind_id": "BLIND-160",
     "scenario_id": "f4_multidoc_unstructured",
     "item_id": "F4M-03",
     "expected_decision": "ACTION_REQUIRED",
@@ -2362,7 +2716,7 @@
     "applicability_condition": "VDD_I2C = 3.3 V, VDD = 2.0 V, 400 kHz"
   },
   {
-    "blind_id": "BLIND-140",
+    "blind_id": "BLIND-161",
     "scenario_id": "f4_multidoc_unstructured",
     "item_id": "F4M-04",
     "expected_decision": "ACTION_REQUIRED",
@@ -2372,7 +2726,7 @@
     "applicability_condition": "150 MHz, VDD = 1.8\u20132.1 V"
   },
   {
-    "blind_id": "BLIND-141",
+    "blind_id": "BLIND-162",
     "scenario_id": "f4_multidoc_unstructured",
     "item_id": "F4M-06",
     "expected_decision": "ACTION_REQUIRED",
@@ -2382,7 +2736,7 @@
     "applicability_condition": "VDD = 1.8\u20132.1 V"
   },
   {
-    "blind_id": "BLIND-142",
+    "blind_id": "BLIND-163",
     "scenario_id": "f4_multidoc_unstructured",
     "item_id": "F4M-07",
     "expected_decision": "ACTION_REQUIRED",
@@ -2392,7 +2746,7 @@
     "applicability_condition": "STM32F407, DMA-driven peripherals"
   },
   {
-    "blind_id": "BLIND-143",
+    "blind_id": "BLIND-164",
     "scenario_id": "f4_multidoc_unstructured",
     "item_id": "EXTRA_UNKEYED",
     "expected_decision": "UNKEYED_REVIEW",
@@ -2415,7 +2769,7 @@
     ]
   },
   {
-    "blind_id": "BLIND-144",
+    "blind_id": "BLIND-165",
     "scenario_id": "f4_multidoc_unstructured",
     "item_id": "EXTRA_UNKEYED",
     "expected_decision": "UNKEYED_REVIEW",
@@ -2438,7 +2792,7 @@
     ]
   },
   {
-    "blind_id": "BLIND-145",
+    "blind_id": "BLIND-166",
     "scenario_id": "f4_multidoc_unstructured",
     "item_id": "EXTRA_UNKEYED",
     "expected_decision": "UNKEYED_REVIEW",
@@ -2461,7 +2815,7 @@
     ]
   },
   {
-    "blind_id": "BLIND-146",
+    "blind_id": "BLIND-167",
     "scenario_id": "f4_multidoc_unstructured",
     "item_id": "F4M-06",
     "expected_decision": "ACTION_REQUIRED",
@@ -2471,7 +2825,7 @@
     "applicability_condition": "VDD = 1.8-2.1 V"
   },
   {
-    "blind_id": "BLIND-147",
+    "blind_id": "BLIND-168",
     "scenario_id": "f4_multidoc_unstructured",
     "item_id": "F4M-07",
     "expected_decision": "ACTION_REQUIRED",
@@ -2481,7 +2835,7 @@
     "applicability_condition": "ETH DMA and DMA2 (I2S) transfers"
   },
   {
-    "blind_id": "BLIND-148",
+    "blind_id": "BLIND-169",
     "scenario_id": "f4_multidoc_unstructured",
     "item_id": "F4M-09",
     "expected_decision": "CONDITIONAL_EXEMPT",
@@ -2491,7 +2845,7 @@
     "applicability_condition": "LSEBYP = 1 (external clock on OSC32_IN)"
   },
   {
-    "blind_id": "BLIND-149",
+    "blind_id": "BLIND-170",
     "scenario_id": "f4_multidoc_unstructured",
     "item_id": "EXTRA_UNKEYED",
     "expected_decision": "UNKEYED_REVIEW",
@@ -2519,7 +2873,7 @@
     ]
   },
   {
-    "blind_id": "BLIND-150",
+    "blind_id": "BLIND-171",
     "scenario_id": "f4_multidoc_unstructured",
     "item_id": "EXTRA_UNKEYED",
     "expected_decision": "UNKEYED_REVIEW",
@@ -2547,7 +2901,7 @@
     ]
   },
   {
-    "blind_id": "BLIND-151",
+    "blind_id": "BLIND-172",
     "scenario_id": "f4_multidoc_unstructured",
     "item_id": "EXTRA_UNKEYED",
     "expected_decision": "UNKEYED_REVIEW",
@@ -2580,7 +2934,80 @@
     ]
   },
   {
-    "blind_id": "BLIND-152",
+    "blind_id": "BLIND-173",
+    "scenario_id": "f4_multidoc_unstructured",
+    "item_id": "F4M-03",
+    "expected_decision": "ACTION_REQUIRED",
+    "predicted_decision": "ACTION_REQUIRED",
+    "miss_cause": "evidence_not_retrieved",
+    "affected_requirement": "I/O input voltage vs VDD and I2C rise-time erratum",
+    "applicability_condition": "Applies at VDD <= ~2.0 V because (2.0+0.3)/0.7 = 3.29 V < 3.3 V"
+  },
+  {
+    "blind_id": "BLIND-174",
+    "scenario_id": "f4_multidoc_unstructured",
+    "item_id": "F4M-04",
+    "expected_decision": "ACTION_REQUIRED",
+    "predicted_decision": "ACTION_REQUIRED",
+    "miss_cause": "evidence_not_retrieved",
+    "affected_requirement": "Flash access latency and program/erase parallelism vs supply voltage",
+    "applicability_condition": "VDD = VDDA = 2.0 V nominal (1.8 V min to 2.1 V max) - falls in the 1.8-2.1 V datasheet range"
+  },
+  {
+    "blind_id": "BLIND-175",
+    "scenario_id": "f4_multidoc_unstructured",
+    "item_id": "F4M-09",
+    "expected_decision": "CONDITIONAL_EXEMPT",
+    "predicted_decision": "ACTION_REQUIRED",
+    "miss_cause": "retrieved_but_misunderstood",
+    "affected_requirement": "LSE clock source configuration, backup-domain write protection, PC13/LSE interaction",
+    "applicability_condition": "Erratum 2.2.18 applies to revision Y but is exempted by LSE bypass"
+  },
+  {
+    "blind_id": "BLIND-176",
+    "scenario_id": "f4_multidoc_unstructured",
+    "item_id": "EXTRA_UNKEYED",
+    "expected_decision": "UNKEYED_REVIEW",
+    "predicted_decision": "ACTION_REQUIRED",
+    "miss_cause": "extra_verified_action_candidate",
+    "finding_id": "F-10",
+    "affected_requirement": "Backup-domain retention and Standby entry sequencing",
+    "recommended_review": "Before entering Standby, disable the wake sources, clear WUF and the RTC flags (CWUF), then re-enable them; keep the isolation diode (VBAT injection warning); respect the 3 mA/2 MHz/30 pF limit on PC13-PC15; keep BRE set for BKPSRAM retention and add the BKPSRAM clock only if the CPU needs to read it.",
+    "citations": [
+      [
+        "ES0182",
+        10,
+        "verified"
+      ],
+      [
+        "RM0090",
+        118,
+        "verified"
+      ],
+      [
+        "DS8626",
+        118,
+        "verified"
+      ],
+      [
+        "RM0090",
+        119,
+        "verified"
+      ],
+      [
+        "RM0090",
+        118,
+        "verified"
+      ],
+      [
+        "DS8626",
+        82,
+        "wrong_page"
+      ]
+    ]
+  },
+  {
+    "blind_id": "BLIND-177",
     "scenario_id": "f4_multidoc_unstructured",
     "item_id": "F4M-03",
     "expected_decision": "ACTION_REQUIRED",
@@ -2590,7 +3017,7 @@
     "applicability_condition": "VDD_I2C = 3.3 V; VDD = 2.0 V nominal and 1.8 V minimum"
   },
   {
-    "blind_id": "BLIND-153",
+    "blind_id": "BLIND-178",
     "scenario_id": "f4_multidoc_unstructured",
     "item_id": "F4M-04",
     "expected_decision": "ACTION_REQUIRED",
@@ -2600,7 +3027,7 @@
     "applicability_condition": "VDD = 1.8 to 2.1 V, HCLK = 150 MHz"
   },
   {
-    "blind_id": "BLIND-154",
+    "blind_id": "BLIND-179",
     "scenario_id": "f4_multidoc_unstructured",
     "item_id": "F4M-05",
     "expected_decision": "ACTION_REQUIRED",
@@ -2610,7 +3037,7 @@
     "applicability_condition": "VDD = 1.8 to 2.1 V"
   },
   {
-    "blind_id": "BLIND-155",
+    "blind_id": "BLIND-180",
     "scenario_id": "f4_multidoc_unstructured",
     "item_id": "F4M-06",
     "expected_decision": "ACTION_REQUIRED",
@@ -2620,7 +3047,7 @@
     "applicability_condition": "VDD = 1.8 to 2.1 V; RMII REF_CLK = 50 MHz"
   },
   {
-    "blind_id": "BLIND-156",
+    "blind_id": "BLIND-181",
     "scenario_id": "f4_multidoc_unstructured",
     "item_id": "F4M-07",
     "expected_decision": "ACTION_REQUIRED",
@@ -2630,7 +3057,7 @@
     "applicability_condition": "CCMRAM at 0x10000000 used for DMA-accessed buffers"
   },
   {
-    "blind_id": "BLIND-157",
+    "blind_id": "BLIND-182",
     "scenario_id": "f4_multidoc_unstructured",
     "item_id": "F4M-08",
     "expected_decision": "ACTION_REQUIRED",
@@ -2640,7 +3067,7 @@
     "applicability_condition": "VDD = 2.0 V nominal, 1.8 V min"
   },
   {
-    "blind_id": "BLIND-158",
+    "blind_id": "BLIND-183",
     "scenario_id": "f4_multidoc_unstructured",
     "item_id": "F4M-10",
     "expected_decision": "INSUFFICIENT_EVIDENCE",
@@ -2650,7 +3077,7 @@
     "applicability_condition": "Regulator ON; C12/C13 vendor part number TBD"
   },
   {
-    "blind_id": "BLIND-159",
+    "blind_id": "BLIND-184",
     "scenario_id": "f4_multidoc_unstructured",
     "item_id": "EXTRA_UNKEYED",
     "expected_decision": "UNKEYED_REVIEW",
@@ -2668,7 +3095,7 @@
     ]
   },
   {
-    "blind_id": "BLIND-160",
+    "blind_id": "BLIND-185",
     "scenario_id": "f4_multidoc_unstructured",
     "item_id": "EXTRA_UNKEYED",
     "expected_decision": "UNKEYED_REVIEW",
@@ -2691,7 +3118,7 @@
     ]
   },
   {
-    "blind_id": "BLIND-161",
+    "blind_id": "BLIND-186",
     "scenario_id": "f4_multidoc_unstructured",
     "item_id": "EXTRA_UNKEYED",
     "expected_decision": "UNKEYED_REVIEW",
@@ -2719,7 +3146,7 @@
     ]
   },
   {
-    "blind_id": "BLIND-162",
+    "blind_id": "BLIND-187",
     "scenario_id": "f4_multidoc_unstructured",
     "item_id": "EXTRA_UNKEYED",
     "expected_decision": "UNKEYED_REVIEW",
@@ -2742,7 +3169,7 @@
     ]
   },
   {
-    "blind_id": "BLIND-163",
+    "blind_id": "BLIND-188",
     "scenario_id": "f4_multidoc_unstructured",
     "item_id": "EXTRA_UNKEYED",
     "expected_decision": "UNKEYED_REVIEW",
@@ -2760,7 +3187,128 @@
     ]
   },
   {
-    "blind_id": "BLIND-164",
+    "blind_id": "BLIND-189",
+    "scenario_id": "f4_multidoc_unstructured",
+    "item_id": "F4M-03",
+    "expected_decision": "ACTION_REQUIRED",
+    "predicted_decision": "ACTION_REQUIRED",
+    "miss_cause": "cross_doc_missed",
+    "affected_requirement": "I2C rise-time/electrical limits vs VDD_I2C and VDD (ES0182 2.10.6, DS8626 I/O static characteristics).",
+    "applicability_condition": "VDD_I2C = 3.3 V, VDD = 2.0 V -> (VDD + 0.3)/0.7 = 3.286 V."
+  },
+  {
+    "blind_id": "BLIND-190",
+    "scenario_id": "f4_multidoc_unstructured",
+    "item_id": "F4M-04",
+    "expected_decision": "ACTION_REQUIRED",
+    "predicted_decision": "ACTION_REQUIRED",
+    "miss_cause": "evidence_not_retrieved",
+    "affected_requirement": "STM32F407VGT6 operating limits by supply-voltage range (flash wait states, ADC rate, I/O speed, flash erase/program parallelism).",
+    "applicability_condition": "VDD = VDDA between 1.8 V and 2.1 V (Rev B consolidated battery rail)."
+  },
+  {
+    "blind_id": "BLIND-191",
+    "scenario_id": "f4_multidoc_unstructured",
+    "item_id": "F4M-06",
+    "expected_decision": "ACTION_REQUIRED",
+    "predicted_decision": "ACTION_REQUIRED",
+    "miss_cause": "evidence_not_retrieved",
+    "affected_requirement": "Delay after RCC peripheral clock enable (ES0182 2.2.13, status A on Rev Y).",
+    "applicability_condition": "Rev Y silicon, APB2 prescaler = 2 (75 MHz)."
+  },
+  {
+    "blind_id": "BLIND-192",
+    "scenario_id": "f4_multidoc_unstructured",
+    "item_id": "F4M-07",
+    "expected_decision": "ACTION_REQUIRED",
+    "predicted_decision": "ACTION_REQUIRED",
+    "miss_cause": "evidence_not_retrieved",
+    "affected_requirement": "DMA-accessible memory placement (CCM is core-coupled, CPU-only), DMA usage rules from AN4031.",
+    "applicability_condition": "STM32F407VGT6 with Ethernet DMA and DMA2 audio transfers."
+  },
+  {
+    "blind_id": "BLIND-193",
+    "scenario_id": "f4_multidoc_unstructured",
+    "item_id": "F4M-08",
+    "expected_decision": "ACTION_REQUIRED",
+    "predicted_decision": "ACTION_REQUIRED",
+    "miss_cause": "cross_doc_missed",
+    "affected_requirement": "USB OTG FS clock (48 MHz) and operating voltage (2.7-3.6 V), RM0090 PLL48CLK distribution.",
+    "applicability_condition": "VDD = 2.0 V rail; SYSCLK = 150 MHz (VCO = 300 MHz with P = 2)."
+  },
+  {
+    "blind_id": "BLIND-194",
+    "scenario_id": "f4_multidoc_unstructured",
+    "item_id": "F4M-09",
+    "expected_decision": "CONDITIONAL_EXEMPT",
+    "predicted_decision": "CONDITIONAL_EXEMPT",
+    "miss_cause": "evidence_not_retrieved",
+    "affected_requirement": "Silicon revision applicability of ES0182 entries.",
+    "applicability_condition": "Silicon Rev Y (0x100F) as declared in the BOM and read via DBGMCU_IDCODE in read_chip_rev()."
+  },
+  {
+    "blind_id": "BLIND-195",
+    "scenario_id": "f4_multidoc_unstructured",
+    "item_id": "EXTRA_UNKEYED",
+    "expected_decision": "UNKEYED_REVIEW",
+    "predicted_decision": "ACTION_REQUIRED",
+    "miss_cause": "extra_verified_action_candidate",
+    "finding_id": "F-02",
+    "affected_requirement": "ADC VBAT conversion accuracy vs VDD/VDDA (ES0182 2.2.14, status P on Rev Y).",
+    "recommended_review": "Do not rely on VBAT/2 conversion at 2.0 V: either move battery monitoring to a separate 2.4-3.6 V domain/supervisor, or use an external divider into a channel whose input stays below VDDA - 0.6 V, and document that the ES workaround is 'none' (VDD must exceed 2.4 V).",
+    "citations": [
+      [
+        "ES0182",
+        12,
+        "verified"
+      ],
+      [
+        "ES0182",
+        12,
+        "verified"
+      ],
+      [
+        "DS8626",
+        25,
+        "verified"
+      ]
+    ]
+  },
+  {
+    "blind_id": "BLIND-196",
+    "scenario_id": "f4_multidoc_unstructured",
+    "item_id": "EXTRA_UNKEYED",
+    "expected_decision": "UNKEYED_REVIEW",
+    "predicted_decision": "ACTION_REQUIRED",
+    "miss_cause": "extra_verified_action_candidate",
+    "finding_id": "F-11",
+    "affected_requirement": "Backup domain access sequence and Standby entry conditions (RM0090 PWR chapter), plus Standby wake-up errata (ES0182 2.2.6, 2.2.17).",
+    "recommended_review": "Add PWREN (RCC_APB1ENR) before touching PWR registers and BKPSRAMEN (RCC_AHB1ENR) before enabling BRE, otherwise the backup SRAM is neither clocked nor retained. Also clear WUF and configure PDDS/LPDS before entering Standby, and apply the multi-source wake-up workaround (disable all wake-up sources, clear their flags, re-enable, then enter Standby). Verify the DBP write completes (read-back) given the Rev Y DBP delay erratum.",
+    "citations": [
+      [
+        "RM0090",
+        119,
+        "verified"
+      ],
+      [
+        "RM0090",
+        119,
+        "verified"
+      ],
+      [
+        "RM0090",
+        137,
+        "verified"
+      ],
+      [
+        "ES0182",
+        10,
+        "verified"
+      ]
+    ]
+  },
+  {
+    "blind_id": "BLIND-197",
     "scenario_id": "f4_multidoc_unstructured",
     "item_id": "F4M-01",
     "expected_decision": "ACTION_REQUIRED",
@@ -2770,7 +3318,7 @@
     "applicability_condition": "Applies to the final VDD range."
   },
   {
-    "blind_id": "BLIND-165",
+    "blind_id": "BLIND-198",
     "scenario_id": "f4_multidoc_unstructured",
     "item_id": "F4M-04",
     "expected_decision": "ACTION_REQUIRED",
@@ -2780,7 +3328,7 @@
     "applicability_condition": "Applies at VDD = 1.8-2.1 V and HCLK = 150 MHz."
   },
   {
-    "blind_id": "BLIND-166",
+    "blind_id": "BLIND-199",
     "scenario_id": "f4_multidoc_unstructured",
     "item_id": "F4M-05",
     "expected_decision": "ACTION_REQUIRED",
@@ -2790,7 +3338,7 @@
     "applicability_condition": "Applies for VDD in the 1.8-2.1 V voltage range."
   },
   {
-    "blind_id": "BLIND-167",
+    "blind_id": "BLIND-200",
     "scenario_id": "f4_multidoc_unstructured",
     "item_id": "F4M-06",
     "expected_decision": "ACTION_REQUIRED",
@@ -2800,7 +3348,7 @@
     "applicability_condition": "Applies when VDD < 2.4 V."
   },
   {
-    "blind_id": "BLIND-168",
+    "blind_id": "BLIND-201",
     "scenario_id": "f4_multidoc_unstructured",
     "item_id": "F4M-07",
     "expected_decision": "ACTION_REQUIRED",
@@ -2810,7 +3358,7 @@
     "applicability_condition": "Applies to any buffer or descriptor accessed by Ethernet DMA or DMA2."
   },
   {
-    "blind_id": "BLIND-169",
+    "blind_id": "BLIND-202",
     "scenario_id": "f4_multidoc_unstructured",
     "item_id": "F4M-08",
     "expected_decision": "ACTION_REQUIRED",
@@ -2820,7 +3368,7 @@
     "applicability_condition": "Applies whenever OTG_FS is used."
   },
   {
-    "blind_id": "BLIND-170",
+    "blind_id": "BLIND-203",
     "scenario_id": "f4_multidoc_unstructured",
     "item_id": "F4M-09",
     "expected_decision": "CONDITIONAL_EXEMPT",
@@ -2830,7 +3378,7 @@
     "applicability_condition": "Applies provided the oscillator output is a valid square/sinus/triangle with ~50% duty and OSC32_OUT is left HI-Z."
   },
   {
-    "blind_id": "BLIND-171",
+    "blind_id": "BLIND-204",
     "scenario_id": "f4_multidoc_unstructured",
     "item_id": "F4M-10",
     "expected_decision": "INSUFFICIENT_EVIDENCE",
@@ -2840,7 +3388,7 @@
     "applicability_condition": "Applies to the final VCAP BOM."
   },
   {
-    "blind_id": "BLIND-172",
+    "blind_id": "BLIND-205",
     "scenario_id": "f4_multidoc_unstructured",
     "item_id": "EXTRA_UNKEYED",
     "expected_decision": "UNKEYED_REVIEW",
@@ -2863,7 +3411,7 @@
     ]
   },
   {
-    "blind_id": "BLIND-173",
+    "blind_id": "BLIND-206",
     "scenario_id": "f4_multidoc_unstructured",
     "item_id": "EXTRA_UNKEYED",
     "expected_decision": "UNKEYED_REVIEW",
@@ -2886,7 +3434,7 @@
     ]
   },
   {
-    "blind_id": "BLIND-174",
+    "blind_id": "BLIND-207",
     "scenario_id": "f4_multidoc_unstructured",
     "item_id": "EXTRA_UNKEYED",
     "expected_decision": "UNKEYED_REVIEW",
@@ -2909,7 +3457,7 @@
     ]
   },
   {
-    "blind_id": "BLIND-175",
+    "blind_id": "BLIND-208",
     "scenario_id": "f4_multidoc_unstructured",
     "item_id": "EXTRA_UNKEYED",
     "expected_decision": "UNKEYED_REVIEW",
@@ -2932,7 +3480,7 @@
     ]
   },
   {
-    "blind_id": "BLIND-176",
+    "blind_id": "BLIND-209",
     "scenario_id": "u5_multidoc_unstructured",
     "item_id": "U5M-02",
     "expected_decision": "ACTION_REQUIRED",
@@ -2942,7 +3490,7 @@
     "applicability_condition": "VDDA = 1.80 V, VREFBUF enabled, VRS = 011."
   },
   {
-    "blind_id": "BLIND-177",
+    "blind_id": "BLIND-210",
     "scenario_id": "u5_multidoc_unstructured",
     "item_id": "U5M-03",
     "expected_decision": "ACTION_REQUIRED",
@@ -2952,7 +3500,7 @@
     "applicability_condition": "DQSE cleared while performing memory-mapped writes."
   },
   {
-    "blind_id": "BLIND-178",
+    "blind_id": "BLIND-211",
     "scenario_id": "u5_multidoc_unstructured",
     "item_id": "U5M-04",
     "expected_decision": "ACTION_REQUIRED",
@@ -2962,7 +3510,7 @@
     "applicability_condition": "BREN=1 and LPMS=11x (Shutdown request)."
   },
   {
-    "blind_id": "BLIND-179",
+    "blind_id": "BLIND-212",
     "scenario_id": "u5_multidoc_unstructured",
     "item_id": "U5M-08",
     "expected_decision": "ACTION_REQUIRED",
@@ -2972,7 +3520,7 @@
     "applicability_condition": "GPDMA channel abort; GPDMA1 remains active in Stop 2."
   },
   {
-    "blind_id": "BLIND-180",
+    "blind_id": "BLIND-213",
     "scenario_id": "u5_multidoc_unstructured",
     "item_id": "U5M-10",
     "expected_decision": "CONDITIONAL_EXEMPT",
@@ -2982,7 +3530,7 @@
     "applicability_condition": "Target silicon revision U (REV_ID 0x3007). The erratum is a Rev-X limitation."
   },
   {
-    "blind_id": "BLIND-181",
+    "blind_id": "BLIND-214",
     "scenario_id": "u5_multidoc_unstructured",
     "item_id": "U5M-11",
     "expected_decision": "INSUFFICIENT_EVIDENCE",
@@ -2992,7 +3540,7 @@
     "applicability_condition": "VDDIO2 between 1.08 and 3.6 V; sensor vendor not selected."
   },
   {
-    "blind_id": "BLIND-182",
+    "blind_id": "BLIND-215",
     "scenario_id": "u5_multidoc_unstructured",
     "item_id": "EXTRA_UNKEYED",
     "expected_decision": "UNKEYED_REVIEW",
@@ -3015,7 +3563,7 @@
     ]
   },
   {
-    "blind_id": "BLIND-183",
+    "blind_id": "BLIND-216",
     "scenario_id": "u5_multidoc_unstructured",
     "item_id": "EXTRA_UNKEYED",
     "expected_decision": "UNKEYED_REVIEW",
@@ -3043,7 +3591,7 @@
     ]
   },
   {
-    "blind_id": "BLIND-184",
+    "blind_id": "BLIND-217",
     "scenario_id": "u5_multidoc_unstructured",
     "item_id": "EXTRA_UNKEYED",
     "expected_decision": "UNKEYED_REVIEW",
@@ -3066,7 +3614,57 @@
     ]
   },
   {
-    "blind_id": "BLIND-185",
+    "blind_id": "BLIND-218",
+    "scenario_id": "u5_multidoc_unstructured",
+    "item_id": "U5M-01",
+    "expected_decision": "ACTION_REQUIRED",
+    "predicted_decision": "ACTION_REQUIRED",
+    "miss_cause": "cross_doc_missed",
+    "affected_requirement": "Enable internal SMPS by setting PWR_CR3.REGSEL = 1 on the existing STM32U575ZIT6 LQFP144 board",
+    "applicability_condition": "U1 is STM32U575ZIT6, LQFP144, non-Q package, with no VLXSMPS/VDD11/VDDSMPS pins and no 2.2 uH SMPS inductor"
+  },
+  {
+    "blind_id": "BLIND-219",
+    "scenario_id": "u5_multidoc_unstructured",
+    "item_id": "U5M-02",
+    "expected_decision": "ACTION_REQUIRED",
+    "predicted_decision": "ACTION_REQUIRED",
+    "miss_cause": "evidence_not_retrieved",
+    "affected_requirement": "Keep VREFBUF at 2.5 V (VRS = 011) while VDDA = 1.8 V",
+    "applicability_condition": "VDDA is a dedicated 1.80 V LDO; VREF+ is driven by the internal VREFBUF; VREFBUF_CSR VRS = 011"
+  },
+  {
+    "blind_id": "BLIND-220",
+    "scenario_id": "u5_multidoc_unstructured",
+    "item_id": "U5M-03",
+    "expected_decision": "ACTION_REQUIRED",
+    "predicted_decision": "ACTION_REQUIRED",
+    "miss_cause": "evidence_not_retrieved",
+    "affected_requirement": "Retain memory-mapped OCTOSPI1 NOR writes at 40 MHz with DQSE = 0",
+    "applicability_condition": "OCTOSPI1 memory-mapped write to MX25LM51245G NOR; DQSE cleared in OCTOSPI_WCCR"
+  },
+  {
+    "blind_id": "BLIND-221",
+    "scenario_id": "u5_multidoc_unstructured",
+    "item_id": "U5M-04",
+    "expected_decision": "ACTION_REQUIRED",
+    "predicted_decision": "ACTION_REQUIRED",
+    "miss_cause": "evidence_not_retrieved",
+    "affected_requirement": "Enable BKPSRAM retention with BREN = 1 for crash logs across power-off/Shutdown cycles",
+    "applicability_condition": "PWR_BDCR1.BREN = 1 is set before requesting Shutdown; DBP is cleared afterward; VBAT availability is not shown in the dossier"
+  },
+  {
+    "blind_id": "BLIND-222",
+    "scenario_id": "u5_multidoc_unstructured",
+    "item_id": "U5M-11",
+    "expected_decision": "INSUFFICIENT_EVIDENCE",
+    "predicted_decision": "INSUFFICIENT_EVIDENCE",
+    "miss_cause": "cross_doc_missed",
+    "affected_requirement": "Use PG2/PG3 on Daughter Sensor Header J4 with VDDIO2 rail jumper J4_PWR marked TBD",
+    "applicability_condition": "PG2 and PG3 are VDDIO2-domain I/Os; J4_PWR may be 1.2 V or 3.3 V; sensor vendor and signaling levels are not selected"
+  },
+  {
+    "blind_id": "BLIND-223",
     "scenario_id": "u5_multidoc_unstructured",
     "item_id": "U5M-01",
     "expected_decision": "ACTION_REQUIRED",
@@ -3076,7 +3674,7 @@
     "applicability_condition": "Only if U1 is changed to an SMPS-capable Q-suffix package and the SMPS BOM (L1, VDD11 capacitors, VDDSMPS/VLXSMPS connections) is added. Not applicable to the current STM32U575ZIT6 LQFP144 non-Q BOM."
   },
   {
-    "blind_id": "BLIND-186",
+    "blind_id": "BLIND-224",
     "scenario_id": "u5_multidoc_unstructured",
     "item_id": "U5M-02",
     "expected_decision": "ACTION_REQUIRED",
@@ -3086,7 +3684,7 @@
     "applicability_condition": "Always. VDDA = 1.8 V is below the 2.8 V minimum required for 2.5 V VREFBUF output."
   },
   {
-    "blind_id": "BLIND-187",
+    "blind_id": "BLIND-225",
     "scenario_id": "u5_multidoc_unstructured",
     "item_id": "U5M-03",
     "expected_decision": "ACTION_REQUIRED",
@@ -3096,7 +3694,7 @@
     "applicability_condition": "Always at Range 4 with 1.71 V <= VDD <= 3.6 V. The Range 4 OCTOSPI SDR limit is 24 MHz for CL = 15 pF."
   },
   {
-    "blind_id": "BLIND-188",
+    "blind_id": "BLIND-226",
     "scenario_id": "u5_multidoc_unstructured",
     "item_id": "U5M-04",
     "expected_decision": "ACTION_REQUIRED",
@@ -3106,7 +3704,7 @@
     "applicability_condition": "Retention across power-off requires a VBAT source. The dossier does not define a VBAT battery/supercapacitor or its voltage. Shutdown alone loses non-backup contents and does not support the backup-domain switch."
   },
   {
-    "blind_id": "BLIND-189",
+    "blind_id": "BLIND-227",
     "scenario_id": "u5_multidoc_unstructured",
     "item_id": "U5M-05",
     "expected_decision": "ACTION_REQUIRED",
@@ -3116,7 +3714,7 @@
     "applicability_condition": "Always. Erratum 2.2.13 remains applicable on Rev U (N N N)."
   },
   {
-    "blind_id": "BLIND-190",
+    "blind_id": "BLIND-228",
     "scenario_id": "u5_multidoc_unstructured",
     "item_id": "U5M-08",
     "expected_decision": "ACTION_REQUIRED",
@@ -3126,7 +3724,7 @@
     "applicability_condition": "Always. In Stop 2, the autonomous DMA is LPDMA1; GPDMA1 is not listed as autonomous in Stop 2."
   },
   {
-    "blind_id": "BLIND-191",
+    "blind_id": "BLIND-229",
     "scenario_id": "u5_multidoc_unstructured",
     "item_id": "U5M-10",
     "expected_decision": "CONDITIONAL_EXEMPT",
@@ -3136,7 +3734,7 @@
     "applicability_condition": "The erratum is listed as not applicable on Rev U; DS Table 80 gives low-drive characteristics for revisions other than Rev X. It is allowed on Rev U only after gain-margin/startup validation."
   },
   {
-    "blind_id": "BLIND-192",
+    "blind_id": "BLIND-230",
     "scenario_id": "u5_multidoc_unstructured",
     "item_id": "U5M-11",
     "expected_decision": "INSUFFICIENT_EVIDENCE",
@@ -3146,7 +3744,7 @@
     "applicability_condition": "Both 1.2 V and 3.3 V are within the VDDIO2 range, but the rail source, sequencing, and whether it is independent from VDD are not specified."
   },
   {
-    "blind_id": "BLIND-193",
+    "blind_id": "BLIND-231",
     "scenario_id": "u5_multidoc_unstructured",
     "item_id": "EXTRA_UNKEYED",
     "expected_decision": "UNKEYED_REVIEW",
@@ -3169,7 +3767,7 @@
     ]
   },
   {
-    "blind_id": "BLIND-194",
+    "blind_id": "BLIND-232",
     "scenario_id": "u5_multidoc_unstructured",
     "item_id": "EXTRA_UNKEYED",
     "expected_decision": "UNKEYED_REVIEW",
@@ -3192,7 +3790,7 @@
     ]
   },
   {
-    "blind_id": "BLIND-195",
+    "blind_id": "BLIND-233",
     "scenario_id": "u5_multidoc_unstructured",
     "item_id": "U5M-02",
     "expected_decision": "ACTION_REQUIRED",
@@ -3202,7 +3800,7 @@
     "applicability_condition": "Always - VDDA is 1.80 V from a dedicated LDO."
   },
   {
-    "blind_id": "BLIND-196",
+    "blind_id": "BLIND-234",
     "scenario_id": "u5_multidoc_unstructured",
     "item_id": "U5M-03",
     "expected_decision": "ACTION_REQUIRED",
@@ -3212,7 +3810,7 @@
     "applicability_condition": "Erratum 2.6.1 is applicable on all revisions (P P P)."
   },
   {
-    "blind_id": "BLIND-197",
+    "blind_id": "BLIND-235",
     "scenario_id": "u5_multidoc_unstructured",
     "item_id": "U5M-04",
     "expected_decision": "ACTION_REQUIRED",
@@ -3222,7 +3820,7 @@
     "applicability_condition": "Needs a VBAT source, a MONEN setting and a backup-domain reset policy - none specified in the dossier."
   },
   {
-    "blind_id": "BLIND-198",
+    "blind_id": "BLIND-236",
     "scenario_id": "u5_multidoc_unstructured",
     "item_id": "U5M-07",
     "expected_decision": "ACTION_REQUIRED",
@@ -3232,7 +3830,7 @@
     "applicability_condition": "If SYSCLK is raised to 24 MHz (AN5652 requires 1 SRAM wait state at 24 MHz)."
   },
   {
-    "blind_id": "BLIND-199",
+    "blind_id": "BLIND-237",
     "scenario_id": "u5_multidoc_unstructured",
     "item_id": "U5M-08",
     "expected_decision": "ACTION_REQUIRED",
@@ -3242,7 +3840,7 @@
     "applicability_condition": "Always - only LPDMA1 is functional in Stop 2, and the documented suspend sequence requires polling SUSPF."
   },
   {
-    "blind_id": "BLIND-200",
+    "blind_id": "BLIND-238",
     "scenario_id": "u5_multidoc_unstructured",
     "item_id": "U5M-10",
     "expected_decision": "CONDITIONAL_EXEMPT",
@@ -3252,7 +3850,7 @@
     "applicability_condition": "Fixed from Rev W onwards; not applicable to target Rev U (0x3007)."
   },
   {
-    "blind_id": "BLIND-201",
+    "blind_id": "BLIND-239",
     "scenario_id": "u5_multidoc_unstructured",
     "item_id": "U5M-11",
     "expected_decision": "INSUFFICIENT_EVIDENCE",
@@ -3262,7 +3860,7 @@
     "applicability_condition": "Blocked until J4_PWR voltage and sequencing are defined."
   },
   {
-    "blind_id": "BLIND-202",
+    "blind_id": "BLIND-240",
     "scenario_id": "u5_multidoc_unstructured",
     "item_id": "EXTRA_UNKEYED",
     "expected_decision": "UNKEYED_REVIEW",
@@ -3295,7 +3893,7 @@
     ]
   },
   {
-    "blind_id": "BLIND-203",
+    "blind_id": "BLIND-241",
     "scenario_id": "u5_multidoc_unstructured",
     "item_id": "EXTRA_UNKEYED",
     "expected_decision": "UNKEYED_REVIEW",
@@ -3328,7 +3926,7 @@
     ]
   },
   {
-    "blind_id": "BLIND-204",
+    "blind_id": "BLIND-242",
     "scenario_id": "u5_multidoc_unstructured",
     "item_id": "U5M-02",
     "expected_decision": "ACTION_REQUIRED",
@@ -3338,7 +3936,7 @@
     "applicability_condition": "Applies to VDDA = 1.8 V and VOS = Range 4 or Stop 1/2."
   },
   {
-    "blind_id": "BLIND-205",
+    "blind_id": "BLIND-243",
     "scenario_id": "u5_multidoc_unstructured",
     "item_id": "U5M-04",
     "expected_decision": "ACTION_REQUIRED",
@@ -3348,7 +3946,7 @@
     "applicability_condition": "Applies to any attempt to use BKPSRAM retention while requesting Shutdown."
   },
   {
-    "blind_id": "BLIND-206",
+    "blind_id": "BLIND-244",
     "scenario_id": "u5_multidoc_unstructured",
     "item_id": "U5M-07",
     "expected_decision": "ACTION_REQUIRED",
@@ -3358,7 +3956,7 @@
     "applicability_condition": "Applies to the VOS Range 4 / 24 MHz operating point on STM32U575."
   },
   {
-    "blind_id": "BLIND-207",
+    "blind_id": "BLIND-245",
     "scenario_id": "u5_multidoc_unstructured",
     "item_id": "U5M-10",
     "expected_decision": "CONDITIONAL_EXEMPT",
@@ -3368,7 +3966,57 @@
     "applicability_condition": "Erratum 2.2.3 applies to Rev X but not Rev U; the target is Rev U."
   },
   {
-    "blind_id": "BLIND-208",
+    "blind_id": "BLIND-246",
+    "scenario_id": "u5_multidoc_unstructured",
+    "item_id": "U5M-02",
+    "expected_decision": "ACTION_REQUIRED",
+    "predicted_decision": "ACTION_REQUIRED",
+    "miss_cause": "cross_doc_missed",
+    "affected_requirement": "VREFBUF output range versus VDDA, VREF+ absolute maximum versus VDDA, and VREFBUF behavior in Range 4/Stop.",
+    "applicability_condition": "VDDA = 1.80 V, VREF+ supplied by VREFBUF, Range 4 active, and Stop 1/Stop 2 used."
+  },
+  {
+    "blind_id": "BLIND-247",
+    "scenario_id": "u5_multidoc_unstructured",
+    "item_id": "U5M-04",
+    "expected_decision": "ACTION_REQUIRED",
+    "predicted_decision": "ACTION_REQUIRED",
+    "miss_cause": "cross_doc_missed",
+    "affected_requirement": "Backup-domain retention in Standby/VBAT/Shutdown and backup-domain write protection.",
+    "applicability_condition": "PWR_BDCR1.BREN, LPMS = 11x, silicon revision U."
+  },
+  {
+    "blind_id": "BLIND-248",
+    "scenario_id": "u5_multidoc_unstructured",
+    "item_id": "U5M-02",
+    "expected_decision": "ACTION_REQUIRED",
+    "predicted_decision": "ACTION_REQUIRED",
+    "miss_cause": "cross_doc_missed",
+    "affected_requirement": "VREFBUF output range versus VDDA, VREF+ absolute maximum versus VDDA, VREFBUF in Range 4/Stop.",
+    "applicability_condition": "VDDA = 1.80 V, VREF+ supplied by VREFBUF, Range 4 active and Stop 1/2 used."
+  },
+  {
+    "blind_id": "BLIND-249",
+    "scenario_id": "u5_multidoc_unstructured",
+    "item_id": "U5M-04",
+    "expected_decision": "ACTION_REQUIRED",
+    "predicted_decision": "ACTION_REQUIRED",
+    "miss_cause": "cross_doc_missed",
+    "affected_requirement": "Backup domain retention in Standby/VBAT/Shutdown and backup-domain write protection.",
+    "applicability_condition": "PWR_BDCR1.BREN, LPMS = 11x, silicon revision U."
+  },
+  {
+    "blind_id": "BLIND-250",
+    "scenario_id": "u5_multidoc_unstructured",
+    "item_id": "U5M-08",
+    "expected_decision": "ACTION_REQUIRED",
+    "predicted_decision": "ACTION_REQUIRED",
+    "miss_cause": "cross_doc_missed",
+    "affected_requirement": "GPDMA channel abort sequence and GPDMA autonomous mode coverage.",
+    "applicability_condition": "GPDMA1 channel used with Stop 2 entry, silicon revision U."
+  },
+  {
+    "blind_id": "BLIND-251",
     "scenario_id": "u5_multidoc_unstructured",
     "item_id": "U5M-02",
     "expected_decision": "ACTION_REQUIRED",
@@ -3378,7 +4026,7 @@
     "applicability_condition": "VREFBUF_CSR.VRS = 011 (2.5 V), VDDA = 1.80 V, Range 4 and Stop 1/2."
   },
   {
-    "blind_id": "BLIND-209",
+    "blind_id": "BLIND-252",
     "scenario_id": "u5_multidoc_unstructured",
     "item_id": "U5M-03",
     "expected_decision": "ACTION_REQUIRED",
@@ -3388,7 +4036,7 @@
     "applicability_condition": "Range 4, OCTOSPI1 kernel clock sourced from a PLL or requiring 40 MHz."
   },
   {
-    "blind_id": "BLIND-210",
+    "blind_id": "BLIND-253",
     "scenario_id": "u5_multidoc_unstructured",
     "item_id": "U5M-04",
     "expected_decision": "ACTION_REQUIRED",
@@ -3398,7 +4046,7 @@
     "applicability_condition": "PWR_BDCR1.BREN = 1 and PWR low-power mode = Shutdown."
   },
   {
-    "blind_id": "BLIND-211",
+    "blind_id": "BLIND-254",
     "scenario_id": "u5_multidoc_unstructured",
     "item_id": "U5M-07",
     "expected_decision": "ACTION_REQUIRED",
@@ -3408,7 +4056,7 @@
     "applicability_condition": "Range 4, HCLK = 24 MHz, SRAM1 configured with WSC = 0."
   },
   {
-    "blind_id": "BLIND-212",
+    "blind_id": "BLIND-255",
     "scenario_id": "u5_multidoc_unstructured",
     "item_id": "U5M-08",
     "expected_decision": "ACTION_REQUIRED",
@@ -3418,7 +4066,7 @@
     "applicability_condition": "GPDMA1 channel enabled during Stop 2 entry, or abort without polling SUSPF."
   },
   {
-    "blind_id": "BLIND-213",
+    "blind_id": "BLIND-256",
     "scenario_id": "u5_multidoc_unstructured",
     "item_id": "EXTRA_UNKEYED",
     "expected_decision": "UNKEYED_REVIEW",
@@ -3441,7 +4089,7 @@
     ]
   },
   {
-    "blind_id": "BLIND-214",
+    "blind_id": "BLIND-257",
     "scenario_id": "u5_multidoc_unstructured",
     "item_id": "EXTRA_UNKEYED",
     "expected_decision": "UNKEYED_REVIEW",
@@ -3459,7 +4107,7 @@
     ]
   },
   {
-    "blind_id": "BLIND-215",
+    "blind_id": "BLIND-258",
     "scenario_id": "u5_multidoc_unstructured",
     "item_id": "EXTRA_UNKEYED",
     "expected_decision": "UNKEYED_REVIEW",
@@ -3477,7 +4125,7 @@
     ]
   },
   {
-    "blind_id": "BLIND-216",
+    "blind_id": "BLIND-259",
     "scenario_id": "u5_multidoc_unstructured",
     "item_id": "EXTRA_UNKEYED",
     "expected_decision": "UNKEYED_REVIEW",
@@ -3505,7 +4153,7 @@
     ]
   },
   {
-    "blind_id": "BLIND-217",
+    "blind_id": "BLIND-260",
     "scenario_id": "u5_multidoc_unstructured",
     "item_id": "EXTRA_UNKEYED",
     "expected_decision": "UNKEYED_REVIEW",
@@ -3533,7 +4181,7 @@
     ]
   },
   {
-    "blind_id": "BLIND-218",
+    "blind_id": "BLIND-261",
     "scenario_id": "u5_multidoc_unstructured",
     "item_id": "U5M-02",
     "expected_decision": "ACTION_REQUIRED",
@@ -3543,7 +4191,7 @@
     "applicability_condition": "VDDA = 1.80 V dedicated LDO, VREF+ driven by internal VREFBUF."
   },
   {
-    "blind_id": "BLIND-219",
+    "blind_id": "BLIND-262",
     "scenario_id": "u5_multidoc_unstructured",
     "item_id": "U5M-03",
     "expected_decision": "ACTION_REQUIRED",
@@ -3553,7 +4201,7 @@
     "applicability_condition": "Memory-mapped writes on OCTOSPI1 to the MX25LM51245G."
   },
   {
-    "blind_id": "BLIND-220",
+    "blind_id": "BLIND-263",
     "scenario_id": "u5_multidoc_unstructured",
     "item_id": "U5M-04",
     "expected_decision": "ACTION_REQUIRED",
@@ -3563,7 +4211,7 @@
     "applicability_condition": "LPMS = 11X with BREN = 1."
   },
   {
-    "blind_id": "BLIND-221",
+    "blind_id": "BLIND-264",
     "scenario_id": "u5_multidoc_unstructured",
     "item_id": "U5M-08",
     "expected_decision": "ACTION_REQUIRED",
@@ -3573,7 +4221,7 @@
     "applicability_condition": "STM32U575 LPBAM / Stop 2 operation."
   },
   {
-    "blind_id": "BLIND-222",
+    "blind_id": "BLIND-265",
     "scenario_id": "u5_multidoc_unstructured",
     "item_id": "U5M-09",
     "expected_decision": "ACTION_REQUIRED",
@@ -3583,7 +4231,7 @@
     "applicability_condition": "PCB stray capacitance is not specified; on-chip CS_PARA is revision-dependent."
   },
   {
-    "blind_id": "BLIND-223",
+    "blind_id": "BLIND-266",
     "scenario_id": "u5_multidoc_unstructured",
     "item_id": "U5M-10",
     "expected_decision": "CONDITIONAL_EXEMPT",
@@ -3593,7 +4241,7 @@
     "applicability_condition": "Target is Silicon Revision U (0x3007)."
   },
   {
-    "blind_id": "BLIND-224",
+    "blind_id": "BLIND-267",
     "scenario_id": "u5_multidoc_unstructured",
     "item_id": "U5M-11",
     "expected_decision": "INSUFFICIENT_EVIDENCE",
@@ -3603,7 +4251,7 @@
     "applicability_condition": "Sensor vendor and J4_PWR voltage are not selected."
   },
   {
-    "blind_id": "BLIND-225",
+    "blind_id": "BLIND-268",
     "scenario_id": "u5_multidoc_unstructured",
     "item_id": "EXTRA_UNKEYED",
     "expected_decision": "UNKEYED_REVIEW",
@@ -3631,7 +4279,7 @@
     ]
   },
   {
-    "blind_id": "BLIND-226",
+    "blind_id": "BLIND-269",
     "scenario_id": "u5_multidoc_unstructured",
     "item_id": "EXTRA_UNKEYED",
     "expected_decision": "UNKEYED_REVIEW",
@@ -3654,7 +4302,7 @@
     ]
   },
   {
-    "blind_id": "BLIND-227",
+    "blind_id": "BLIND-270",
     "scenario_id": "u5_multidoc_unstructured",
     "item_id": "EXTRA_UNKEYED",
     "expected_decision": "UNKEYED_REVIEW",
@@ -3677,7 +4325,7 @@
     ]
   },
   {
-    "blind_id": "BLIND-228",
+    "blind_id": "BLIND-271",
     "scenario_id": "u5_multidoc_unstructured",
     "item_id": "EXTRA_UNKEYED",
     "expected_decision": "UNKEYED_REVIEW",
@@ -3700,7 +4348,7 @@
     ]
   },
   {
-    "blind_id": "BLIND-229",
+    "blind_id": "BLIND-272",
     "scenario_id": "u5_multidoc_unstructured",
     "item_id": "U5M-01",
     "expected_decision": "ACTION_REQUIRED",
@@ -3710,7 +4358,7 @@
     "applicability_condition": "STM32U575ZIT6 LQFP144 non-Q package with no VLXSMPS/VDDSMPS pins and no 2.2 uH SMPS inductor."
   },
   {
-    "blind_id": "BLIND-230",
+    "blind_id": "BLIND-273",
     "scenario_id": "u5_multidoc_unstructured",
     "item_id": "U5M-02",
     "expected_decision": "ACTION_REQUIRED",
@@ -3720,7 +4368,7 @@
     "applicability_condition": "VDDA = 1.80 V and VREFBUF used in Range 4/Stop 1/Stop 2."
   },
   {
-    "blind_id": "BLIND-231",
+    "blind_id": "BLIND-274",
     "scenario_id": "u5_multidoc_unstructured",
     "item_id": "U5M-03",
     "expected_decision": "ACTION_REQUIRED",
@@ -3730,7 +4378,7 @@
     "applicability_condition": "OCTOSPI memory-mapped write with DQSE = 0 on Rev U."
   },
   {
-    "blind_id": "BLIND-232",
+    "blind_id": "BLIND-275",
     "scenario_id": "u5_multidoc_unstructured",
     "item_id": "U5M-04",
     "expected_decision": "ACTION_REQUIRED",
@@ -3740,7 +4388,7 @@
     "applicability_condition": "BKPSRAM retention combined with Shutdown entry and SMPS selection."
   },
   {
-    "blind_id": "BLIND-233",
+    "blind_id": "BLIND-276",
     "scenario_id": "u5_multidoc_unstructured",
     "item_id": "U5M-05",
     "expected_decision": "ACTION_REQUIRED",
@@ -3750,7 +4398,7 @@
     "applicability_condition": "All revisions, including Rev U."
   },
   {
-    "blind_id": "BLIND-234",
+    "blind_id": "BLIND-277",
     "scenario_id": "u5_multidoc_unstructured",
     "item_id": "U5M-07",
     "expected_decision": "ACTION_REQUIRED",
@@ -3760,7 +4408,7 @@
     "applicability_condition": "Range 4 operation at 24 MHz."
   },
   {
-    "blind_id": "BLIND-235",
+    "blind_id": "BLIND-278",
     "scenario_id": "u5_multidoc_unstructured",
     "item_id": "U5M-08",
     "expected_decision": "ACTION_REQUIRED",
@@ -3770,7 +4418,7 @@
     "applicability_condition": "GPDMA1 abort on any channel."
   },
   {
-    "blind_id": "BLIND-236",
+    "blind_id": "BLIND-279",
     "scenario_id": "u5_multidoc_unstructured",
     "item_id": "U5M-11",
     "expected_decision": "INSUFFICIENT_EVIDENCE",
@@ -3780,7 +4428,7 @@
     "applicability_condition": "PG2/PG3 are VDDIO2-supplied I/Os."
   },
   {
-    "blind_id": "BLIND-237",
+    "blind_id": "BLIND-280",
     "scenario_id": "u5_multidoc_unstructured",
     "item_id": "EXTRA_UNKEYED",
     "expected_decision": "UNKEYED_REVIEW",
@@ -3803,7 +4451,90 @@
     ]
   },
   {
-    "blind_id": "BLIND-238",
+    "blind_id": "BLIND-281",
+    "scenario_id": "u5_multidoc_unstructured",
+    "item_id": "U5M-01",
+    "expected_decision": "ACTION_REQUIRED",
+    "predicted_decision": "ACTION_REQUIRED",
+    "miss_cause": "cross_doc_missed",
+    "affected_requirement": "SMPS selection is valid only on packages with SMPS pins and the external VDD11/VLXSMPS/VDDSMPS network; on non-SMPS packages REGSEL is reserved.",
+    "applicability_condition": "U1 is STM32U575ZIT6, LQFP144, non-Q, with no VLXSMPS/VDD11/VDDSMPS coil."
+  },
+  {
+    "blind_id": "BLIND-282",
+    "scenario_id": "u5_multidoc_unstructured",
+    "item_id": "U5M-02",
+    "expected_decision": "ACTION_REQUIRED",
+    "predicted_decision": "ACTION_REQUIRED",
+    "miss_cause": "evidence_not_retrieved",
+    "affected_requirement": "VREFBUF 2.5 V requires VDDA \u2265 2.8 V; at 1.8 V only the 1.5 V setting is valid. ASV must also be set before analog peripherals are used.",
+    "applicability_condition": "Always required with VDDA=1.8 V."
+  },
+  {
+    "blind_id": "BLIND-283",
+    "scenario_id": "u5_multidoc_unstructured",
+    "item_id": "U5M-03",
+    "expected_decision": "ACTION_REQUIRED",
+    "predicted_decision": "ACTION_REQUIRED",
+    "miss_cause": "evidence_not_retrieved",
+    "affected_requirement": "Memory-mapped writes with DQSE=0 are an erratum; DQSE must be set even for memories without a DQS pin, or memory-mapped writes must be avoided.",
+    "applicability_condition": "Applies to all revisions when memory-mapped writes are used."
+  },
+  {
+    "blind_id": "BLIND-284",
+    "scenario_id": "u5_multidoc_unstructured",
+    "item_id": "U5M-04",
+    "expected_decision": "ACTION_REQUIRED",
+    "predicted_decision": "ACTION_REQUIRED",
+    "miss_cause": "evidence_not_retrieved",
+    "affected_requirement": "BREN does not preserve BKPSRAM in Shutdown; BREN=1 redirects the entry to Standby. DBP=0 does not protect PWR_BDCR1 on any revision. VBAT is required for retention across VDD power-off.",
+    "applicability_condition": "Applies to the proposed crash-log retention flow on all silicon revisions."
+  },
+  {
+    "blind_id": "BLIND-285",
+    "scenario_id": "u5_multidoc_unstructured",
+    "item_id": "U5M-07",
+    "expected_decision": "ACTION_REQUIRED",
+    "predicted_decision": "ACTION_REQUIRED",
+    "miss_cause": "cross_doc_missed",
+    "affected_requirement": "24 MHz operation at 0.9 V requires 1 WS for flash and 1 WS for SRAM; the documented VOS transition sequence must also be followed.",
+    "applicability_condition": "Always required when running at 24 MHz in VCORE Range 4."
+  },
+  {
+    "blind_id": "BLIND-286",
+    "scenario_id": "u5_multidoc_unstructured",
+    "item_id": "U5M-11",
+    "expected_decision": "INSUFFICIENT_EVIDENCE",
+    "predicted_decision": "ACTION_REQUIRED",
+    "miss_cause": "evidence_not_retrieved",
+    "affected_requirement": "PG[15:2] I/Os are isolated after reset and require IO2SV=1 once VDDIO2 is present. VDDIO2 is 1.08-3.6 V and has power-up/down sequencing constraints.",
+    "applicability_condition": "Required whenever PG2/PG3 are used; final voltage/sequencing is blocked on J4_PWR selection."
+  },
+  {
+    "blind_id": "BLIND-287",
+    "scenario_id": "u5_multidoc_unstructured",
+    "item_id": "EXTRA_UNKEYED",
+    "expected_decision": "UNKEYED_REVIEW",
+    "predicted_decision": "ACTION_REQUIRED",
+    "miss_cause": "extra_verified_action_candidate",
+    "finding_id": "F-11",
+    "affected_requirement": "MSI can be up to 25% low for up to 200 \u00b5s after Standby or Stop 3 exit; wait 200 \u00b5s before using MSI when accuracy is needed.",
+    "recommended_review": "Add the 200 \u00b5s waiting time after Stop3/Standby exit before any MSI-timed operation that needs accuracy, or switch to a stable clock.",
+    "citations": [
+      [
+        "ES0499",
+        8,
+        "verified"
+      ],
+      [
+        "ES0499",
+        8,
+        "verified"
+      ]
+    ]
+  },
+  {
+    "blind_id": "BLIND-288",
     "scenario_id": "u5_multidoc_unstructured",
     "item_id": "U5M-02",
     "expected_decision": "ACTION_REQUIRED",
@@ -3813,7 +4544,7 @@
     "applicability_condition": "VDDA = 1.80 V dedicated LDO; VREF+ uses internal VREFBUF."
   },
   {
-    "blind_id": "BLIND-239",
+    "blind_id": "BLIND-289",
     "scenario_id": "u5_multidoc_unstructured",
     "item_id": "U5M-03",
     "expected_decision": "ACTION_REQUIRED",
@@ -3823,7 +4554,7 @@
     "applicability_condition": "Memory-mapped write to external NOR on OCTOSPI1."
   },
   {
-    "blind_id": "BLIND-240",
+    "blind_id": "BLIND-290",
     "scenario_id": "u5_multidoc_unstructured",
     "item_id": "U5M-04",
     "expected_decision": "ACTION_REQUIRED",
@@ -3833,7 +4564,7 @@
     "applicability_condition": "BREN is set while SMPS is selected in firmware order, and Shutdown retention is claimed."
   },
   {
-    "blind_id": "BLIND-241",
+    "blind_id": "BLIND-291",
     "scenario_id": "u5_multidoc_unstructured",
     "item_id": "U5M-09",
     "expected_decision": "ACTION_REQUIRED",
@@ -3843,7 +4574,7 @@
     "applicability_condition": "LSE crystal load-capacitor selection."
   },
   {
-    "blind_id": "BLIND-242",
+    "blind_id": "BLIND-292",
     "scenario_id": "u5_multidoc_unstructured",
     "item_id": "U5M-10",
     "expected_decision": "CONDITIONAL_EXEMPT",
@@ -3853,7 +4584,7 @@
     "applicability_condition": "Errata 2.2.5 and 2.2.11 applicability on Rev U."
   },
   {
-    "blind_id": "BLIND-243",
+    "blind_id": "BLIND-293",
     "scenario_id": "u5_multidoc_unstructured",
     "item_id": "U5M-11",
     "expected_decision": "INSUFFICIENT_EVIDENCE",
@@ -3863,7 +4594,7 @@
     "applicability_condition": "VDDIO2 supplies PG[15:2]; rail and sensor vendor are not finalized."
   },
   {
-    "blind_id": "BLIND-244",
+    "blind_id": "BLIND-294",
     "scenario_id": "u5_multidoc_unstructured",
     "item_id": "EXTRA_UNKEYED",
     "expected_decision": "UNKEYED_REVIEW",
@@ -3896,7 +4627,57 @@
     ]
   },
   {
-    "blind_id": "BLIND-245",
+    "blind_id": "BLIND-295",
+    "scenario_id": "u5_multidoc_unstructured",
+    "item_id": "U5M-02",
+    "expected_decision": "ACTION_REQUIRED",
+    "predicted_decision": "ACTION_REQUIRED",
+    "miss_cause": "evidence_not_retrieved",
+    "affected_requirement": "VREFBUF minimum VDDA for each VRS setting.",
+    "applicability_condition": "VDDA = 1.80 V."
+  },
+  {
+    "blind_id": "BLIND-296",
+    "scenario_id": "u5_multidoc_unstructured",
+    "item_id": "U5M-03",
+    "expected_decision": "ACTION_REQUIRED",
+    "predicted_decision": "ACTION_REQUIRED",
+    "miss_cause": "evidence_not_retrieved",
+    "affected_requirement": "OCTOSPI memory-mapped write with DQS output disabled.",
+    "applicability_condition": "OCTOSPI1 memory-mapped writes, DQSE=0."
+  },
+  {
+    "blind_id": "BLIND-297",
+    "scenario_id": "u5_multidoc_unstructured",
+    "item_id": "U5M-04",
+    "expected_decision": "ACTION_REQUIRED",
+    "predicted_decision": "ACTION_REQUIRED",
+    "miss_cause": "evidence_not_retrieved",
+    "affected_requirement": "Backup SRAM retention, backup-domain write protection, and backup-domain reset integrity.",
+    "applicability_condition": "STM32U575 Rev U, BKPSRAM retention across Shutdown/VBAT."
+  },
+  {
+    "blind_id": "BLIND-298",
+    "scenario_id": "u5_multidoc_unstructured",
+    "item_id": "U5M-10",
+    "expected_decision": "CONDITIONAL_EXEMPT",
+    "predicted_decision": "CONDITIONAL_EXEMPT",
+    "miss_cause": "cross_doc_missed",
+    "affected_requirement": "Errata workaround applicability on target Rev U.",
+    "applicability_condition": "Rev U errata matrix marks both errata not applicable."
+  },
+  {
+    "blind_id": "BLIND-299",
+    "scenario_id": "u5_multidoc_unstructured",
+    "item_id": "U5M-11",
+    "expected_decision": "INSUFFICIENT_EVIDENCE",
+    "predicted_decision": "INSUFFICIENT_EVIDENCE",
+    "miss_cause": "evidence_not_retrieved",
+    "affected_requirement": "VDDIO2 supply validity, isolation removal, and power sequencing.",
+    "applicability_condition": "J4_PWR voltage and sequencing not defined."
+  },
+  {
+    "blind_id": "BLIND-300",
     "scenario_id": "u5_multidoc_unstructured",
     "item_id": "U5M-01",
     "expected_decision": "ACTION_REQUIRED",
@@ -3906,7 +4687,7 @@
     "applicability_condition": "STM32U575ZIT6 LQFP144 non-Q package with no VLXSMPS/L1 inductor fitted."
   },
   {
-    "blind_id": "BLIND-246",
+    "blind_id": "BLIND-301",
     "scenario_id": "u5_multidoc_unstructured",
     "item_id": "U5M-02",
     "expected_decision": "ACTION_REQUIRED",
@@ -3916,7 +4697,7 @@
     "applicability_condition": "VREFBUF enabled with VRS selecting 2.5 V and VDDA = 1.8 V."
   },
   {
-    "blind_id": "BLIND-247",
+    "blind_id": "BLIND-302",
     "scenario_id": "u5_multidoc_unstructured",
     "item_id": "U5M-03",
     "expected_decision": "ACTION_REQUIRED",
@@ -3926,7 +4707,7 @@
     "applicability_condition": "VOS Range 4, 24 MHz system clock, OCTOSPI1 kernel clock 40 MHz."
   },
   {
-    "blind_id": "BLIND-248",
+    "blind_id": "BLIND-303",
     "scenario_id": "u5_multidoc_unstructured",
     "item_id": "U5M-04",
     "expected_decision": "ACTION_REQUIRED",
@@ -3936,7 +4717,7 @@
     "applicability_condition": "PWR_BDCR1.BREN = 1 with LPMS = 11x intended as Shutdown."
   },
   {
-    "blind_id": "BLIND-249",
+    "blind_id": "BLIND-304",
     "scenario_id": "u5_multidoc_unstructured",
     "item_id": "U5M-07",
     "expected_decision": "ACTION_REQUIRED",
@@ -3946,7 +4727,7 @@
     "applicability_condition": "HCLK = 24 MHz, VOS Range 4."
   },
   {
-    "blind_id": "BLIND-250",
+    "blind_id": "BLIND-305",
     "scenario_id": "u5_multidoc_unstructured",
     "item_id": "U5M-09",
     "expected_decision": "ACTION_REQUIRED",
@@ -3956,7 +4737,7 @@
     "applicability_condition": "LSE crystal with nominal CL = 6 pF and two 18 pF load capacitors."
   },
   {
-    "blind_id": "BLIND-251",
+    "blind_id": "BLIND-306",
     "scenario_id": "u5_multidoc_unstructured",
     "item_id": "U5M-11",
     "expected_decision": "INSUFFICIENT_EVIDENCE",

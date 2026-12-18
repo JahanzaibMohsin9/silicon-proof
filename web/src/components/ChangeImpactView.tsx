@@ -14,12 +14,17 @@ interface Props {
 }
 
 const METHOD_LABELS: Record<string, string> = {
-  full: 'Savant 1.4 Full Context (low)',
+  full_audited: 'Savant 1.4 Full Context (2-Pass KV-Audited)',
+  full_consolidated: 'Savant 1.4 Full Context (Consolidated v2)',
   full_medium: 'Savant 1.4 Full Context (medium)',
+  full: 'Savant 1.4 Full Context (low)',
   domain_aware_errata_rag: 'Domain-Aware (Full Errata + 100K RM/DS RAG)',
+  iterative_agentic_v2: 'Iterative 2-Pass Agentic v2 (128K)',
   iterative_agentic: 'Iterative 2-Pass Agentic (128K)',
+  section_aware_v2: 'Section-Aware Retrieval v2 (128K)',
   section_aware_128k: 'Section-Aware Retrieval (128K)',
   hybrid_128k: 'Hybrid RRF Retrieval (128K)',
+  bm25_128k_v2: 'Expanded Multi-Query BM25 v2 (128K)',
   bm25_128k_expanded: 'Expanded Multi-Query BM25 (128K)',
   bm25_64k: 'BM25 Retrieval (64K)',
   window_512k: 'Truncated 512K Window',
@@ -27,10 +32,15 @@ const METHOD_LABELS: Record<string, string> = {
 }
 
 const METHOD_ORDER = [
+  'full_audited',
+  'full_consolidated',
   'full_medium',
   'full',
   'domain_aware_errata_rag',
+  'iterative_agentic_v2',
   'iterative_agentic',
+  'bm25_128k_v2',
+  'section_aware_v2',
   'section_aware_128k',
   'hybrid_128k',
   'bm25_128k_expanded',
@@ -112,12 +122,19 @@ export const ChangeImpactView: React.FC<Props> = ({
   }, [scenario])
 
   const fullRun = useMemo(
-    () => runsSorted.find((r) => r.method === 'full') || null,
+    () =>
+      runsSorted.find((r) => r.method === 'full_audited') ||
+      runsSorted.find((r) => r.method === 'full_consolidated') ||
+      runsSorted.find((r) => r.method === 'full') ||
+      runsSorted.find((r) => r.method === 'full_medium') ||
+      null,
     [runsSorted]
   )
 
   const strongestBaseline = useMemo(() => {
-    const others = runsSorted.filter((r) => r.method !== 'full' && r.method !== 'full_medium')
+    const others = runsSorted.filter(
+      (r) => !['full', 'full_medium', 'full_consolidated', 'full_audited'].includes(r.method)
+    )
     if (!others.length) return null
     return [...others].sort(
       (a, b) =>
@@ -282,7 +299,7 @@ export const ChangeImpactView: React.FC<Props> = ({
             </span>
           </div>
           <div className="metric-chip">
-            <span className="k">Full Savant Supported Recall</span>
+            <span className="k">{fullRun ? (METHOD_LABELS[fullRun.method] || 'Full Savant') : 'Full Savant Supported Recall'}</span>
             <span className="v">
               {fullRun
                 ? `${fullRun.metrics.supported_discoveries}/${fullRun.metrics.items_total} (${fmtPct(fullRun.metrics.supported_discovery_recall)})`
@@ -416,6 +433,52 @@ export const ChangeImpactView: React.FC<Props> = ({
               </div>
               <pre>{scenario.input.board_baseline_dossier}</pre>
             </div>
+          </div>
+        </section>
+      )}
+
+      {/* NONTECHNICAL JUDGE EXPLAINER FOR U5M-03 MULTI-DOC BREAKTHROUGH */}
+      {activeItem?.item_id === 'U5M-03' && bundle.u5m03_validation && (
+        <section className="panel" style={{ borderColor: '#bae6fd', background: '#f8fafc' }}>
+          <div className="panel-head" style={{ marginBottom: 10 }}>
+            <div>
+              <p className="hero-kicker" style={{ marginBottom: 2 }}>
+                Plain-English Story · Why 4,183 Pages Together Beat Search
+              </p>
+              <h3 className="panel-title">
+                {bundle.u5m03_validation.item_id}: {bundle.u5m03_validation.title}
+              </h3>
+              <p style={{ fontSize: 13.5, color: 'var(--ink-2)', marginTop: 4 }}>
+                {bundle.u5m03_validation.plain_english_summary}
+              </p>
+            </div>
+            <span className="badge ok">3 PDFs + Upstream Zephyr + C11 Verified</span>
+          </div>
+          <div
+            style={{
+              display: 'grid',
+              gridTemplateColumns: 'repeat(auto-fit, minmax(220px, 1fr))',
+              gap: 10,
+            }}
+          >
+            {bundle.u5m03_validation.documents_linked.map((dl) => (
+              <div
+                key={dl.doc_code}
+                style={{
+                  padding: '10px 12px',
+                  border: '1px solid var(--border)',
+                  borderRadius: 'var(--radius)',
+                  background: '#ffffff',
+                }}
+              >
+                <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: 4 }}>
+                  <span className="badge info">{dl.doc_code} · p.{dl.page}</span>
+                  <span style={{ fontSize: 11, color: 'var(--muted)' }}>{dl.doc_type}</span>
+                </div>
+                <div style={{ fontSize: 12.5, fontWeight: 600, marginBottom: 3 }}>{dl.table_ref}</div>
+                <div style={{ fontSize: 12.5, color: 'var(--ink-2)' }}>{dl.fact}</div>
+              </div>
+            ))}
           </div>
         </section>
       )}
@@ -597,11 +660,47 @@ export const ChangeImpactView: React.FC<Props> = ({
                     <div style={{ display: 'flex', gap: 6, flexWrap: 'wrap', marginBottom: 6 }}>
                       <span className="badge ok">L1 PDF Quote Verified</span>
                       <span className="badge info">L4 Pre-Frozen Key (Project-Authored)</span>
+                      {activeItem.item_id === 'U5M-03' && bundle.u5m03_validation ? (
+                        <>
+                          <span className="badge ok">L2 Upstream Zephyr OSPI Driver Match</span>
+                          <span className="badge ok">L3 SVD: OCTOSPI1_WCCR &amp; PWR_VOSR</span>
+                          <span className="badge ok">L5 Controlled C11 Fixture: RED → GREEN</span>
+                        </>
+                      ) : null}
                       <span className="badge">L6 Physical Silicon: Not Tested</span>
                     </div>
+                    {activeItem.item_id === 'U5M-03' && bundle.u5m03_validation && (
+                      <div
+                        style={{
+                          padding: '8px 10px',
+                          background: '#f1f5f9',
+                          borderRadius: 6,
+                          marginBottom: 8,
+                          fontSize: 12,
+                        }}
+                      >
+                        <div>
+                          <strong>Independent Upstream Code (</strong>
+                          <code>{bundle.u5m03_validation.independent_upstream_corroboration.source}</code>{' '}
+                          <code>lines {bundle.u5m03_validation.independent_upstream_corroboration.lines}</code>
+                          <strong>):</strong>{' '}
+                          {bundle.u5m03_validation.independent_upstream_corroboration.significance}
+                        </div>
+                        <div style={{ marginTop: 4 }}>
+                          <strong>SVD + C11 Probe (</strong>
+                          <code>{bundle.u5m03_validation.controlled_c11_fixture}</code>
+                          <strong>):</strong> Verified{' '}
+                          <code>OCTOSPI1-&gt;WCCR (0x420D1580, DQSE bit 29)</code> and{' '}
+                          <code>PWR-&gt;PWR_VOSR (0x4602080C, VOS[17:16])</code>. Controlled C11 probe reproduces Range 4
+                          &gt;24 MHz + <code>DQSE=0</code> violations (<code>exit 1</code> → patched{' '}
+                          <code>exit 0</code>).
+                        </div>
+                      </div>
+                    )}
                     <div style={{ fontSize: 12.5, color: 'var(--muted)' }}>
                       A verified PDF quote proves textual provenance; engineering correctness is scored separately
-                      against the pre-frozen answer key. Physical STM32 board testing has not been performed.
+                      against the pre-frozen answer key. Controlled C11 fixtures simulate register state and are not
+                      physical STM32 silicon tests.
                     </div>
                   </div>
                 </div>

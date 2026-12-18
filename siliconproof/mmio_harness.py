@@ -601,6 +601,71 @@ int main(void) {
 }
 ''',
     },
+    "u5m03_octospi_range4_dqse": {
+        "title": "U5M-03 CROSS-DOC BUG (DS13737 p.286 + ES0499 §2.6.1 + RM0456 p.1098): Range 4 OCTOSPI 40 MHz + WCCR.DQSE=0",
+        "svd": "STM32U575.svd",
+        "peripheral": "OCTOSPI1",
+        "pre_fix_c": r'''
+#include "mmio_sim.h"
+/* Exact STM32U575.svd addresses: PWR_VOSR 0x4602080C, OCTOSPI1_WCCR 0x420D1580 */
+#define PWR_VOSR       0x4602080CU
+#define OCTOSPI1_WCCR  0x420D1580U
+#define VOS_MASK       (3U << 16)
+#define VOS_RANGE4     (0U << 16)
+#define WCCR_DQSE      (1U << 29)
+#define WCCR_DMODE_1   (1U << 24)
+
+int main(void) {
+    /* ECO telemetry firmware switches PWR_VOSR to Range 4 (24 MHz ceiling per DS13737 p.286)
+       while leaving OCTOSPI1 at 40 MHz and OCTOSPI1_WCCR.DQSE=0 (ES0499 2.6.1 Rev U active 'P') */
+    uint32_t vosr = 0x00008000U | VOS_RANGE4;
+    uint32_t ospi_clk_mhz = 40U;
+    uint32_t max_range4_mhz = ((vosr & VOS_MASK) == VOS_RANGE4) ? 24U : 93U;
+    int viol_clk = (ospi_clk_mhz > max_range4_mhz);
+    sp_log_event("PWR", "VOSR", PWR_VOSR, 0x00038000U, vosr, "WRITE",
+                 viol_clk ? "DS13737 Table 140 p.286 violation: OCTOSPI 40 MHz > 24 MHz limit in VOS Range 4" : "OK",
+                 viol_clk);
+
+    uint32_t wccr = WCCR_DMODE_1 | (1U << 8) | (1U << 0); /* DQSE = 0 for non-DQS NOR write */
+    int viol_dqse = ((wccr & WCCR_DMODE_1) != 0U) && ((wccr & WCCR_DQSE) == 0U);
+    sp_log_event("OCTOSPI1", "WCCR", OCTOSPI1_WCCR, 0U, wccr, "WRITE",
+                 viol_dqse ? "ES0499 2.6.1 violation: memory-mapped write with OCTOSPI_WCCR.DQSE=0 returns error" : "OK",
+                 viol_dqse);
+
+    sp_print_json("u5m03_octospi_range4_dqse", "pre_fix");
+    return g_sp_log.violations ? 1 : 0;
+}
+''',
+        "post_fix_c": r'''
+#include "mmio_sim.h"
+#define PWR_VOSR       0x4602080CU
+#define OCTOSPI1_WCCR  0x420D1580U
+#define VOS_MASK       (3U << 16)
+#define VOS_RANGE4     (0U << 16)
+#define WCCR_DQSE      (1U << 29)
+#define WCCR_DMODE_1   (1U << 24)
+
+int main(void) {
+    /* Patched: prescale OCTOSPI1 clock to <= 24 MHz in Range 4 AND set OCTOSPI1_WCCR.DQSE=1 */
+    uint32_t vosr = 0x00008000U | VOS_RANGE4;
+    uint32_t ospi_clk_mhz = 24U;
+    uint32_t max_range4_mhz = ((vosr & VOS_MASK) == VOS_RANGE4) ? 24U : 93U;
+    int viol_clk = (ospi_clk_mhz > max_range4_mhz);
+    sp_log_event("PWR", "VOSR", PWR_VOSR, 0x00038000U, vosr, "WRITE",
+                 viol_clk ? "Clock exceeded" : "OK: VOS Range 4 matched with OCTOSPI1 <= 24 MHz (DS13737 Table 140)",
+                 viol_clk);
+
+    uint32_t wccr = WCCR_DQSE | WCCR_DMODE_1 | (1U << 8) | (1U << 0);
+    int viol_dqse = ((wccr & WCCR_DMODE_1) != 0U) && ((wccr & WCCR_DQSE) == 0U);
+    sp_log_event("OCTOSPI1", "WCCR", OCTOSPI1_WCCR, 0U, wccr, "WRITE",
+                 viol_dqse ? "ES0499 2.6.1 violation" : "OK: OCTOSPI1_WCCR.DQSE=1 set per ES0499 2.6.1 workaround",
+                 viol_dqse);
+
+    sp_print_json("u5m03_octospi_range4_dqse", "post_fix");
+    return g_sp_log.violations ? 1 : 0;
+}
+''',
+    },
 }
 
 

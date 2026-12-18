@@ -376,3 +376,21 @@ def test_v2_multidoc_strict_joint_evidence_and_unstructured_queries():
     assert m7["supported_discovery"] is True
     assert scored["secondary_gt_splits_count"] == 1
     assert scored["negative_control_false_alarms_count"] == 0
+
+    from siliconproof.change_impact import _build_mechanical_audit_notes, _filter_unverified_findings
+
+    raw_batch = [
+        *partial_findings,
+        {
+            "finding_id": "HALLUCINATED-01",
+            "decision": "ACTION_REQUIRED",
+            "affected_requirement": "Imaginary pin fault",
+            "citations": [{"doc_code": "RM0090", "page": 89, "quote": "This text does not appear on page 89 at all"}],
+        },
+    ]
+    kept_q, qmeta = _filter_unverified_findings(raw_batch, dummy_docs)
+    assert len(kept_q) == 3
+    assert qmeta["dropped_unverified_count"] == 1
+    notes = _build_mechanical_audit_notes(raw_batch, dummy_docs)
+    assert "CITATION_REPAIR_NEEDED" in notes
+    assert "SINGLE_DOC_ONLY" in notes

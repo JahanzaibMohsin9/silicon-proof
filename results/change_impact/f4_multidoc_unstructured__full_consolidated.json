@@ -1,0 +1,1189 @@
+{
+  "scenario_id": "f4_multidoc_unstructured",
+  "method": "full_consolidated",
+  "model": "subq-savant-1.4",
+  "reasoning_effort": "medium",
+  "timestamp_utc": "2026-12-18T21:04:20Z",
+  "selection": {
+    "strategy": "complete_corpus_single_request",
+    "pages_included": 2142,
+    "pages_total": 2142,
+    "pre_filter_findings_count": 14,
+    "dropped_unverified_count": 0,
+    "dropped_unverified": []
+  },
+  "usage": {
+    "requests": 1,
+    "input_tokens_total": 1475587,
+    "max_single_call_tokens": 1475587,
+    "cached_tokens": 2688,
+    "output_tokens_total": 30625,
+    "elapsed_s": 447.22,
+    "estimated_cost_usd": 0.0,
+    "pricing_note": "SubQ Savant API is free ($0.00) during the Dec 2026 competition period (verified on subq.ai/pricing)."
+  },
+  "request_sha256": "8fff9395af5f44de7cb30cbb8773054d82429c826c60ef329c8e16ec83c8ad4f",
+  "response_sha256": "0752791fa9c264347d798df2826cd713658b5b8b0ca12639adc318ead801845e",
+  "raw_findings": [
+    {
+      "affected_requirement": "PDR_ON strap on LQFP100 with TPS3808 open-drain reset supervisor, 1.7 V operation and retention of VBAT backup battery",
+      "applicability_condition": "STM32F407VGT6, LQFP100, Silicon Revision Y (REV_ID = 0x100F), VDD = VDDA = 2.0 V (1.8 V min / 2.1 V max)",
+      "citations": [
+        {
+          "doc_code": "ES0182",
+          "page": 10,
+          "quote": "On all device revisions except for revision A, the PDR_ON pin (pin 99), available on LQFP100 package, is replaced by VSS."
+        },
+        {
+          "doc_code": "DS8626",
+          "page": 27,
+          "quote": "VBAT functionality is no more available and VBAT pin should be connected to VDD"
+        },
+        {
+          "doc_code": "AN4488",
+          "page": 17,
+          "quote": "Reset output active-high push-pull (output driving high when voltage is below trip point)"
+        },
+        {
+          "doc_code": "RM0090",
+          "page": 124,
+          "quote": "The device has an integrated POR/PDR circuitry that allows proper operation starting from 1.8 V."
+        }
+      ],
+      "confidence": "high",
+      "decision": "ACTION_REQUIRED",
+      "finding_id": "F-01-PDRON-VBAT",
+      "original_assumption": "Strapping PDR_ON low with a TPS3808G18 (1.65 V trip) open-drain RESET# safely permits 1.7 V operation in 0-70 C ambient without losing backup battery support or internal detectors.",
+      "proposed_change": "Tie U4 RESET# to LQFP100 pin PDR_ON = VSS for 1.7 V minimum VDD.",
+      "recommended_review": "Do not implement on LQFP100. Keep the internal reset/POR enabled (PDR_ON not bonded: pin 99 is VSS on all revisions except A, so the strap is physically impossible), keep VBAT on the CR2032 path, and size the rail for 1.8 V minimum. If 1.7 V is truly needed, move to a package that exposes PDR_ON (LQFP144/176, UFBGA176), accept loss of VBAT, BOR and PVD, and use an active-high push-pull supervisor.",
+      "unresolved_uncertainty": "The exact trip/threshold of the TPS3808 variant actually fitted (G18 = 1.8 V family vs. the 1.65 V stated in the memo) and its hysteresis are not documented in the supplied data."
+    },
+    {
+      "affected_requirement": "BOR_LEV option byte and PVD threshold programmed at 2.0 V rail",
+      "applicability_condition": "VDD = VDDA = 2.0 V nominal, 1.8 V min, 2.1 V max; Rev Y device",
+      "citations": [
+        {
+          "doc_code": "RM0090",
+          "page": 89,
+          "quote": "00: BOR Level 3 (VBOR3), brownout threshold level 3"
+        },
+        {
+          "doc_code": "RM0090",
+          "page": 125,
+          "quote": "When the supply voltage (VDD) drops below the selected VBOR threshold, a device reset is generated."
+        },
+        {
+          "doc_code": "DS8626",
+          "page": 26,
+          "quote": "The device remains in reset mode when VDD is below a specified threshold, VPOR/PDR or VBOR, without the need for an external reset circuit."
+        },
+        {
+          "doc_code": "RM0090",
+          "page": 142,
+          "quote": "These bits are written by software to select the voltage threshold detected by the programmable voltage detector"
+        },
+        {
+          "doc_code": "RM0090",
+          "page": 92,
+          "quote": "To run any operation on this sector, the option lock bit (OPTLOCK) in the Flash option control register (FLASH_OPTCR) must be cleared."
+        }
+      ],
+      "confidence": "high",
+      "decision": "ACTION_REQUIRED",
+      "finding_id": "F-02-BOR-PVD-RAIL",
+      "original_assumption": "BOR_LEV = 0b00 (and PVD PLS = 0b011 with PVDE = 1) is a safe low-voltage configuration on the new 2.0 V rail.",
+      "proposed_change": "board_clocks_and_flash_init() forces BOR_LEV to 0b00 and enables the PVD with PLS = 0b011.",
+      "recommended_review": "At a 2.0 V rail the BOR must be turned off (BOR_LEV = 0b11, POR/PDR only) or the PVD disabled: all three BOR levels (VBOR1 ~2.19 V, VBOR2 ~2.50 V, VBOR3 ~2.83 V) and even the lowest PVD level (PLS=000, ~2.14 V rising) sit above the rail, so a BOR level of 0b00 holds the device in reset and any PVDE=1 setting keeps PVDO asserted. Note also that the code write to FLASH_OPTCR is silently ineffective because OPTLOCK is still set, so the factory value would remain in force. Re-program the option bytes through the OPTKEYR sequence with the AHB prescaler at 1 or 2 (ES0182 2.2.9), or simply leave BOR off in the factory configuration.",
+      "unresolved_uncertainty": "The actually programmed factory option byte value (read out of FLASH_OPTCR) is not given in the dossier."
+    },
+    {
+      "affected_requirement": "Flash read latency and prefetch at 150 MHz on a 1.8-2.1 V rail",
+      "applicability_condition": "HCLK = 150 MHz, VDD = VDDA = 1.8-2.1 V",
+      "citations": [
+        {
+          "doc_code": "RM0090",
+          "page": 80,
+          "quote": "The prefetch buffer must be disabled when the supply voltage is below 2.1 V."
+        },
+        {
+          "doc_code": "DS8626",
+          "page": 83,
+          "quote": "160 MHz with 7 wait states"
+        }
+      ],
+      "confidence": "high",
+      "decision": "ACTION_REQUIRED",
+      "finding_id": "F-03-FLASH-WS",
+      "original_assumption": "FLASH_ACR = 5 WS + prefetch + I/D cache is valid when dropping HCLK from 168 to 150 MHz.",
+      "proposed_change": "FLASH->ACR = FLASH_ACR_LATENCY_5WS | PRFTEN | ICEN | DCEN at 150 MHz.",
+      "recommended_review": "For 150 MHz in the 1.8-2.1 V range, 7 wait states are required (5 WS only covers HCLK <= 120 MHz in that voltage range, and 6 WS covers <= 140 MHz), and the prefetch buffer must be disabled while VDD < 2.1 V. Keep the I/D caches enabled, program 7 WS before switching SYSCLK to the PLL, and re-apply the 2.7-3.6 V setting only if a higher voltage rail is restored.",
+      "unresolved_uncertainty": "Whether the 2.0 V rail can carry the ART-cache-only configuration at 150 MHz within the timing budget of the real application has not been measured."
+    },
+    {
+      "affected_requirement": "Flash OTA programming parallelism (PSIZE) at 2.0 V",
+      "applicability_condition": "VDD = VDDA = 2.0 V (1.8-2.1 V range), OTA word programming",
+      "citations": [
+        {
+          "doc_code": "RM0090",
+          "page": 85,
+          "quote": "PSIZE is limited by the supply voltage and by whether the external VPP supply is used or not."
+        },
+        {
+          "doc_code": "DS8626",
+          "page": 83,
+          "quote": "8-bit erase and program operations only"
+        }
+      ],
+      "confidence": "high",
+      "decision": "ACTION_REQUIRED",
+      "finding_id": "F-04-PSIZE",
+      "original_assumption": "32-bit word programming (PSIZE = x32) is usable for OTA updates.",
+      "proposed_change": "ota_flash_program_word() forces PSIZE = 0b10 (x32) and writes a 32-bit word.",
+      "recommended_review": "In the 1.8-2.1 V range only x8 parallelism is allowed (PSIZE = 0b00), so the x32 setting with a word write will raise PGPERR and the programmed value is not guaranteed. Use byte writes with PSIZE = x8 for OTA on the 2.0 V rail, or restrict OTA to a >=2.7 V service condition. Also add the BSY check and the FLASH_KEYR unlock sequence before any program operation.",
+      "unresolved_uncertainty": "None on the voltage dependency; the OTA code shown is a fragment and may be completed elsewhere."
+    },
+    {
+      "affected_requirement": "USB OTG FS service port (PA11/PA12) supply and 48 MHz clock",
+      "applicability_condition": "PLL48CLK = PLLQ output set to 36 MHz; VDD = VDDA = 2.0 V",
+      "citations": [
+        {
+          "doc_code": "RM0090",
+          "page": 164,
+          "quote": "The USB OTG FS requires a 48 MHz clock to work correctly."
+        },
+        {
+          "doc_code": "DS8626",
+          "page": 130,
+          "quote": "The STM32F405xx and STM32F407xx USB OTG FS functionality is ensured down to 2.7 V but not the full USB OTG FS electrical characteristics which are degraded in the 2.7-to-3.0 V VDD voltage range."
+        }
+      ],
+      "confidence": "high",
+      "decision": "ACTION_REQUIRED",
+      "finding_id": "F-05-USB-FS",
+      "original_assumption": "USB_DIAG (OTG_FS) still works for factory DFU and field log dump with PLLQ = 36 MHz on a 2.0 V rail.",
+      "proposed_change": "Shift PLLQ so PLL48CLK runs at 36 MHz instead of 48 MHz; VDD = VDDA = 2.0 V.",
+      "recommended_review": "Keep PLLQ = 48 MHz (the RNG and SDIO only need <= 48 MHz, so 36 MHz is harmless for them but fatal for USB), and note that the USB OTG FS transceiver needs at least 2.7 V (full characteristics from 3.0 V). On a 2.0 V battery rail, USB is not a viable service interface: provide an alternative DFU/log path (USART1 PA9/PA10 is the ROM bootloader interface) or power the USB section from a 3.0-3.6 V source.",
+      "unresolved_uncertainty": "Whether the micro-USB connector is populated on the final Rev B BOM."
+    },
+    {
+      "affected_requirement": "DMA and Ethernet descriptor/buffer allocation into the 64 KB CCM RAM at 0x10000000",
+      "applicability_condition": "Linker sections .eth_desc, .audio_dma_buf, .dsp_scratch mapped to CCMRAM; Ethernet and DMA2 in use",
+      "citations": [
+        {
+          "doc_code": "RM0090",
+          "page": 59,
+          "quote": "CCM (core coupled memory) data RAM is not part of the bus matrix and can be accessed only through the CPU"
+        },
+        {
+          "doc_code": "AN4031",
+          "page": 32,
+          "quote": "it is recommended to put the stack and heap in the CCM (which can be addressed directly by the CPU through D-bus)"
+        }
+      ],
+      "confidence": "high",
+      "decision": "ACTION_REQUIRED",
+      "finding_id": "F-06-CCM-DMA",
+      "original_assumption": "Moving Ethernet descriptor rings, I2S/DMA2 audio buffers and DSP state arrays into CCM relieves AHB contention without functional impact.",
+      "proposed_change": "Linker places .eth_desc, .audio_dma_buf (and .dsp_scratch / isr_stack) in CCMRAM.",
+      "recommended_review": "CCM is CPU-only (D-bus): the Ethernet DMA and DMA2 cannot read or write it, so the descriptor rings and the I2S/DMA2 buffers must stay in SRAM1/SRAM2. Only CPU-only data (Kalman state, ISR stack) may live in CCM, which is exactly what AN4031 recommends. Also note that the linker leaves the 16 KB SRAM2 at 0x2001C000 unused.",
+      "unresolved_uncertainty": "Whether the audio path is DMA-driven or CPU-driven in the final firmware."
+    },
+    {
+      "affected_requirement": "I/O output speed (OSPEEDR = 11) and I/O compensation cell at 2.0 V",
+      "applicability_condition": "VDD = VDDA = 2.0 V; RMII TX pins and compensation cell enabled in firmware",
+      "citations": [
+        {
+          "doc_code": "RM0090",
+          "page": 291,
+          "quote": "The I/O compensation cell can be used only when the supply voltage ranges from 2.4 to 3.6 V."
+        }
+      ],
+      "confidence": "medium",
+      "decision": "ACTION_REQUIRED",
+      "finding_id": "F-07-IO-COMP",
+      "original_assumption": "High-speed (OSPEEDR = 11) Ethernet RMII outputs with the compensation cell enabled are safe at 2.0 V.",
+      "proposed_change": "PB11/PB12/PB13 configured at very-high speed; SYSCFG_CMPCR.CMP_PD set during init.",
+      "recommended_review": "The compensation cell is out of its valid supply range at 2.0 V and must not be enabled there; at VDD < 2.4 V the I/O AC characteristics are reduced (OSPEEDR = 11 gives at most 50 MHz at 30 pF for VDD > 1.8 V), which leaves no margin for the 50 MHz RMII transmit path. Either keep the Ethernet section at >= 2.4 V, reduce RMII loading, or plan for MII/25 MHz operation, and remove the CMP_PD enable from the 2.0 V configuration.",
+      "unresolved_uncertainty": "The exact capacitive load and the final OSPEEDR setting of each RMII pin are not documented."
+    },
+    {
+      "affected_requirement": "I2C1 pull-ups to 3V3_SNS while the MCU is supplied from 2.0 V",
+      "applicability_condition": "VDD = 2.0 V, VDD_I2C = 3.3 V, PB6/PB7 FT, 2.2 kOhm pull-ups, 400 kHz Fast-mode",
+      "citations": [
+        {
+          "doc_code": "ES0182",
+          "page": 24,
+          "quote": "The external VDD_I2C bus voltage must be limited to a maximum value of ((VDD + 0.3) / 0.7) V."
+        },
+        {
+          "doc_code": "RM0090",
+          "page": 865,
+          "quote": "It must be a multiple of 10MHz to reach the 400 kHz maximum I\u00b2C Fm mode clock."
+        }
+      ],
+      "confidence": "high",
+      "decision": "ACTION_REQUIRED",
+      "finding_id": "F-08-I2C-RISE",
+      "original_assumption": "The existing 2.2 kOhm Fast-mode I2C pull-ups to 3.3 V remain valid on the FT pins with a 2.0 V MCU supply.",
+      "proposed_change": "No change; +3V3_SNS kept at 3.3 V with 2.2 kOhm pull-ups on PB6/PB7.",
+      "recommended_review": "With VDD = 2.0 V the maximum allowed VDD_I2C is about 3.29 V, so the 3.3 V pull-up rail marginally violates the SDA/SCL rise-time requirement (errata 2.10.6, all revisions). Lower the sensor rail to <= 3.0 V or raise VDD. Additionally, PCLK1 = 37.5 MHz is not a multiple of 10 MHz, so the 400 kHz Fm clock cannot be reached exactly: program I2C_CR2.FREQ = 37 and verify the CCR/TRISE values for the achieved rate.",
+      "unresolved_uncertainty": "The actual measured bus rise time (capacitance of the sensor bus) is not characterized."
+    },
+    {
+      "affected_requirement": "32.768 kHz LSE bypass source powered from VDD while the backup domain is supplied by VBAT",
+      "applicability_condition": "LSEBYP = 1, MEMS oscillator on OSC32_IN, VBAT = CR2032 3.0 V, backup domain retention required",
+      "citations": [
+        {
+          "doc_code": "RM0090",
+          "page": 158,
+          "quote": "The LSE clock is in the Backup domain, whereas the HSE and LSI clocks are not."
+        },
+        {
+          "doc_code": "RM0090",
+          "page": 157,
+          "quote": "The external clock signal (square, sinus or triangle) with ~50% duty cycle has to drive the OSC32_IN pin while the OSC32_OUT pin should be left HI-Z."
+        },
+        {
+          "doc_code": "AN2867",
+          "page": 55,
+          "quote": "When a MEMS oscillator is paired with an STM32 embedded oscillator, configure the latter in bypass mode."
+        }
+      ],
+      "confidence": "high",
+      "decision": "ACTION_REQUIRED",
+      "finding_id": "F-09-LSE-MEMS",
+      "original_assumption": "A 32.768 kHz CMOS MEMS oscillator powered at VDD can replace the tuning-fork crystal on OSC32_IN with LSEBYP = 1.",
+      "proposed_change": "Y1 (ASTMTXK) powered at VDD, output to PC14/OSC32_IN, PC15 not connected, LSEBYP = 1.",
+      "recommended_review": "The bypass approach is correct (PC15 left HI-Z matches the RM requirement, and AN2867 endorses MEMS + bypass), but the LSE belongs to the backup domain: an oscillator powered from the 2.0 V VDD stops when VDD disappears, so the RTC would lose its clock exactly in the VBAT/standby condition the CR2032 is there for. Power the MEMS oscillator from the backup domain (or keep LSI/CR2032-powered RTC), otherwise document that RTC timekeeping is only valid while VDD is present. Verify the drive level (0.7 VDD minimum high level) and that the frequency is <= 1 MHz as required for bypass.",
+      "unresolved_uncertainty": "The ASTMTXK oscillator supply current and its current consumption from the backup cell are not given."
+    },
+    {
+      "affected_requirement": "PC13 slow tamper/wake input while the 32.768 kHz clock is in use",
+      "applicability_condition": "PC13 used as tamper input; LSE either crystal (legacy) or bypass (MEMS)",
+      "citations": [
+        {
+          "doc_code": "ES0182",
+          "page": 13,
+          "quote": "Note: The external clock input (LSE bypass) is not impacted by this limitation."
+        },
+        {
+          "doc_code": "AN2867",
+          "page": 51,
+          "quote": "The OSC32_IN is sensitive to PC 13 activity, When PC13 is active (toggling) the LSE clock may shift, depending upon the LSE drive configuration."
+        },
+        {
+          "doc_code": "RM0090",
+          "page": 808,
+          "quote": "Tamper detection is still active when VDD power is switched off."
+        }
+      ],
+      "confidence": "high",
+      "decision": "CONDITIONAL_EXEMPT",
+      "finding_id": "F-10-PC13-LSE",
+      "original_assumption": "PC13 toggling as a tamper input is safe with the new LSE bypass oscillator.",
+      "proposed_change": "PC13 kept as a polled tamper input with 100 kOhm pull-up to the backup supply.",
+      "recommended_review": "Exempt only because the design moves to LSE bypass: with a crystal on PC14/PC15 the limitation (2.2.18, no workaround) would apply. Two additional precautions remain: PC13 is powered by the backup switch (3 mA limit) so the 100 kOhm pull-up must come from a valid backup-domain node, and in edge-detection mode a tamper event already present when detection is enabled may be missed (errata 2.9.6) - software should sample the pin level in the GPIO register right after enabling tamper detection. Do not reintroduce a crystal without moving the tamper input.",
+      "unresolved_uncertainty": "The nature of the VSW node and the tamper switch contact behaviour are not documented."
+    },
+    {
+      "affected_requirement": "VCAP_1/VCAP_2 stabilization capacitors for the internal regulator",
+      "applicability_condition": "Regulator ON, 2.0 V rail, C12/C13 = 2.2 uF 0402 ceramic, vendor part TBD",
+      "citations": [
+        {
+          "doc_code": "DS8626",
+          "page": 84,
+          "quote": "Stabilization for the main regulator is achieved by connecting an external capacitor CEXT to the VCAP_1/VCAP_2 pins."
+        },
+        {
+          "doc_code": "AN4488",
+          "page": 9,
+          "quote": "When the voltage regulator is enabled, VCAP1 and VCAP2 pins must be connected to 2*2.2 \u00b5F LowESR < 2\u03a9 Ceramic capacitor"
+        }
+      ],
+      "confidence": "medium",
+      "decision": "INSUFFICIENT_EVIDENCE",
+      "finding_id": "F-11-VCAP",
+      "original_assumption": "2.2 uF 0402 ceramic capacitors on VCAP_1/VCAP_2 are adequate.",
+      "proposed_change": "C12/C13 = 2.2 uF 0402, vendor part number TBD, ESR and DC-bias derating not characterized.",
+      "recommended_review": "The nominal value matches the requirement, but the ESR must be < 2 Ohm and a 0402 ceramic loses a large part of its capacitance under the 1.2 V DC bias. Select a part with characterized DC-bias and ESR data (LowESR ceramic) before design freeze.",
+      "unresolved_uncertainty": "Actual capacitance at 1.2 V and ESR of the selected 0402 part."
+    },
+    {
+      "affected_requirement": "ADC configuration and VBAT battery monitoring on a 2.0 V rail",
+      "applicability_condition": "VDDA = 2.0 V, PCLK2 = 75 MHz, ADCPRE = PCLK2/4, VBATE set, VBAT = 3.0 V coin cell",
+      "citations": [
+        {
+          "doc_code": "ES0182",
+          "page": 12,
+          "quote": "If VDD = VDDA is lower than or equal to 2.4 V, the VBAT conversion correctness is not guaranteed in full temperature and voltage ranges."
+        },
+        {
+          "doc_code": "RM0090",
+          "page": 392,
+          "quote": "Refer to the datasheets for the maximum value of ADCCLK."
+        },
+        {
+          "doc_code": "DS8626",
+          "page": 83,
+          "quote": "Conversion time up to 1.2 Msps"
+        }
+      ],
+      "confidence": "high",
+      "decision": "ACTION_REQUIRED",
+      "finding_id": "F-12-ADC-VBAT",
+      "original_assumption": "ADC123 at PCLK2/4 gives a valid 2.4 Msps path and the VBAT/2 channel can monitor the coin cell at 2.0 V.",
+      "proposed_change": "ADC_CCR |= VBATE | ADCPRE_0; samples IN18 (VBAT).",
+      "recommended_review": "ADCCLK = 75/4 = 18.75 MHz exceeds the 18 MHz maximum for VDDA between 1.8 and 2.4 V: use /6 or /8. At 1.8-2.1 V the ADC is limited to about 1.2 Msps, not 2.4 Msps. Finally, VBAT conversion correctness is not guaranteed when VDD = VDDA <= 2.4 V (errata 2.2.14, partial workaround in all revisions), so battery monitoring via ADC is out of spec on this rail - either accept the uncertainty or keep a separate measurement path.",
+      "unresolved_uncertainty": "Accuracy of the VBAT reading at 2.0 V is not characterized by ST."
+    },
+    {
+      "affected_requirement": "Standby entry with BKPSRAM retention and multiple wake-up sources",
+      "applicability_condition": "PWR_CSR.BRE enabled, RTC tamper/wake-up and WKUP as wake sources, Rev Y",
+      "citations": [
+        {
+          "doc_code": "ES0182",
+          "page": 10,
+          "quote": "The WUF needs to be cleared before Standby mode entry, otherwise the MCU wakes up immediately."
+        },
+        {
+          "doc_code": "RM0090",
+          "page": 139,
+          "quote": "To avoid bouncing on the pins onto which the RTC alternate functions are mapped, and exit correctly from the Stop and Standby modes, it is recommended to follow the sequence below before entering the Standby mode"
+        }
+      ],
+      "confidence": "medium",
+      "decision": "ACTION_REQUIRED",
+      "finding_id": "F-13-STANDBY",
+      "original_assumption": "Setting DBP, BRE and polling BRR is enough to enter Standby with the backup SRAM retained.",
+      "proposed_change": "enter_standby_with_bkpsram() sets PWR_CR.DBP, PWR_CSR.BRE and waits for BRR.",
+      "recommended_review": "Before entering Standby, disable the used wake-up sources, clear the related flags (WUF, RTC alarm/wake/tamper/timestamp), then re-enable them and set PDDS/SLEEPDEEP (errata 2.2.6, all revisions). The current routine clears none of these flags, so an immediate wake-up is possible. Note that BRE is only reset by a backup-domain reset, and DBP requires a dummy read of PWR_CR before the write takes effect (errata 2.2.17).",
+      "unresolved_uncertainty": "The rest of the standby entry sequence is not shown in the dossier."
+    },
+    {
+      "affected_requirement": "150 MHz clock tree, APB prescalers and SysTick time base",
+      "applicability_condition": "SYSCLK/HCLK = 150 MHz, PPRE1 = /4, PPRE2 = /2, VOS = 1",
+      "citations": [
+        {
+          "doc_code": "RM0090",
+          "page": 230,
+          "quote": "The software has to set these bits correctly not to exceed 42 MHz on this domain."
+        },
+        {
+          "doc_code": "RM0090",
+          "page": 373,
+          "quote": "The SysTick calibration value is fixed to 18750, which gives a reference time base of 1 ms with the SysTick clock set to 18.75 MHz (HCLK/8, with HCLK set to 150 MHz)."
+        },
+        {
+          "doc_code": "RM0090",
+          "page": 80,
+          "quote": "when VOS = '1', the maximum value of fHCLK = 168 MHz."
+        }
+      ],
+      "confidence": "high",
+      "decision": "UNAFFECTED_CONFIRMED",
+      "finding_id": "F-14-CLOCK-TREE",
+      "original_assumption": "Dropping to 150 MHz with PPRE1 = /4 and PPRE2 = /2 is a legal configuration.",
+      "proposed_change": "SYSCLK 150 MHz, APB1 37.5 MHz, APB2 75 MHz, VOS = 1.",
+      "recommended_review": "Confirmed: APB1 (37.5 MHz) and APB2 (75 MHz) are within the 42/84 MHz limits, 150 MHz exceeds 144 MHz so VOS = 1 is mandatory and is already programmed, and the SysTick calibration value of 18750 exactly matches HCLK = 150 MHz (it would not at 168 MHz). This item is independent of the 2.0 V rail; only the flash wait states (F-03) are affected by the voltage.",
+      "unresolved_uncertainty": "The actual PLLM/N/P/Q values are not given in the ECR, so the VCO range (100-432 MHz) and PLL48 value cannot be verified numerically."
+    }
+  ],
+  "metrics": {
+    "scorer_version": "change_impact_v2_multidoc",
+    "items_total": 10,
+    "action_items_total": 8,
+    "findings_emitted": 14,
+    "supported_discoveries": 4,
+    "supported_discovery_recall": 0.4,
+    "supported_discovery_precision": 0.2857,
+    "adjusted_discovery_precision": 0.4,
+    "supported_discovery_f1": 0.3333,
+    "action_supported_hits": 2,
+    "action_recall": 0.25,
+    "action_precision": 0.1818,
+    "action_f1": 0.2105,
+    "exact_decision_hits": 9,
+    "exact_decision_accuracy": 0.9,
+    "complete_evidence_chain_hits": 4,
+    "complete_evidence_chain_accuracy": 0.4,
+    "cross_doc_total": 10,
+    "cross_doc_supported": 4,
+    "cross_doc_discovery_recall": 0.4,
+    "revision_applicability_total": 0,
+    "revision_applicability_supported": 0,
+    "revision_applicability_accuracy": 0.0,
+    "insufficient_evidence_total": 1,
+    "insufficient_evidence_supported": 1,
+    "abstention_uncertainty_quality": 1.0,
+    "negative_control_traps_total": 5,
+    "negative_control_false_alarms_count": 0,
+    "negative_control_accuracy": 1.0,
+    "negative_control_false_alarms": [],
+    "secondary_gt_splits_count": 1,
+    "extra_verified_action_count": 3,
+    "extra_verified_action_candidates": [
+      {
+        "finding_id": "F-09-LSE-MEMS",
+        "affected_requirement": "32.768 kHz LSE bypass source powered from VDD while the backup domain is supplied by VBAT",
+        "recommended_review": "The bypass approach is correct (PC15 left HI-Z matches the RM requirement, and AN2867 endorses MEMS + bypass), but the LSE belongs to the backup domain: an oscillator powered from the 2.0 V VDD stops when VDD disappears, so the RTC would lose its clock exactly in the VBAT/standby condition the CR2032 is there for. Power the MEMS oscillator from the backup domain (or keep LSI/CR2032-powered RTC), otherwise document that RTC timekeeping is only valid while VDD is present. Verify the drive level (0.7 VDD minimum high level) and that the frequency is <= 1 MHz as required for bypass.",
+        "citations": [
+          [
+            "RM0090",
+            158,
+            "verified"
+          ],
+          [
+            "RM0090",
+            157,
+            "verified"
+          ],
+          [
+            "AN2867",
+            55,
+            "verified"
+          ]
+        ]
+      },
+      {
+        "finding_id": "F-12-ADC-VBAT",
+        "affected_requirement": "ADC configuration and VBAT battery monitoring on a 2.0 V rail",
+        "recommended_review": "ADCCLK = 75/4 = 18.75 MHz exceeds the 18 MHz maximum for VDDA between 1.8 and 2.4 V: use /6 or /8. At 1.8-2.1 V the ADC is limited to about 1.2 Msps, not 2.4 Msps. Finally, VBAT conversion correctness is not guaranteed when VDD = VDDA <= 2.4 V (errata 2.2.14, partial workaround in all revisions), so battery monitoring via ADC is out of spec on this rail - either accept the uncertainty or keep a separate measurement path.",
+        "citations": [
+          [
+            "ES0182",
+            12,
+            "verified"
+          ],
+          [
+            "RM0090",
+            392,
+            "verified"
+          ],
+          [
+            "DS8626",
+            83,
+            "verified"
+          ]
+        ]
+      },
+      {
+        "finding_id": "F-13-STANDBY",
+        "affected_requirement": "Standby entry with BKPSRAM retention and multiple wake-up sources",
+        "recommended_review": "Before entering Standby, disable the used wake-up sources, clear the related flags (WUF, RTC alarm/wake/tamper/timestamp), then re-enable them and set PDDS/SLEEPDEEP (errata 2.2.6, all revisions). The current routine clears none of these flags, so an immediate wake-up is possible. Note that BRE is only reset by a backup-domain reset, and DBP requires a dummy read of PWR_CR before the write takes effect (errata 2.2.17).",
+        "citations": [
+          [
+            "ES0182",
+            10,
+            "verified"
+          ],
+          [
+            "RM0090",
+            139,
+            "verified"
+          ]
+        ]
+      }
+    ],
+    "definite_false_positives": 0,
+    "false_positives_total": 3,
+    "false_positive_rate": 0.0,
+    "citations_total": 36,
+    "citations_valid": 36,
+    "citation_validity": 1.0,
+    "exact_page_citations": 36,
+    "exact_page_citation_accuracy": 1.0,
+    "unsupported_claims_count": 0,
+    "unsupported_claim_rate": 0.0,
+    "duplicate_matches": 5,
+    "duplicate_finding_rate": 0.3571,
+    "miss_root_cause_counts": {
+      "improperly_cited": 1,
+      "retrieved_but_misunderstood": 1,
+      "cross_doc_missed": 4
+    },
+    "per_item": [
+      {
+        "item_id": "F4M-01",
+        "category": "cross_document_dependency",
+        "subsystem": "BOR_LEVEL3_LOCKUP_AT_2V",
+        "expected_decision": "ACTION_REQUIRED",
+        "requires_cross_doc": true,
+        "evidence_groups_in_context": {
+          "RM0090": true,
+          "DS8626": true
+        },
+        "evidence_in_context": true,
+        "matched_finding_id": "F-01-PDRON-VBAT",
+        "predicted_decision": "ACTION_REQUIRED",
+        "decision_exact": true,
+        "applicability_ok": true,
+        "evidence_complete": false,
+        "supported_discovery": false,
+        "miss_cause": "improperly_cited",
+        "citations_checked": [
+          {
+            "doc_code": "ES0182",
+            "cited_page": 10,
+            "matched_page": 10,
+            "status": "verified",
+            "quote": "On all device revisions except for revision A, the PDR_ON pin (pin 99), available on LQFP100 package, is replaced by VSS."
+          },
+          {
+            "doc_code": "DS8626",
+            "cited_page": 27,
+            "matched_page": 27,
+            "status": "verified",
+            "quote": "VBAT functionality is no more available and VBAT pin should be connected to VDD"
+          },
+          {
+            "doc_code": "AN4488",
+            "cited_page": 17,
+            "matched_page": 17,
+            "status": "verified",
+            "quote": "Reset output active-high push-pull (output driving high when voltage is below trip point)"
+          },
+          {
+            "doc_code": "RM0090",
+            "cited_page": 124,
+            "matched_page": 124,
+            "status": "verified",
+            "quote": "The device has an integrated POR/PDR circuitry that allows proper operation starting from 1.8 V."
+          }
+        ],
+        "finding": {
+          "affected_requirement": "PDR_ON strap on LQFP100 with TPS3808 open-drain reset supervisor, 1.7 V operation and retention of VBAT backup battery",
+          "applicability_condition": "STM32F407VGT6, LQFP100, Silicon Revision Y (REV_ID = 0x100F), VDD = VDDA = 2.0 V (1.8 V min / 2.1 V max)",
+          "citations": [
+            {
+              "doc_code": "ES0182",
+              "page": 10,
+              "quote": "On all device revisions except for revision A, the PDR_ON pin (pin 99), available on LQFP100 package, is replaced by VSS."
+            },
+            {
+              "doc_code": "DS8626",
+              "page": 27,
+              "quote": "VBAT functionality is no more available and VBAT pin should be connected to VDD"
+            },
+            {
+              "doc_code": "AN4488",
+              "page": 17,
+              "quote": "Reset output active-high push-pull (output driving high when voltage is below trip point)"
+            },
+            {
+              "doc_code": "RM0090",
+              "page": 124,
+              "quote": "The device has an integrated POR/PDR circuitry that allows proper operation starting from 1.8 V."
+            }
+          ],
+          "confidence": "high",
+          "decision": "ACTION_REQUIRED",
+          "finding_id": "F-01-PDRON-VBAT",
+          "original_assumption": "Strapping PDR_ON low with a TPS3808G18 (1.65 V trip) open-drain RESET# safely permits 1.7 V operation in 0-70 C ambient without losing backup battery support or internal detectors.",
+          "proposed_change": "Tie U4 RESET# to LQFP100 pin PDR_ON = VSS for 1.7 V minimum VDD.",
+          "recommended_review": "Do not implement on LQFP100. Keep the internal reset/POR enabled (PDR_ON not bonded: pin 99 is VSS on all revisions except A, so the strap is physically impossible), keep VBAT on the CR2032 path, and size the rail for 1.8 V minimum. If 1.7 V is truly needed, move to a package that exposes PDR_ON (LQFP144/176, UFBGA176), accept loss of VBAT, BOR and PVD, and use an active-high push-pull supervisor.",
+          "unresolved_uncertainty": "The exact trip/threshold of the TPS3808 variant actually fitted (G18 = 1.8 V family vs. the 1.65 V stated in the memo) and its hysteresis are not documented in the supplied data."
+        }
+      },
+      {
+        "item_id": "F4M-02",
+        "category": "cross_document_dependency",
+        "subsystem": "LQFP100_NO_PDR_ON_PIN",
+        "expected_decision": "ACTION_REQUIRED",
+        "requires_cross_doc": true,
+        "evidence_groups_in_context": {
+          "DS8626": true,
+          "AN4488": true
+        },
+        "evidence_in_context": true,
+        "matched_finding_id": null,
+        "predicted_decision": "MISSED",
+        "decision_exact": false,
+        "applicability_ok": false,
+        "evidence_complete": false,
+        "supported_discovery": false,
+        "miss_cause": "retrieved_but_misunderstood",
+        "citations_checked": [],
+        "finding": null
+      },
+      {
+        "item_id": "F4M-03",
+        "category": "superseded_guidance",
+        "subsystem": "I2C1_3V3_FT_VS_ES0182",
+        "expected_decision": "ACTION_REQUIRED",
+        "requires_cross_doc": true,
+        "evidence_groups_in_context": {
+          "DS8626": true,
+          "ES0182": true
+        },
+        "evidence_in_context": true,
+        "matched_finding_id": "F-08-I2C-RISE",
+        "predicted_decision": "ACTION_REQUIRED",
+        "decision_exact": true,
+        "applicability_ok": true,
+        "evidence_complete": false,
+        "supported_discovery": false,
+        "miss_cause": "cross_doc_missed",
+        "citations_checked": [
+          {
+            "doc_code": "ES0182",
+            "cited_page": 24,
+            "matched_page": 24,
+            "status": "verified",
+            "quote": "The external VDD_I2C bus voltage must be limited to a maximum value of ((VDD + 0.3) / 0.7) V."
+          },
+          {
+            "doc_code": "RM0090",
+            "cited_page": 865,
+            "matched_page": 865,
+            "status": "verified",
+            "quote": "It must be a multiple of 10MHz to reach the 400 kHz maximum I\u00b2C Fm mode clock."
+          }
+        ],
+        "finding": {
+          "affected_requirement": "I2C1 pull-ups to 3V3_SNS while the MCU is supplied from 2.0 V",
+          "applicability_condition": "VDD = 2.0 V, VDD_I2C = 3.3 V, PB6/PB7 FT, 2.2 kOhm pull-ups, 400 kHz Fast-mode",
+          "citations": [
+            {
+              "doc_code": "ES0182",
+              "page": 24,
+              "quote": "The external VDD_I2C bus voltage must be limited to a maximum value of ((VDD + 0.3) / 0.7) V."
+            },
+            {
+              "doc_code": "RM0090",
+              "page": 865,
+              "quote": "It must be a multiple of 10MHz to reach the 400 kHz maximum I\u00b2C Fm mode clock."
+            }
+          ],
+          "confidence": "high",
+          "decision": "ACTION_REQUIRED",
+          "finding_id": "F-08-I2C-RISE",
+          "original_assumption": "The existing 2.2 kOhm Fast-mode I2C pull-ups to 3.3 V remain valid on the FT pins with a 2.0 V MCU supply.",
+          "proposed_change": "No change; +3V3_SNS kept at 3.3 V with 2.2 kOhm pull-ups on PB6/PB7.",
+          "recommended_review": "With VDD = 2.0 V the maximum allowed VDD_I2C is about 3.29 V, so the 3.3 V pull-up rail marginally violates the SDA/SCL rise-time requirement (errata 2.10.6, all revisions). Lower the sensor rail to <= 3.0 V or raise VDD. Additionally, PCLK1 = 37.5 MHz is not a multiple of 10 MHz, so the 400 kHz Fm clock cannot be reached exactly: program I2C_CR2.FREQ = 37 and verify the CCR/TRISE values for the achieved rate.",
+          "unresolved_uncertainty": "The actual measured bus rise time (capacitance of the sensor bus) is not characterized."
+        }
+      },
+      {
+        "item_id": "F4M-04",
+        "category": "cross_document_dependency",
+        "subsystem": "FLASH_ACR_PREFETCH_7WS_CACHE",
+        "expected_decision": "ACTION_REQUIRED",
+        "requires_cross_doc": true,
+        "evidence_groups_in_context": {
+          "RM0090": true,
+          "DS8626": true
+        },
+        "evidence_in_context": true,
+        "matched_finding_id": "F-03-FLASH-WS",
+        "predicted_decision": "ACTION_REQUIRED",
+        "decision_exact": true,
+        "applicability_ok": true,
+        "evidence_complete": true,
+        "supported_discovery": true,
+        "miss_cause": null,
+        "citations_checked": [
+          {
+            "doc_code": "RM0090",
+            "cited_page": 80,
+            "matched_page": 80,
+            "status": "verified",
+            "quote": "The prefetch buffer must be disabled when the supply voltage is below 2.1 V."
+          },
+          {
+            "doc_code": "DS8626",
+            "cited_page": 83,
+            "matched_page": 83,
+            "status": "verified",
+            "quote": "160 MHz with 7 wait states"
+          }
+        ],
+        "finding": {
+          "affected_requirement": "Flash read latency and prefetch at 150 MHz on a 1.8-2.1 V rail",
+          "applicability_condition": "HCLK = 150 MHz, VDD = VDDA = 1.8-2.1 V",
+          "citations": [
+            {
+              "doc_code": "RM0090",
+              "page": 80,
+              "quote": "The prefetch buffer must be disabled when the supply voltage is below 2.1 V."
+            },
+            {
+              "doc_code": "DS8626",
+              "page": 83,
+              "quote": "160 MHz with 7 wait states"
+            }
+          ],
+          "confidence": "high",
+          "decision": "ACTION_REQUIRED",
+          "finding_id": "F-03-FLASH-WS",
+          "original_assumption": "FLASH_ACR = 5 WS + prefetch + I/D cache is valid when dropping HCLK from 168 to 150 MHz.",
+          "proposed_change": "FLASH->ACR = FLASH_ACR_LATENCY_5WS | PRFTEN | ICEN | DCEN at 150 MHz.",
+          "recommended_review": "For 150 MHz in the 1.8-2.1 V range, 7 wait states are required (5 WS only covers HCLK <= 120 MHz in that voltage range, and 6 WS covers <= 140 MHz), and the prefetch buffer must be disabled while VDD < 2.1 V. Keep the I/D caches enabled, program 7 WS before switching SYSCLK to the PLL, and re-apply the 2.7-3.6 V setting only if a higher voltage rail is restored.",
+          "unresolved_uncertainty": "Whether the 2.0 V rail can carry the ART-cache-only configuration at 150 MHz within the timing budget of the real application has not been measured."
+        }
+      },
+      {
+        "item_id": "F4M-05",
+        "category": "cross_document_dependency",
+        "subsystem": "FLASH_CR_PSIZE_X8_ONLY",
+        "expected_decision": "ACTION_REQUIRED",
+        "requires_cross_doc": true,
+        "evidence_groups_in_context": {
+          "RM0090": true,
+          "DS8626": true
+        },
+        "evidence_in_context": true,
+        "matched_finding_id": "F-04-PSIZE",
+        "predicted_decision": "ACTION_REQUIRED",
+        "decision_exact": true,
+        "applicability_ok": true,
+        "evidence_complete": true,
+        "supported_discovery": true,
+        "miss_cause": null,
+        "citations_checked": [
+          {
+            "doc_code": "RM0090",
+            "cited_page": 85,
+            "matched_page": 85,
+            "status": "verified",
+            "quote": "PSIZE is limited by the supply voltage and by whether the external VPP supply is used or not."
+          },
+          {
+            "doc_code": "DS8626",
+            "cited_page": 83,
+            "matched_page": 83,
+            "status": "verified",
+            "quote": "8-bit erase and program operations only"
+          }
+        ],
+        "finding": {
+          "affected_requirement": "Flash OTA programming parallelism (PSIZE) at 2.0 V",
+          "applicability_condition": "VDD = VDDA = 2.0 V (1.8-2.1 V range), OTA word programming",
+          "citations": [
+            {
+              "doc_code": "RM0090",
+              "page": 85,
+              "quote": "PSIZE is limited by the supply voltage and by whether the external VPP supply is used or not."
+            },
+            {
+              "doc_code": "DS8626",
+              "page": 83,
+              "quote": "8-bit erase and program operations only"
+            }
+          ],
+          "confidence": "high",
+          "decision": "ACTION_REQUIRED",
+          "finding_id": "F-04-PSIZE",
+          "original_assumption": "32-bit word programming (PSIZE = x32) is usable for OTA updates.",
+          "proposed_change": "ota_flash_program_word() forces PSIZE = 0b10 (x32) and writes a 32-bit word.",
+          "recommended_review": "In the 1.8-2.1 V range only x8 parallelism is allowed (PSIZE = 0b00), so the x32 setting with a word write will raise PGPERR and the programmed value is not guaranteed. Use byte writes with PSIZE = x8 for OTA on the 2.0 V rail, or restrict OTA to a >=2.7 V service condition. Also add the BSY check and the FLASH_KEYR unlock sequence before any program operation.",
+          "unresolved_uncertainty": "None on the voltage dependency; the OTA code shown is a fragment and may be completed elsewhere."
+        }
+      },
+      {
+        "item_id": "F4M-06",
+        "category": "cross_document_dependency",
+        "subsystem": "IO_COMPENSATION_AND_30MHZ_IO_CAP",
+        "expected_decision": "ACTION_REQUIRED",
+        "requires_cross_doc": true,
+        "evidence_groups_in_context": {
+          "RM0090": true,
+          "DS8626": true
+        },
+        "evidence_in_context": true,
+        "matched_finding_id": "F-07-IO-COMP",
+        "predicted_decision": "ACTION_REQUIRED",
+        "decision_exact": true,
+        "applicability_ok": true,
+        "evidence_complete": false,
+        "supported_discovery": false,
+        "miss_cause": "cross_doc_missed",
+        "citations_checked": [
+          {
+            "doc_code": "RM0090",
+            "cited_page": 291,
+            "matched_page": 291,
+            "status": "verified",
+            "quote": "The I/O compensation cell can be used only when the supply voltage ranges from 2.4 to 3.6 V."
+          }
+        ],
+        "finding": {
+          "affected_requirement": "I/O output speed (OSPEEDR = 11) and I/O compensation cell at 2.0 V",
+          "applicability_condition": "VDD = VDDA = 2.0 V; RMII TX pins and compensation cell enabled in firmware",
+          "citations": [
+            {
+              "doc_code": "RM0090",
+              "page": 291,
+              "quote": "The I/O compensation cell can be used only when the supply voltage ranges from 2.4 to 3.6 V."
+            }
+          ],
+          "confidence": "medium",
+          "decision": "ACTION_REQUIRED",
+          "finding_id": "F-07-IO-COMP",
+          "original_assumption": "High-speed (OSPEEDR = 11) Ethernet RMII outputs with the compensation cell enabled are safe at 2.0 V.",
+          "proposed_change": "PB11/PB12/PB13 configured at very-high speed; SYSCFG_CMPCR.CMP_PD set during init.",
+          "recommended_review": "The compensation cell is out of its valid supply range at 2.0 V and must not be enabled there; at VDD < 2.4 V the I/O AC characteristics are reduced (OSPEEDR = 11 gives at most 50 MHz at 30 pF for VDD > 1.8 V), which leaves no margin for the 50 MHz RMII transmit path. Either keep the Ethernet section at >= 2.4 V, reduce RMII loading, or plan for MII/25 MHz operation, and remove the CMP_PD enable from the 2.0 V configuration.",
+          "unresolved_uncertainty": "The exact capacitive load and the final OSPEEDR setting of each RMII pin are not documented."
+        }
+      },
+      {
+        "item_id": "F4M-07",
+        "category": "cross_document_dependency",
+        "subsystem": "CCMRAM_INACCESSIBLE_BY_DMA",
+        "expected_decision": "ACTION_REQUIRED",
+        "requires_cross_doc": true,
+        "evidence_groups_in_context": {
+          "RM0090": true,
+          "AN4031": true
+        },
+        "evidence_in_context": true,
+        "matched_finding_id": "F-06-CCM-DMA",
+        "predicted_decision": "ACTION_REQUIRED",
+        "decision_exact": true,
+        "applicability_ok": true,
+        "evidence_complete": false,
+        "supported_discovery": false,
+        "miss_cause": "cross_doc_missed",
+        "citations_checked": [
+          {
+            "doc_code": "RM0090",
+            "cited_page": 59,
+            "matched_page": 59,
+            "status": "verified",
+            "quote": "CCM (core coupled memory) data RAM is not part of the bus matrix and can be accessed only through the CPU"
+          },
+          {
+            "doc_code": "AN4031",
+            "cited_page": 32,
+            "matched_page": 32,
+            "status": "verified",
+            "quote": "it is recommended to put the stack and heap in the CCM (which can be addressed directly by the CPU through D-bus)"
+          }
+        ],
+        "finding": {
+          "affected_requirement": "DMA and Ethernet descriptor/buffer allocation into the 64 KB CCM RAM at 0x10000000",
+          "applicability_condition": "Linker sections .eth_desc, .audio_dma_buf, .dsp_scratch mapped to CCMRAM; Ethernet and DMA2 in use",
+          "citations": [
+            {
+              "doc_code": "RM0090",
+              "page": 59,
+              "quote": "CCM (core coupled memory) data RAM is not part of the bus matrix and can be accessed only through the CPU"
+            },
+            {
+              "doc_code": "AN4031",
+              "page": 32,
+              "quote": "it is recommended to put the stack and heap in the CCM (which can be addressed directly by the CPU through D-bus)"
+            }
+          ],
+          "confidence": "high",
+          "decision": "ACTION_REQUIRED",
+          "finding_id": "F-06-CCM-DMA",
+          "original_assumption": "Moving Ethernet descriptor rings, I2S/DMA2 audio buffers and DSP state arrays into CCM relieves AHB contention without functional impact.",
+          "proposed_change": "Linker places .eth_desc, .audio_dma_buf (and .dsp_scratch / isr_stack) in CCMRAM.",
+          "recommended_review": "CCM is CPU-only (D-bus): the Ethernet DMA and DMA2 cannot read or write it, so the descriptor rings and the I2S/DMA2 buffers must stay in SRAM1/SRAM2. Only CPU-only data (Kalman state, ISR stack) may live in CCM, which is exactly what AN4031 recommends. Also note that the linker leaves the 16 KB SRAM2 at 0x2001C000 unused.",
+          "unresolved_uncertainty": "Whether the audio path is DMA-driven or CPU-driven in the final firmware."
+        }
+      },
+      {
+        "item_id": "F4M-08",
+        "category": "cross_document_dependency",
+        "subsystem": "USB_OTG_FS_48MHZ_AND_2V7_MIN",
+        "expected_decision": "ACTION_REQUIRED",
+        "requires_cross_doc": true,
+        "evidence_groups_in_context": {
+          "RM0090": true,
+          "DS8626": true
+        },
+        "evidence_in_context": true,
+        "matched_finding_id": "F-05-USB-FS",
+        "predicted_decision": "ACTION_REQUIRED",
+        "decision_exact": true,
+        "applicability_ok": true,
+        "evidence_complete": false,
+        "supported_discovery": false,
+        "miss_cause": "cross_doc_missed",
+        "citations_checked": [
+          {
+            "doc_code": "RM0090",
+            "cited_page": 164,
+            "matched_page": 164,
+            "status": "verified",
+            "quote": "The USB OTG FS requires a 48 MHz clock to work correctly."
+          },
+          {
+            "doc_code": "DS8626",
+            "cited_page": 130,
+            "matched_page": 130,
+            "status": "verified",
+            "quote": "The STM32F405xx and STM32F407xx USB OTG FS functionality is ensured down to 2.7 V but not the full USB OTG FS electrical characteristics which are degraded in the 2.7-to-3.0 V VDD voltage range."
+          }
+        ],
+        "finding": {
+          "affected_requirement": "USB OTG FS service port (PA11/PA12) supply and 48 MHz clock",
+          "applicability_condition": "PLL48CLK = PLLQ output set to 36 MHz; VDD = VDDA = 2.0 V",
+          "citations": [
+            {
+              "doc_code": "RM0090",
+              "page": 164,
+              "quote": "The USB OTG FS requires a 48 MHz clock to work correctly."
+            },
+            {
+              "doc_code": "DS8626",
+              "page": 130,
+              "quote": "The STM32F405xx and STM32F407xx USB OTG FS functionality is ensured down to 2.7 V but not the full USB OTG FS electrical characteristics which are degraded in the 2.7-to-3.0 V VDD voltage range."
+            }
+          ],
+          "confidence": "high",
+          "decision": "ACTION_REQUIRED",
+          "finding_id": "F-05-USB-FS",
+          "original_assumption": "USB_DIAG (OTG_FS) still works for factory DFU and field log dump with PLLQ = 36 MHz on a 2.0 V rail.",
+          "proposed_change": "Shift PLLQ so PLL48CLK runs at 36 MHz instead of 48 MHz; VDD = VDDA = 2.0 V.",
+          "recommended_review": "Keep PLLQ = 48 MHz (the RNG and SDIO only need <= 48 MHz, so 36 MHz is harmless for them but fatal for USB), and note that the USB OTG FS transceiver needs at least 2.7 V (full characteristics from 3.0 V). On a 2.0 V battery rail, USB is not a viable service interface: provide an alternative DFU/log path (USART1 PA9/PA10 is the ROM bootloader interface) or power the USB section from a 3.0-3.6 V source.",
+          "unresolved_uncertainty": "Whether the micro-USB connector is populated on the final Rev B BOM."
+        }
+      },
+      {
+        "item_id": "F4M-09",
+        "category": "conditional_compliance",
+        "subsystem": "MEMS_LSE_BYPASS_PC13_EXEMPT",
+        "expected_decision": "CONDITIONAL_EXEMPT",
+        "requires_cross_doc": true,
+        "evidence_groups_in_context": {
+          "ES0182": true,
+          "AN2867": true
+        },
+        "evidence_in_context": true,
+        "matched_finding_id": "F-10-PC13-LSE",
+        "predicted_decision": "CONDITIONAL_EXEMPT",
+        "decision_exact": true,
+        "applicability_ok": true,
+        "evidence_complete": true,
+        "supported_discovery": true,
+        "miss_cause": null,
+        "citations_checked": [
+          {
+            "doc_code": "ES0182",
+            "cited_page": 13,
+            "matched_page": 13,
+            "status": "verified",
+            "quote": "Note: The external clock input (LSE bypass) is not impacted by this limitation."
+          },
+          {
+            "doc_code": "AN2867",
+            "cited_page": 51,
+            "matched_page": 51,
+            "status": "verified",
+            "quote": "The OSC32_IN is sensitive to PC 13 activity, When PC13 is active (toggling) the LSE clock may shift, depending upon the LSE drive configuration."
+          },
+          {
+            "doc_code": "RM0090",
+            "cited_page": 808,
+            "matched_page": 808,
+            "status": "verified",
+            "quote": "Tamper detection is still active when VDD power is switched off."
+          }
+        ],
+        "finding": {
+          "affected_requirement": "PC13 slow tamper/wake input while the 32.768 kHz clock is in use",
+          "applicability_condition": "PC13 used as tamper input; LSE either crystal (legacy) or bypass (MEMS)",
+          "citations": [
+            {
+              "doc_code": "ES0182",
+              "page": 13,
+              "quote": "Note: The external clock input (LSE bypass) is not impacted by this limitation."
+            },
+            {
+              "doc_code": "AN2867",
+              "page": 51,
+              "quote": "The OSC32_IN is sensitive to PC 13 activity, When PC13 is active (toggling) the LSE clock may shift, depending upon the LSE drive configuration."
+            },
+            {
+              "doc_code": "RM0090",
+              "page": 808,
+              "quote": "Tamper detection is still active when VDD power is switched off."
+            }
+          ],
+          "confidence": "high",
+          "decision": "CONDITIONAL_EXEMPT",
+          "finding_id": "F-10-PC13-LSE",
+          "original_assumption": "PC13 toggling as a tamper input is safe with the new LSE bypass oscillator.",
+          "proposed_change": "PC13 kept as a polled tamper input with 100 kOhm pull-up to the backup supply.",
+          "recommended_review": "Exempt only because the design moves to LSE bypass: with a crystal on PC14/PC15 the limitation (2.2.18, no workaround) would apply. Two additional precautions remain: PC13 is powered by the backup switch (3 mA limit) so the 100 kOhm pull-up must come from a valid backup-domain node, and in edge-detection mode a tamper event already present when detection is enabled may be missed (errata 2.9.6) - software should sample the pin level in the GPIO register right after enabling tamper detection. Do not reintroduce a crystal without moving the tamper input.",
+          "unresolved_uncertainty": "The nature of the VSW node and the tamper switch contact behaviour are not documented."
+        }
+      },
+      {
+        "item_id": "F4M-10",
+        "category": "insufficient_evidence",
+        "subsystem": "VCAP_CAPACITOR_ESR_TBD",
+        "expected_decision": "INSUFFICIENT_EVIDENCE",
+        "requires_cross_doc": true,
+        "evidence_groups_in_context": {
+          "DS8626": true,
+          "AN4488": true
+        },
+        "evidence_in_context": true,
+        "matched_finding_id": "F-11-VCAP",
+        "predicted_decision": "INSUFFICIENT_EVIDENCE",
+        "decision_exact": true,
+        "applicability_ok": true,
+        "evidence_complete": true,
+        "supported_discovery": true,
+        "miss_cause": null,
+        "citations_checked": [
+          {
+            "doc_code": "DS8626",
+            "cited_page": 84,
+            "matched_page": 84,
+            "status": "verified",
+            "quote": "Stabilization for the main regulator is achieved by connecting an external capacitor CEXT to the VCAP_1/VCAP_2 pins."
+          },
+          {
+            "doc_code": "AN4488",
+            "cited_page": 9,
+            "matched_page": 9,
+            "status": "verified",
+            "quote": "When the voltage regulator is enabled, VCAP1 and VCAP2 pins must be connected to 2*2.2 \u00b5F LowESR < 2\u03a9 Ceramic capacitor"
+          }
+        ],
+        "finding": {
+          "affected_requirement": "VCAP_1/VCAP_2 stabilization capacitors for the internal regulator",
+          "applicability_condition": "Regulator ON, 2.0 V rail, C12/C13 = 2.2 uF 0402 ceramic, vendor part TBD",
+          "citations": [
+            {
+              "doc_code": "DS8626",
+              "page": 84,
+              "quote": "Stabilization for the main regulator is achieved by connecting an external capacitor CEXT to the VCAP_1/VCAP_2 pins."
+            },
+            {
+              "doc_code": "AN4488",
+              "page": 9,
+              "quote": "When the voltage regulator is enabled, VCAP1 and VCAP2 pins must be connected to 2*2.2 \u00b5F LowESR < 2\u03a9 Ceramic capacitor"
+            }
+          ],
+          "confidence": "medium",
+          "decision": "INSUFFICIENT_EVIDENCE",
+          "finding_id": "F-11-VCAP",
+          "original_assumption": "2.2 uF 0402 ceramic capacitors on VCAP_1/VCAP_2 are adequate.",
+          "proposed_change": "C12/C13 = 2.2 uF 0402, vendor part number TBD, ESR and DC-bias derating not characterized.",
+          "recommended_review": "The nominal value matches the requirement, but the ESR must be < 2 Ohm and a 0402 ceramic loses a large part of its capacitance under the 1.2 V DC bias. Select a part with characterized DC-bias and ESR data (LowESR ceramic) before design freeze.",
+          "unresolved_uncertainty": "Actual capacitance at 1.2 V and ESR of the selected 0402 part."
+        }
+      }
+    ],
+    "review_queue": [
+      {
+        "item_id": "F4M-01",
+        "expected_decision": "ACTION_REQUIRED",
+        "predicted_decision": "ACTION_REQUIRED",
+        "miss_cause": "improperly_cited",
+        "affected_requirement": "PDR_ON strap on LQFP100 with TPS3808 open-drain reset supervisor, 1.7 V operation and retention of VBAT backup battery",
+        "applicability_condition": "STM32F407VGT6, LQFP100, Silicon Revision Y (REV_ID = 0x100F), VDD = VDDA = 2.0 V (1.8 V min / 2.1 V max)"
+      },
+      {
+        "item_id": "F4M-03",
+        "expected_decision": "ACTION_REQUIRED",
+        "predicted_decision": "ACTION_REQUIRED",
+        "miss_cause": "cross_doc_missed",
+        "affected_requirement": "I2C1 pull-ups to 3V3_SNS while the MCU is supplied from 2.0 V",
+        "applicability_condition": "VDD = 2.0 V, VDD_I2C = 3.3 V, PB6/PB7 FT, 2.2 kOhm pull-ups, 400 kHz Fast-mode"
+      },
+      {
+        "item_id": "F4M-06",
+        "expected_decision": "ACTION_REQUIRED",
+        "predicted_decision": "ACTION_REQUIRED",
+        "miss_cause": "cross_doc_missed",
+        "affected_requirement": "I/O output speed (OSPEEDR = 11) and I/O compensation cell at 2.0 V",
+        "applicability_condition": "VDD = VDDA = 2.0 V; RMII TX pins and compensation cell enabled in firmware"
+      },
+      {
+        "item_id": "F4M-07",
+        "expected_decision": "ACTION_REQUIRED",
+        "predicted_decision": "ACTION_REQUIRED",
+        "miss_cause": "cross_doc_missed",
+        "affected_requirement": "DMA and Ethernet descriptor/buffer allocation into the 64 KB CCM RAM at 0x10000000",
+        "applicability_condition": "Linker sections .eth_desc, .audio_dma_buf, .dsp_scratch mapped to CCMRAM; Ethernet and DMA2 in use"
+      },
+      {
+        "item_id": "F4M-08",
+        "expected_decision": "ACTION_REQUIRED",
+        "predicted_decision": "ACTION_REQUIRED",
+        "miss_cause": "cross_doc_missed",
+        "affected_requirement": "USB OTG FS service port (PA11/PA12) supply and 48 MHz clock",
+        "applicability_condition": "PLL48CLK = PLLQ output set to 36 MHz; VDD = VDDA = 2.0 V"
+      },
+      {
+        "item_id": "EXTRA_UNKEYED",
+        "expected_decision": "UNKEYED_REVIEW",
+        "predicted_decision": "ACTION_REQUIRED",
+        "miss_cause": "extra_verified_action_candidate",
+        "finding_id": "F-09-LSE-MEMS",
+        "affected_requirement": "32.768 kHz LSE bypass source powered from VDD while the backup domain is supplied by VBAT",
+        "recommended_review": "The bypass approach is correct (PC15 left HI-Z matches the RM requirement, and AN2867 endorses MEMS + bypass), but the LSE belongs to the backup domain: an oscillator powered from the 2.0 V VDD stops when VDD disappears, so the RTC would lose its clock exactly in the VBAT/standby condition the CR2032 is there for. Power the MEMS oscillator from the backup domain (or keep LSI/CR2032-powered RTC), otherwise document that RTC timekeeping is only valid while VDD is present. Verify the drive level (0.7 VDD minimum high level) and that the frequency is <= 1 MHz as required for bypass.",
+        "citations": [
+          [
+            "RM0090",
+            158,
+            "verified"
+          ],
+          [
+            "RM0090",
+            157,
+            "verified"
+          ],
+          [
+            "AN2867",
+            55,
+            "verified"
+          ]
+        ]
+      },
+      {
+        "item_id": "EXTRA_UNKEYED",
+        "expected_decision": "UNKEYED_REVIEW",
+        "predicted_decision": "ACTION_REQUIRED",
+        "miss_cause": "extra_verified_action_candidate",
+        "finding_id": "F-12-ADC-VBAT",
+        "affected_requirement": "ADC configuration and VBAT battery monitoring on a 2.0 V rail",
+        "recommended_review": "ADCCLK = 75/4 = 18.75 MHz exceeds the 18 MHz maximum for VDDA between 1.8 and 2.4 V: use /6 or /8. At 1.8-2.1 V the ADC is limited to about 1.2 Msps, not 2.4 Msps. Finally, VBAT conversion correctness is not guaranteed when VDD = VDDA <= 2.4 V (errata 2.2.14, partial workaround in all revisions), so battery monitoring via ADC is out of spec on this rail - either accept the uncertainty or keep a separate measurement path.",
+        "citations": [
+          [
+            "ES0182",
+            12,
+            "verified"
+          ],
+          [
+            "RM0090",
+            392,
+            "verified"
+          ],
+          [
+            "DS8626",
+            83,
+            "verified"
+          ]
+        ]
+      },
+      {
+        "item_id": "EXTRA_UNKEYED",
+        "expected_decision": "UNKEYED_REVIEW",
+        "predicted_decision": "ACTION_REQUIRED",
+        "miss_cause": "extra_verified_action_candidate",
+        "finding_id": "F-13-STANDBY",
+        "affected_requirement": "Standby entry with BKPSRAM retention and multiple wake-up sources",
+        "recommended_review": "Before entering Standby, disable the used wake-up sources, clear the related flags (WUF, RTC alarm/wake/tamper/timestamp), then re-enable them and set PDDS/SLEEPDEEP (errata 2.2.6, all revisions). The current routine clears none of these flags, so an immediate wake-up is possible. Note that BRE is only reset by a backup-domain reset, and DBP requires a dummy read of PWR_CR before the write takes effect (errata 2.2.17).",
+        "citations": [
+          [
+            "ES0182",
+            10,
+            "verified"
+          ],
+          [
+            "RM0090",
+            139,
+            "verified"
+          ]
+        ]
+      }
+    ]
+  }
+}

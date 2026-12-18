@@ -1,0 +1,38 @@
+{
+  "voice": "Charon",
+  "duration_sec": 80.0,
+  "cue_times": [8.80, 21.45, 36.55, 48.62, 68.18],
+  "segments": [
+    {
+      "id": "c1",
+      "tts_text": "In embedded hardware engineering, a single low-power voltage change can silently break another subsystem buried thousands of pages away.",
+      "caption_text": "In embedded hardware engineering, a single low-power voltage change can silently break another subsystem buried thousands of pages away."
+    },
+    {
+      "id": "c2",
+      "tts_text": "Three official documents collide: the Datasheet cuts flash speed to 24 megahertz, Errata warns writes fail unless D-Q-S-E is enabled, and the Reference Manual defines Bit 29.",
+      "caption_text": "Three official documents collide: Datasheet cuts flash speed to 24 MHz, Errata warns writes fail unless DQSE is enabled, and the Reference Manual defines Bit 29."
+    },
+    {
+      "id": "c3",
+      "tts_text": "All 10 search and truncated baselines missed the Datasheet table across 4,183 pages. SiliconProof reads all six PDFs together in one Sub-Q Savant request, linking every verbatim page.",
+      "caption_text": "All 10 search and truncated baselines missed the Datasheet table across 4,183 pages. SiliconProof reads all 6 PDFs in one SubQ Savant request—linking every verbatim page."
+    },
+    {
+      "id": "c4",
+      "tts_text": "We match the exact bug in upstream Zephyr firmware, inspect Bit 29 inside ARM S-V-D chip definitions, and run controlled C11 hardware probes from fail to pass.",
+      "caption_text": "We match the bug in upstream Zephyr firmware, inspect Bit 29 inside ARM SVD chip definitions, and run controlled C11 hardware probes from fail to pass."
+    },
+    {
+      "id": "c5",
+      "tts_text": "Across our 4,183-page S-T-M-32-U-5 audit, consolidated full-context Savant reaches 63.6 percent supported recall with zero false alarms and 100 percent exact-page citations—beating the strongest retrieval baseline by over 23 points in F-1 score.",
+      "caption_text": "Across our 4,183-page STM32U5 audit, full-context Savant reaches 63.6% supported recall with 0 false alarms and 100% exact-page citations—+23.6 F1 points over top retrieval."
+    },
+    {
+      "id": "c6",
+      "tts_text": "Every quote checked verbatim, every limitation disclosed honestly, and every workflow interactive in your browser with zero API keys. This is SiliconProof.",
+      "caption_text": "Every quote checked verbatim, every limitation disclosed honestly, and every workflow interactive in your browser with zero API keys. This is SiliconProof."
+    }
+  ],
+  "full_text": "In embedded hardware engineering, a single low-power voltage change can silently break another subsystem buried thousands of pages away.\n\nThree official documents collide: the Datasheet cuts flash speed to 24 megahertz, Errata warns writes fail unless D-Q-S-E is enabled, and the Reference Manual defines Bit 29.\n\nAll 10 search and truncated baselines missed the Datasheet table across 4,183 pages. SiliconProof reads all six PDFs together in one Sub-Q Savant request, linking every verbatim page.\n\nWe match the exact bug in upstream Zephyr firmware, inspect Bit 29 inside ARM S-V-D chip definitions, and run controlled C11 hardware probes from fail to pass.\n\nAcross our 4,183-page S-T-M-32-U-5 audit, consolidated full-context Savant reaches 63.6 percent supported recall with zero false alarms and 100 percent exact-page citations—beating the strongest retrieval baseline by over 23 points in F-1 score.\n\nEvery quote checked verbatim, every limitation disclosed honestly, and every workflow interactive in your browser with zero API keys. This is SiliconProof."
+}

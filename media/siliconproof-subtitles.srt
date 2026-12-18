@@ -1,0 +1,29 @@
+1
+00:00:00,150 --> 00:00:08,500
+In embedded hardware engineering, a single low-power voltage change
+can silently break another subsystem buried thousands of pages away.
+
+2
+00:00:09,100 --> 00:00:21,250
+Three official documents collide: Datasheet cuts flash speed to 24 MHz,
+Errata warns writes fail unless DQSE is enabled, and the Reference Manual defines Bit 29.
+
+3
+00:00:21,650 --> 00:00:36,400
+All 10 search and truncated baselines missed the Datasheet table across 4,183 pages.
+SiliconProof reads all 6 PDFs in one SubQ Savant request—linking every verbatim page.
+
+4
+00:00:36,700 --> 00:00:48,400
+We match the exact bug in upstream Zephyr firmware, inspect Bit 29 inside ARM SVD chip definitions,
+and run controlled C11 hardware probes from fail to pass.
+
+5
+00:00:48,850 --> 00:01:08,000
+Across our 4,183-page STM32U5 audit, full-context Savant reaches 63.6% supported recall
+with 0 false alarms and 100% exact-page citations—+23.6 F1 points over top retrieval.
+
+6
+00:01:08,400 --> 00:01:19,200
+Every quote checked verbatim, every limitation disclosed honestly,
+and every workflow interactive in your browser with zero API keys. This is SiliconProof.

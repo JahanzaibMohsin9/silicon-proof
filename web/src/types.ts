@@ -519,6 +519,37 @@ export interface U5DeepAdjudication {
   }[]
 }
 
+export interface U5M03Validation {
+  item_id: string
+  title: string
+  plain_english_summary: string
+  documents_linked: {
+    doc_code: string
+    doc_type: string
+    page: number
+    table_ref: string
+    fact: string
+    quote: string
+    crop_path?: string | null
+  }[]
+  independent_upstream_corroboration: {
+    source: string
+    lines: string
+    url: string
+    snippet: string
+    significance: string
+  }
+  svd_registers_verified: {
+    peripheral: string
+    register: string
+    address: string
+    field: string
+    bits: string
+    mask: string
+  }[]
+  controlled_c11_fixture: string
+}
+
 export interface WebBundle {
   bundle_generated_at_utc?: string
   change_impact?: {
@@ -532,6 +563,7 @@ export interface WebBundle {
     blinded_review_queue?: Record<string, unknown>[]
   }
   u5_deep_manual_adjudication?: U5DeepAdjudication | null
+  u5m03_validation?: U5M03Validation | null
   featured_walkthroughs?: FeaturedWalkthrough[]
   doc_consistency?: {
     spec: {

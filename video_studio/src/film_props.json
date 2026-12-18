@@ -1,0 +1,98 @@
+{
+  "totalCorpusPages": 9751,
+  "u5Pages": 4183,
+  "u5TokensLabel": "3.14M",
+  "totalRuns": 110,
+  "fullU5Supported": "7 / 11 (63.6%)",
+  "fullU5F1": "0.636",
+  "fullU5Prec": "63.6%",
+  "fullU5ExactDec": "70 / 70 (100%)",
+  "bestRetrievalLabel": "Section-Aware v2 (128K)",
+  "bestRetrievalU5Supported": "4 / 11 (36.4%)",
+  "bestRetrievalU5F1": "0.400",
+  "hasAudio": true,
+  "bars": [
+    {
+      "label": "Savant 1.4 Full (2-Pass KV-Audited)",
+      "sublabel": "3.14M cached tok · 4,183p blind · 0/4 false alarms",
+      "value": 63.6,
+      "f1": 0.636,
+      "cites": "70/70 (100%)",
+      "highlight": true
+    },
+    {
+      "label": "Section-Aware Retrieval v2 (128K)",
+      "sublabel": "146.1K tok · highest non-full F1 · missed U5M-03",
+      "value": 36.4,
+      "f1": 0.400,
+      "cites": "29/29 (100%)"
+    },
+    {
+      "label": "Expanded Multi-Query BM25 v2 (128K)",
+      "sublabel": "146.9K tok · consolidated v2 · missed U5M-03",
+      "value": 27.3,
+      "f1": 0.316,
+      "cites": "38/38 (100%)"
+    },
+    {
+      "label": "Expanded Multi-Query BM25 v1 (128K)",
+      "sublabel": "146.7K tok · highest RAG recall (5/11) · missed U5M-03",
+      "value": 45.5,
+      "f1": 0.294,
+      "cites": "64/69 (95.7% valid)"
+    },
+    {
+      "label": "Iterative 2-Pass Agentic v2 (128K)",
+      "sublabel": "239.2K tok · collapsed from 70% on 2,142p F4",
+      "value": 27.3,
+      "f1": 0.261,
+      "cites": "46/46 (100%)"
+    },
+    {
+      "label": "Truncated 512K Window",
+      "sublabel": "557.8K tok · 21/22 quotes valid, 0% supported",
+      "value": 0.0,
+      "f1": 0.0,
+      "cites": "20/22 (95.5% valid)",
+      "zeroFail": true
+    }
+  ],
+  "captions": [
+    {
+      "id": "c1",
+      "startSec": 0.15,
+      "endSec": 8.50,
+      "text": "In embedded hardware engineering, a single low-power voltage change can silently break another subsystem buried thousands of pages away."
+    },
+    {
+      "id": "c2",
+      "startSec": 9.10,
+      "endSec": 21.25,
+      "text": "Three official documents collide: Datasheet cuts flash speed to 24 MHz, Errata warns writes fail unless DQSE is enabled, and the Reference Manual defines Bit 29."
+    },
+    {
+      "id": "c3",
+      "startSec": 21.65,
+      "endSec": 36.40,
+      "text": "All 10 search and truncated baselines missed the Datasheet table across 4,183 pages. SiliconProof reads all 6 PDFs in one SubQ Savant request—linking every verbatim page."
+    },
+    {
+      "id": "c4",
+      "startSec": 36.70,
+      "endSec": 48.40,
+      "text": "We match the exact bug in upstream Zephyr firmware, inspect Bit 29 inside ARM SVD chip definitions, and run controlled C11 hardware probes from fail to pass."
+    },
+    {
+      "id": "c5",
+      "startSec": 48.85,
+      "endSec": 68.00,
+      "text": "Across our 4,183-page STM32U5 audit, full-context Savant reaches 63.6% supported recall with 0 false alarms and 100% exact-page citations—+23.6 F1 points over top retrieval."
+    },
+    {
+      "id": "c6",
+      "startSec": 68.40,
+      "endSec": 79.20,
+      "text": "Every quote checked verbatim, every limitation disclosed honestly, and every workflow interactive in your browser with zero API keys. This is SiliconProof."
+    }
+  ]
+}

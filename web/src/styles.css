@@ -405,6 +405,8 @@ code, pre, .mono {
   display: flex;
   flex-direction: column;
   gap: 18px;
+  min-width: 0;
+  max-width: 100%;
 }
 
 /* Panels */
@@ -414,6 +416,8 @@ code, pre, .mono {
   border-radius: var(--radius);
   padding: 18px 20px;
   box-shadow: var(--shadow-sm);
+  min-width: 0;
+  max-width: 100%;
 }
 
 .panel-head {
@@ -803,6 +807,7 @@ code, pre, .mono {
 /* Tables */
 .table-wrap {
   overflow-x: auto;
+  max-width: 100%;
   border: 1px solid var(--border);
   border-radius: 8px;
 }
@@ -1043,13 +1048,13 @@ tr.highlight-row {
 /* Responsive */
 @media (max-width: 1040px) {
   .xray-grid, .explorer-grid {
-    grid-template-columns: 1fr;
+    grid-template-columns: minmax(0, 1fr);
   }
   .chain-flow-bar {
-    grid-template-columns: repeat(2, 1fr);
+    grid-template-columns: repeat(2, minmax(0, 1fr));
   }
   .diff-grid, .proves-grid, .evidence-list {
-    grid-template-columns: 1fr;
+    grid-template-columns: minmax(0, 1fr);
   }
 }
 

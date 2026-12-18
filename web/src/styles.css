@@ -100,6 +100,8 @@ code, pre, .mono {
 
 .nav-tabs {
   display: flex;
+  flex-wrap: wrap;
+  max-width: 100%;
   gap: 4px;
   background: var(--surface-alt);
   padding: 4px;
@@ -303,6 +305,8 @@ code, pre, .mono {
 
 .seg-toggle {
   display: inline-flex;
+  flex-wrap: wrap;
+  max-width: 100%;
   background: var(--surface-alt);
   border: 1px solid var(--border);
   border-radius: 8px;
@@ -452,7 +456,10 @@ code, pre, .mono {
   border: 1px solid var(--border);
   background: var(--surface-alt);
   color: var(--ink-2);
-  white-space: nowrap;
+  white-space: normal;
+  max-width: 100%;
+  overflow-wrap: anywhere;
+  line-height: 1.35;
 }
 
 .badge.ok {
@@ -934,6 +941,105 @@ tr.highlight-row {
   background: var(--accent-soft);
 }
 
+/* 7-Step Signature Evidence Chain */
+.ec-rail {
+  display: flex;
+  flex-direction: column;
+  gap: 0;
+}
+
+.ec-step {
+  position: relative;
+  display: grid;
+  grid-template-columns: 34px minmax(0, 1fr);
+  gap: 12px;
+  padding: 10px 0;
+}
+
+.ec-step:not(:last-child)::before {
+  content: '';
+  position: absolute;
+  left: 16px;
+  top: 38px;
+  bottom: -10px;
+  width: 2px;
+  background: var(--border-strong);
+}
+
+.ec-dot {
+  width: 34px;
+  height: 34px;
+  border-radius: 999px;
+  background: var(--surface);
+  border: 2px solid var(--ink);
+  color: var(--ink);
+  font-family: var(--mono);
+  font-size: 12px;
+  font-weight: 700;
+  display: grid;
+  place-items: center;
+  z-index: 1;
+}
+
+.ec-dot.action { background: var(--bad-bg); border-color: var(--bad); color: var(--bad); }
+.ec-dot.exempt { background: var(--ok-bg); border-color: var(--ok); color: var(--ok); }
+.ec-dot.uncertain { background: var(--warn-bg); border-color: var(--warn); color: var(--warn); }
+
+.ec-card {
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: 8px;
+  padding: 11px 14px;
+  min-width: 0;
+}
+
+.ec-card-label {
+  font-family: var(--mono);
+  font-size: 10.5px;
+  font-weight: 700;
+  text-transform: uppercase;
+  letter-spacing: 0.05em;
+  color: var(--muted);
+  margin-bottom: 4px;
+}
+
+.method-strip {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(210px, 1fr));
+  gap: 8px;
+  margin-top: 10px;
+}
+
+.method-cell {
+  border: 1px solid var(--border);
+  border-radius: 8px;
+  padding: 9px 11px;
+  background: var(--neutral-bg);
+  font-size: 12px;
+}
+
+.method-cell.pass {
+  background: var(--ok-bg);
+  border-color: var(--ok-border);
+}
+
+.method-cell.miss {
+  background: var(--bad-bg);
+  border-color: var(--bad-border);
+}
+
+.form-textarea {
+  width: 100%;
+  font-family: var(--mono);
+  font-size: 12px;
+  padding: 10px 12px;
+  border-radius: 8px;
+  border: 1px solid var(--border-strong);
+  background: var(--surface);
+  color: var(--ink);
+  resize: vertical;
+}
+
 /* Responsive */
 @media (max-width: 1040px) {
   .xray-grid, .explorer-grid {
@@ -944,5 +1050,25 @@ tr.highlight-row {
   }
   .diff-grid, .proves-grid, .evidence-list {
     grid-template-columns: 1fr;
+  }
+}
+
+@media (max-width: 720px) {
+  .topbar-inner {
+    padding: 10px 14px;
+    gap: 10px;
+  }
+  .main {
+    padding: 16px 14px 48px;
+  }
+  .nav-tab {
+    font-size: 12px;
+    padding: 6px 10px;
+  }
+  .hero-card {
+    padding: 18px 16px;
+  }
+  .panel {
+    padding: 14px 14px;
   }
 }

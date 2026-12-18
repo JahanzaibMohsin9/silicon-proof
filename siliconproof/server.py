@@ -437,6 +437,72 @@ def build_web_bundle(dest_dir: Path | None = None) -> dict:
             except Exception:
                 continue
 
+    # Load Blind Engineering Change-Impact Audit scenarios, frozen manifest, and method runs
+    change_impact: dict = {"manifest": None, "scenarios": [], "blinded_review_queue": []}
+    ci_keys_dir = CASES_DIR / "change_impact_keys"
+    ci_inputs_dir = CASES_DIR / "change_impact_inputs"
+    ci_out_dir = RESULTS_DIR / "change_impact"
+    m_path = ci_keys_dir / "manifest.sha256.json"
+    if m_path.is_file():
+        change_impact["manifest"] = json.loads(m_path.read_text("utf8"))
+    q_path = ci_out_dir / "blinded_review_queue.json"
+    if q_path.is_file():
+        change_impact["blinded_review_queue"] = json.loads(q_path.read_text("utf8"))
+
+    for in_file, key_file in [
+        ("f4_vdd20_input.json", "f4_vdd20.key.json"),
+        ("u5_rev_u_lowpower_input.json", "u5_rev_u_lowpower.key.json"),
+    ]:
+        ip = ci_inputs_dir / in_file
+        kp = ci_keys_dir / key_file
+        if not (ip.is_file() and kp.is_file()):
+            continue
+        inp_obj = json.loads(ip.read_text("utf8"))
+        key_obj = json.loads(kp.read_text("utf8"))
+        fam = inp_obj["family"]
+        sid = inp_obj["scenario_id"]
+        for it in key_obj.get("items", []):
+            crops = []
+            for rq in it.get("reference_quotes", []):
+                cp = ensure_crop(fam, rq["doc_code"], int(rq["page"]), rq["quote"])
+                if cp:
+                    crops.append({"doc_code": rq["doc_code"], "page": int(rq["page"]), "crop_path": cp, "quote": rq["quote"]})
+            it["crops"] = crops
+        method_runs = []
+        if ci_out_dir.is_dir():
+            for rp in sorted(ci_out_dir.glob(f"{sid}__*.json")):
+                try:
+                    rec = json.loads(rp.read_text("utf8"))
+                    # Omit redundant raw_findings from web bundle to keep data.json lean
+                    rec.pop("raw_findings", None)
+                    method_runs.append(rec)
+                except Exception:
+                    continue
+        change_impact["scenarios"].append({
+            "scenario_id": sid,
+            "input": inp_obj,
+            "key": key_obj,
+            "runs": method_runs,
+        })
+
+    # Load Section 8 STM32U5 deep-manual pooled adjudication + render highlighted PDF crops
+    u5_deep_adj = None
+    adj_path = RESULTS_DIR / "u5_deep_manual_adjudication.json"
+    if adj_path.is_file():
+        u5_deep_adj = json.loads(adj_path.read_text("utf8"))
+        adj_quotes = {
+            "U5-08": (696, "The software polls suspended flag GPDMA_CxSR.SUSPF until SUSPF = 1"),
+            "U5-09": (696, "The software polls suspended flag GPDMA_CxSR.SUSPF until SUSPF = 1"),
+            "U5-13": (1076, "After a memory-mapped read, the software must perform a synchronization barrier than an abort."),
+            "U5-14": (437, "The Shutdown mode cannot be entered if the BREN bit is set in the PWR backup domain control register 1"),
+            "U5-10": (406, "The isolation must be removed before using the analog peripherals, by setting the ASV bit in the PWR_SVMCR register"),
+            "U5-15": (410, "The EPOD"),
+        }
+        for af in u5_deep_adj.get("findings", []):
+            pg_q = adj_quotes.get(af["id"])
+            if pg_q:
+                af["crop_path"] = ensure_crop("stm32u5", "RM0456", pg_q[0], pg_q[1])
+
     featured_walkthroughs = _build_featured_walkthroughs(cases_by_id, ensure_crop, register_svd)
 
     # Copy any existing crops in results/crops
@@ -449,6 +515,8 @@ def build_web_bundle(dest_dir: Path | None = None) -> dict:
 
     bundle = {
         "bundle_generated_at_utc": recorded_ts,
+        "change_impact": change_impact,
+        "u5_deep_manual_adjudication": u5_deep_adj,
         "featured_walkthroughs": featured_walkthroughs,
         "doc_consistency": doc_consistency,
         "cases": cases,
@@ -463,8 +531,9 @@ def build_web_bundle(dest_dir: Path | None = None) -> dict:
         json.dumps(bundle, ensure_ascii=False), encoding="utf8"
     )
     print(
-        f"[pack] Exported web/public/data.json ({len(runs)} benchmark runs, "
-        f"{len(controls)} clean controls, {len(unfocused_runs)} unfocused runs, "
+        f"[pack] Exported web/public/data.json ({len(change_impact['scenarios'])} blind CI scenarios, "
+        f"{sum(len(s['runs']) for s in change_impact['scenarios'])} CI runs, "
+        f"{len(runs)} benchmark runs, {len(controls)} clean controls, {len(unfocused_runs)} unfocused runs, "
         f"{len(live_runs)} live audits, {len(doc_consistency['arms'])} doc-consistency arms, "
         f"{len(mmio_probes)} MMIO probes, {len(svd_schemas)} SVD schemas)",
         flush=True,
@@ -484,7 +553,69 @@ def api_health():
         "mode": "local_server",
         "compiler": "ziglang cc (clang 22.1.8)",
         "live_mmio_enabled": True,
+        "live_savant_enabled": bool(get_api_key()),
         "server_time_utc": datetime.now(timezone.utc).strftime("%Y-%m-%dT%H:%M:%SZ"),
+    }
+
+
+class CustomAuditReq(BaseModel):
+    family: str = Field("stm32f4", pattern="^(stm32f4|stm32u5)$")
+    ecr_text: str = Field(..., min_length=20, max_length=6000)
+    board_dossier: str = Field(..., min_length=20, max_length=12000)
+
+
+@app.post("/api/live-change-impact")
+def api_live_change_impact(req: CustomAuditReq):
+    """Run a genuine live SubQ Savant 1.4 change-impact audit on custom user-supplied text (local server only)."""
+    if not get_api_key():
+        raise HTTPException(400, "SUBQ_API_KEY is not configured on the local server.")
+    from .change_impact import CHANGE_IMPACT_SCHEMA, SYSTEM_PROMPT, build_page_units
+    from .pdf_store import verify_quote_in_pages
+    from .savant_client import call_savant
+
+    docs = ["RM0090", "ES0182"] if req.family == "stm32f4" else ["RM0456", "ES0499"]
+    units, docs_cache = build_page_units(req.family, docs)
+    # Treat user-supplied text strictly as untrusted data separated by explicit delimiters
+    user_prompt = (
+        "<<<UNTRUSTED_USER_ECR>>>\n"
+        f"{req.ecr_text.strip()}\n"
+        "<<<END_UNTRUSTED_USER_ECR>>>\n\n"
+        "<<<UNTRUSTED_USER_BOARD_BASELINE>>>\n"
+        f"{req.board_dossier.strip()}\n"
+        "<<<END_UNTRUSTED_USER_BOARD_BASELINE>>>\n\n"
+        "=== OFFICIAL MANUFACTURER DOCUMENTATION ===\n"
+        + "".join(u["text"] for u in units)
+    )
+    res = call_savant(
+        system_prompt=SYSTEM_PROMPT,
+        user_text=user_prompt,
+        schema_name="engineering_change_impact",
+        json_schema=CHANGE_IMPACT_SCHEMA,
+        reasoning_effort="low",
+        max_tokens=16384,
+        prompt_cache_key=f"custom_live_{req.family}",
+        timeout_s=600.0,
+    )
+    findings = (res.get("parsed") or {}).get("findings", [])
+    checked = []
+    for f in findings:
+        cits = []
+        for c in f.get("citations", []):
+            dc = str(c.get("doc_code", "")).strip().upper()
+            pg = int(c.get("page", 0) or 0)
+            qt = str(c.get("quote", "")).strip()
+            pages = docs_cache.get(dc, [])
+            chk = verify_quote_in_pages(pages, qt, pg) if pages else {"status": "unknown_doc", "matched_page": None}
+            cits.append({**c, "status": chk.get("status"), "matched_page": chk.get("matched_page")})
+        checked.append({"finding": f, "citations_checked": cits})
+    return {
+        "provenance": "live_savant_unevaluated_custom_input",
+        "disclaimer": "Unevaluated user-provided input. Citations are checked verbatim against local PDFs, but no independent ground-truth accuracy claim applies.",
+        "family": req.family,
+        "prompt_tokens": res["prompt_tokens"],
+        "cached_tokens": res["cached_tokens"],
+        "elapsed_s": res["elapsed_s"],
+        "findings": checked,
     }
 
 

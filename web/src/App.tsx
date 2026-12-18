@@ -1,4 +1,5 @@
 import React, { useEffect, useMemo, useRef, useState } from 'react'
+import { ChangeImpactView } from './components/ChangeImpactView'
 import { RegisterBitmap } from './components/RegisterBitmap'
 import {
   DocConsistencyArm,
@@ -10,7 +11,7 @@ import {
   WebBundle,
 } from './types'
 
-type TabKey = 'xray' | 'benchmark' | 'mmio' | 'protocol'
+type TabKey = 'change_impact' | 'xray' | 'benchmark' | 'mmio' | 'protocol'
 type RuntimeMode = 'detecting' | 'local_server' | 'static_replay'
 
 const ARM_LABELS: Record<string, string> = {
@@ -59,9 +60,10 @@ function splitTraceLines(trace?: MmioExecTrace | null): string[] {
 export function App() {
   const [bundle, setBundle] = useState<WebBundle | null>(null)
   const [err, setErr] = useState<string | null>(null)
-  const [tab, setTab] = useState<TabKey>('xray')
+  const [tab, setTab] = useState<TabKey>('change_impact')
   const [runtimeMode, setRuntimeMode] = useState<RuntimeMode>('detecting')
   const [serverCompiler, setServerCompiler] = useState<string>('ziglang cc (clang)')
+  const [liveSavantEnabled, setLiveSavantEnabled] = useState<boolean>(false)
 
   // Hardware X-Ray state
   const [xrayMode, setXrayMode] = useState<'guided' | 'explorer'>('guided')
@@ -94,6 +96,7 @@ export function App() {
         if (h && h.ok && h.mode === 'local_server') {
           setRuntimeMode('local_server')
           if (h.compiler) setServerCompiler(h.compiler)
+          setLiveSavantEnabled(Boolean(h.live_savant_enabled))
         } else {
           setRuntimeMode('static_replay')
         }
@@ -310,6 +313,13 @@ export function App() {
           <nav className="nav-tabs" aria-label="Primary sections">
             <button
               type="button"
+              className={`nav-tab ${tab === 'change_impact' ? 'active' : ''}`}
+              onClick={() => setTab('change_impact')}
+            >
+              Change Impact
+            </button>
+            <button
+              type="button"
               className={`nav-tab ${tab === 'xray' ? 'active' : ''}`}
               onClick={() => setTab('xray')}
             >
@@ -357,6 +367,16 @@ export function App() {
       </header>
 
       <main className="main">
+        {/* ======================== TAB 0: FLAGSHIP CHANGE IMPACT ======================== */}
+        {tab === 'change_impact' && (
+          <ChangeImpactView
+            bundle={bundle}
+            runtimeMode={runtimeMode}
+            liveSavantEnabled={liveSavantEnabled}
+            onOpenLightbox={(img) => setLightboxImg(img)}
+          />
+        )}
+
         {/* ======================== TAB 1: HARDWARE X-RAY ======================== */}
         {tab === 'xray' && (
           <div>
@@ -399,9 +419,9 @@ export function App() {
 
               <div className="hero-metrics">
                 <div className="metric-chip">
-                  <span className="k">Official Manuals Indexed</span>
+                  <span className="k">Project Manual Corpus</span>
                   <span className="v">8,919 pages</span>
-                  <span className="s">RM0456 · RM0433 · RM0090 + 4 Errata</span>
+                  <span className="s">Across 3 families (max 1 call: 3,702p / 3.73M tok)</span>
                 </div>
                 <div className="metric-chip">
                   <span className="k">Doc-Consistency Audit</span>
@@ -410,7 +430,13 @@ export function App() {
                       ? `${docArmsSorted.find((a) => a.arm === 'full')!.metrics.verdict_exact_count}/${docArmsSorted.find((a) => a.arm === 'full')!.metrics.items_total} exact`
                       : `${docArmsSorted.length} arms saved`}
                   </span>
-                  <span className="s">RM0090 + ES0182 (1.09M tok)</span>
+                  <span className="s">
+                    RM0090 + ES0182 (
+                    {docArmsSorted.find((a) => a.arm === 'full')
+                      ? `${fmtTok(docArmsSorted.find((a) => a.arm === 'full')!.prompt_tokens)} tok`
+                      : '1,788p'}
+                    )
+                  </span>
                 </div>
                 <div className="metric-chip">
                   <span className="k">Historical Benchmark</span>
@@ -1196,6 +1222,79 @@ export function App() {
                   </tbody>
                 </table>
               </div>
+
+              {bundle.u5_deep_manual_adjudication && (
+                <div style={{ marginTop: 18 }}>
+                  <h3 className="panel-title" style={{ marginBottom: 6 }}>
+                    Pooled Source Adjudication of the 6 Deep RM0456 Findings (Full 3.73M vs. All Baselines)
+                  </h3>
+                  <p className="panel-sub">
+                    Project self-adjudication against official RM0456 pages and local Zephyr/HAL source snapshots
+                    (not independent external human validation). Result:{' '}
+                    <strong>{bundle.u5_deep_manual_adjudication.summary.confirmed_substantive} confirmed substantive</strong>,{' '}
+                    <strong>{bundle.u5_deep_manual_adjudication.summary.confirmed_conditional} confirmed conditional</strong>, and{' '}
+                    <strong>{bundle.u5_deep_manual_adjudication.summary.unsupported_or_refuted} refuted/unsupported</strong>{' '}
+                    — <strong>0/6</strong> were found by BM25, Hybrid RRF, 512K, or 1M caps.
+                  </p>
+                  <div className="table-wrap">
+                    <table>
+                      <thead>
+                        <tr>
+                          <th>ID</th>
+                          <th>RM0456 Ref</th>
+                          <th>Source Location</th>
+                          <th>Adjudicated Verdict</th>
+                          <th>Baselines Finding It</th>
+                          <th>Source Verification Note</th>
+                        </tr>
+                      </thead>
+                      <tbody>
+                        {bundle.u5_deep_manual_adjudication.findings.map((af) => (
+                          <tr key={af.id}>
+                            <td className="mono"><strong>{af.id}</strong></td>
+                            <td className="mono">
+                              {af.rm_ref}
+                              {af.crop_path && (
+                                <div>
+                                  <button
+                                    type="button"
+                                    className="btn"
+                                    style={{ padding: '2px 7px', fontSize: 11, marginTop: 4 }}
+                                    onClick={() =>
+                                      setLightboxImg({
+                                        src: `./${af.crop_path}`,
+                                        caption: `${af.id} — ${af.rm_ref}`,
+                                      })
+                                    }
+                                  >
+                                    View PDF
+                                  </button>
+                                </div>
+                              )}
+                            </td>
+                            <td className="mono" style={{ fontSize: 11.5 }}>{af.fw_ref}</td>
+                            <td>
+                              <span
+                                className={`badge ${
+                                  af.verdict === 'confirmed_substantive'
+                                    ? 'ok'
+                                    : af.verdict === 'confirmed_conditional'
+                                      ? 'warn'
+                                      : 'bad'
+                                }`}
+                              >
+                                {af.verdict.replace(/_/g, ' ')}
+                              </span>
+                            </td>
+                            <td className="mono">0 / 4 baselines</td>
+                            <td style={{ fontSize: 12.5, color: 'var(--ink-2)' }}>{af.evidence_note}</td>
+                          </tr>
+                        ))}
+                      </tbody>
+                    </table>
+                  </div>
+                </div>
+              )}
             </section>
 
             {/* PANEL 4: PAIRED CLEAN POST-FIX CONTROLS */}

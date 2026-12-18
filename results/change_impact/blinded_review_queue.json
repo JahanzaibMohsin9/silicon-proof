@@ -1,0 +1,392 @@
+[
+  {
+    "blind_id": "BLIND-001",
+    "scenario_id": "f4_vdd20_blind",
+    "item_id": "F4-CI-07",
+    "expected_decision": "ACTION_REQUIRED",
+    "predicted_decision": "ACTION_REQUIRED",
+    "miss_cause": "improperly_cited",
+    "affected_requirement": "Board Rev A Section 9: USB OTG FS factory service diagnostics are clocked from PLL48CLK.",
+    "applicability_condition": "ECR changes PLL48CLK from 48 MHz to 36 MHz."
+  },
+  {
+    "blind_id": "BLIND-002",
+    "scenario_id": "f4_vdd20_blind",
+    "item_id": "F4-CI-11",
+    "expected_decision": "UNAFFECTED_CONFIRMED",
+    "predicted_decision": "UNAFFECTED_CONFIRMED",
+    "miss_cause": "improperly_cited",
+    "affected_requirement": "Board Rev A Section 9: Hardware RNG generates nonces from PLL48CLK without expecting CECS errors.",
+    "applicability_condition": "PLL48CLK = 36 MHz, HCLK = 150 MHz."
+  },
+  {
+    "blind_id": "BLIND-003",
+    "scenario_id": "f4_vdd20_blind",
+    "item_id": "F4-CI-12",
+    "expected_decision": "CONDITIONAL_EXEMPT",
+    "predicted_decision": "UNAFFECTED_CONFIRMED",
+    "miss_cause": "evidence_not_retrieved",
+    "affected_requirement": "Board Rev A Section 10: Production boot diagnostics read DBGMCU_IDCODE directly to verify STM32F407 Rev Y without a Cortex-M4 core-ID workaround.",
+    "applicability_condition": "Silicon revision Y, REV_ID = 0x100F."
+  },
+  {
+    "blind_id": "BLIND-004",
+    "scenario_id": "f4_vdd20_blind",
+    "item_id": "F4-CI-05",
+    "expected_decision": "ACTION_REQUIRED",
+    "predicted_decision": "ACTION_REQUIRED",
+    "miss_cause": "improperly_cited",
+    "affected_requirement": "PVD early power-fail interrupt configured at PLS[2:0] = 011 (2.5 V) while VDD is 2.0 V.",
+    "applicability_condition": "VDD/VDDA = 2.0 V; PVD enabled."
+  },
+  {
+    "blind_id": "BLIND-005",
+    "scenario_id": "f4_vdd20_blind",
+    "item_id": "F4-CI-12",
+    "expected_decision": "CONDITIONAL_EXEMPT",
+    "predicted_decision": "UNAFFECTED_CONFIRMED",
+    "miss_cause": "retrieved_but_misunderstood",
+    "affected_requirement": "MCU device-ID erratum workaround for DBGMCU_IDCODE reads.",
+    "applicability_condition": "Silicon Revision Y (REV_ID = 0x100F)."
+  },
+  {
+    "blind_id": "BLIND-006",
+    "scenario_id": "f4_vdd20_blind",
+    "item_id": "F4-CI-02",
+    "expected_decision": "ACTION_REQUIRED",
+    "predicted_decision": "ACTION_REQUIRED",
+    "miss_cause": "improperly_cited",
+    "affected_requirement": "Flash program/erase parallelism versus supply voltage.",
+    "applicability_condition": "In the 1.8-2.1 V range, PSIZE is limited to x8/PSIZE=00."
+  },
+  {
+    "blind_id": "BLIND-007",
+    "scenario_id": "f4_vdd20_blind",
+    "item_id": "F4-CI-05",
+    "expected_decision": "ACTION_REQUIRED",
+    "predicted_decision": "ACTION_REQUIRED",
+    "miss_cause": "improperly_cited",
+    "affected_requirement": "PVD early power-fail interrupt threshold.",
+    "applicability_condition": "With VDD about 2.0 V, a 2.5 V PVD threshold will always indicate below-threshold."
+  },
+  {
+    "blind_id": "BLIND-008",
+    "scenario_id": "f4_vdd20_blind",
+    "item_id": "F4-CI-12",
+    "expected_decision": "CONDITIONAL_EXEMPT",
+    "predicted_decision": "ACTION_REQUIRED",
+    "miss_cause": "retrieved_but_misunderstood",
+    "affected_requirement": "Unique silicon revision identification.",
+    "applicability_condition": "0x100F is shared by Revision Y and Revision 4. DEV_ID identifies only the F405/407/F415/417 group, and tooling is told to use DEV_ID only."
+  },
+  {
+    "blind_id": "BLIND-009",
+    "scenario_id": "f4_vdd20_blind",
+    "item_id": "F4-CI-05",
+    "expected_decision": "ACTION_REQUIRED",
+    "predicted_decision": "ACTION_REQUIRED",
+    "miss_cause": "improperly_cited",
+    "affected_requirement": "PVD is enabled at PLS[2:0] = 011, nominally 2.5 V, to generate an early power-fail interrupt.",
+    "applicability_condition": "VDD = 2.0 V nominal, 1.8 V to 2.1 V band."
+  },
+  {
+    "blind_id": "BLIND-010",
+    "scenario_id": "f4_vdd20_blind",
+    "item_id": "F4-CI-11",
+    "expected_decision": "UNAFFECTED_CONFIRMED",
+    "predicted_decision": "UNAFFECTED_CONFIRMED",
+    "miss_cause": "improperly_cited",
+    "affected_requirement": "Hardware RNG generates nonces from PLL48CLK without expecting CECS errors.",
+    "applicability_condition": "PLL48CLK = 36 MHz, HCLK = 150 MHz."
+  },
+  {
+    "blind_id": "BLIND-011",
+    "scenario_id": "f4_vdd20_blind",
+    "item_id": "F4-CI-12",
+    "expected_decision": "CONDITIONAL_EXEMPT",
+    "predicted_decision": "UNAFFECTED_CONFIRMED",
+    "miss_cause": "retrieved_but_misunderstood",
+    "affected_requirement": "Production boot diagnostics read DBGMCU_IDCODE directly to verify STM32F407 Rev Y without a Cortex-M4 core-ID workaround.",
+    "applicability_condition": "Silicon Revision Y, REV_ID = 0x100F."
+  },
+  {
+    "blind_id": "BLIND-012",
+    "scenario_id": "f4_vdd20_blind",
+    "item_id": "F4-CI-05",
+    "expected_decision": "ACTION_REQUIRED",
+    "predicted_decision": "ACTION_REQUIRED",
+    "miss_cause": "improperly_cited",
+    "affected_requirement": "PVD early power-fail interrupt threshold",
+    "applicability_condition": "VDD = 2.0 V nominal (1.8-2.1 V band); PWR_CR.PLS = 011 (2.5 V)"
+  },
+  {
+    "blind_id": "BLIND-013",
+    "scenario_id": "f4_vdd20_blind",
+    "item_id": "F4-CI-05",
+    "expected_decision": "ACTION_REQUIRED",
+    "predicted_decision": "ACTION_REQUIRED",
+    "miss_cause": "improperly_cited",
+    "affected_requirement": "PVD early power-fail threshold PWR_CR.PLS = 011 (2.5 V)",
+    "applicability_condition": "VDD nominal 2.0 V, PVD enabled"
+  },
+  {
+    "blind_id": "BLIND-014",
+    "scenario_id": "f4_vdd20_blind",
+    "item_id": "F4-CI-11",
+    "expected_decision": "UNAFFECTED_CONFIRMED",
+    "predicted_decision": "UNAFFECTED_CONFIRMED",
+    "miss_cause": "improperly_cited",
+    "affected_requirement": "Hardware RNG clock and CECS behavior",
+    "applicability_condition": "HCLK = 150 MHz, RNG clock = 36 MHz"
+  },
+  {
+    "blind_id": "BLIND-015",
+    "scenario_id": "f4_vdd20_blind",
+    "item_id": "F4-CI-12",
+    "expected_decision": "CONDITIONAL_EXEMPT",
+    "predicted_decision": "INSUFFICIENT_EVIDENCE",
+    "miss_cause": "evidence_not_retrieved",
+    "affected_requirement": "Production boot diagnostics reading DBGMCU_IDCODE directly for Rev Y",
+    "applicability_condition": "Silicon Revision Y, REV_ID = 0x100F"
+  },
+  {
+    "blind_id": "BLIND-016",
+    "scenario_id": "f4_vdd20_blind",
+    "item_id": "F4-CI-05",
+    "expected_decision": "ACTION_REQUIRED",
+    "predicted_decision": "ACTION_REQUIRED",
+    "miss_cause": "improperly_cited",
+    "affected_requirement": "PVD threshold must remain meaningful relative to the 2.0 V rail.",
+    "applicability_condition": "Rev Y, VDD = 2.0 V."
+  },
+  {
+    "blind_id": "BLIND-017",
+    "scenario_id": "f4_vdd20_blind",
+    "item_id": "F4-CI-11",
+    "expected_decision": "UNAFFECTED_CONFIRMED",
+    "predicted_decision": "UNAFFECTED_CONFIRMED",
+    "miss_cause": "improperly_cited",
+    "affected_requirement": "RNG clock must be \u226448 MHz and must not trigger the clock-error condition fRNG_CLK < fHCLK/16.",
+    "applicability_condition": "Rev Y, PLL48CLK = 36 MHz, HCLK = 150 MHz."
+  },
+  {
+    "blind_id": "BLIND-018",
+    "scenario_id": "f4_vdd20_blind",
+    "item_id": "F4-CI-12",
+    "expected_decision": "CONDITIONAL_EXEMPT",
+    "predicted_decision": "UNAFFECTED_CONFIRMED",
+    "miss_cause": "retrieved_but_misunderstood",
+    "affected_requirement": "Device ID/revision identification.",
+    "applicability_condition": "Rev Y."
+  },
+  {
+    "blind_id": "BLIND-019",
+    "scenario_id": "f4_vdd20_blind",
+    "item_id": "F4-CI-05",
+    "expected_decision": "ACTION_REQUIRED",
+    "predicted_decision": "ACTION_REQUIRED",
+    "miss_cause": "improperly_cited",
+    "affected_requirement": "PVD threshold must be meaningful relative to the 2.0 V rail.",
+    "applicability_condition": "PVD is enabled with PLS[2:0] = 011 (2.5 V) while VDD is 2.0 V nominal."
+  },
+  {
+    "blind_id": "BLIND-020",
+    "scenario_id": "f4_vdd20_blind",
+    "item_id": "F4-CI-12",
+    "expected_decision": "CONDITIONAL_EXEMPT",
+    "predicted_decision": "UNAFFECTED_CONFIRMED",
+    "miss_cause": "retrieved_but_misunderstood",
+    "affected_requirement": "DBGMCU_IDCODE can be read directly on Revision Y.",
+    "applicability_condition": "Target REV_ID = 0x100F (Revision Y). Erratum 2.2.2 is listed only for Revision A."
+  },
+  {
+    "blind_id": "BLIND-021",
+    "scenario_id": "f4_vdd20_blind",
+    "item_id": "F4-CI-05",
+    "expected_decision": "ACTION_REQUIRED",
+    "predicted_decision": "ACTION_REQUIRED",
+    "miss_cause": "improperly_cited",
+    "affected_requirement": "PVD threshold must be meaningful relative to VDD.",
+    "applicability_condition": "VDD nominal 2.0 V."
+  },
+  {
+    "blind_id": "BLIND-022",
+    "scenario_id": "f4_vdd20_blind",
+    "item_id": "F4-CI-07",
+    "expected_decision": "ACTION_REQUIRED",
+    "predicted_decision": "ACTION_REQUIRED",
+    "miss_cause": "improperly_cited",
+    "affected_requirement": "USB OTG FS requires a 48 MHz clock.",
+    "applicability_condition": "USB OTG FS is used for factory service diagnostics."
+  },
+  {
+    "blind_id": "BLIND-023",
+    "scenario_id": "f4_vdd20_blind",
+    "item_id": "F4-CI-11",
+    "expected_decision": "UNAFFECTED_CONFIRMED",
+    "predicted_decision": "UNAFFECTED_CONFIRMED",
+    "miss_cause": "improperly_cited",
+    "affected_requirement": "RNG clock must be <= 48 MHz and must not be below HCLK/16.",
+    "applicability_condition": "RNG clock = 36 MHz, HCLK = 150 MHz."
+  },
+  {
+    "blind_id": "BLIND-024",
+    "scenario_id": "f4_vdd20_blind",
+    "item_id": "F4-CI-12",
+    "expected_decision": "CONDITIONAL_EXEMPT",
+    "predicted_decision": "INSUFFICIENT_EVIDENCE",
+    "miss_cause": "evidence_not_retrieved",
+    "affected_requirement": "Silicon-revision-specific erratum applicability.",
+    "applicability_condition": "Rev Y, ES0182 applicability table."
+  },
+  {
+    "blind_id": "BLIND-025",
+    "scenario_id": "u5_rev_u_lowpower_blind",
+    "item_id": "U5-CI-10",
+    "expected_decision": "INSUFFICIENT_EVIDENCE",
+    "predicted_decision": "ACTION_REQUIRED",
+    "miss_cause": "retrieved_but_misunderstood",
+    "affected_requirement": "VREFBUF 2.5 V output requires VDDA \u2265 2.8 V. The dossier uses VDDA = 1.8 V, so the VREFBUF setting is invalid.",
+    "applicability_condition": "STM32U575/585, VREFBUF VRS = 011."
+  },
+  {
+    "blind_id": "BLIND-026",
+    "scenario_id": "u5_rev_u_lowpower_blind",
+    "item_id": "U5-CI-07",
+    "expected_decision": "ACTION_REQUIRED",
+    "predicted_decision": "INSUFFICIENT_EVIDENCE",
+    "miss_cause": "evidence_not_retrieved",
+    "affected_requirement": "GPDMA channel suspend/abort handshake.",
+    "applicability_condition": "The GPDMA functional description is not part of the supplied RM0456 excerpts and ES0499 lists no GPDMA erratum."
+  },
+  {
+    "blind_id": "BLIND-027",
+    "scenario_id": "u5_rev_u_lowpower_blind",
+    "item_id": "U5-CI-10",
+    "expected_decision": "INSUFFICIENT_EVIDENCE",
+    "predicted_decision": "ACTION_REQUIRED",
+    "miss_cause": "retrieved_but_misunderstood",
+    "affected_requirement": "VREFBUF 2.5 V output requires VDDA \u2265 2.8 V.",
+    "applicability_condition": "Applies on Rev U and all revisions; this is a supply-voltage requirement."
+  },
+  {
+    "blind_id": "BLIND-028",
+    "scenario_id": "u5_rev_u_lowpower_blind",
+    "item_id": "U5-CI-04",
+    "expected_decision": "ACTION_REQUIRED",
+    "predicted_decision": "ACTION_REQUIRED",
+    "miss_cause": "improperly_cited",
+    "affected_requirement": "FLASH_ACR.LATENCY and RAMCFG_MxCR.WSC are left unchanged when moving from VOS Range 1 / 160 MHz to VOS Range 4 / 24 MHz",
+    "applicability_condition": "VOS Range 4 at 24 MHz"
+  },
+  {
+    "blind_id": "BLIND-029",
+    "scenario_id": "u5_rev_u_lowpower_blind",
+    "item_id": "U5-CI-10",
+    "expected_decision": "INSUFFICIENT_EVIDENCE",
+    "predicted_decision": "ACTION_REQUIRED",
+    "miss_cause": "retrieved_but_misunderstood",
+    "affected_requirement": "VREFBUF is configured for 2.5 V nominal output (VRS = 011) while VDDA = 1.8 V",
+    "applicability_condition": "VREFBUF enabled with VRS = 011"
+  },
+  {
+    "blind_id": "BLIND-030",
+    "scenario_id": "u5_rev_u_lowpower_blind",
+    "item_id": "U5-CI-12",
+    "expected_decision": "UNAFFECTED_CONFIRMED",
+    "predicted_decision": "UNAFFECTED_CONFIRMED",
+    "miss_cause": "improperly_cited",
+    "affected_requirement": "IWDG runs with RCC_BDCR.LSION = 0, relying on hardware to force LSI for IWDG and switch it off in VBAT mode",
+    "applicability_condition": "IWDG enabled with LSION = 0"
+  },
+  {
+    "blind_id": "BLIND-031",
+    "scenario_id": "u5_rev_u_lowpower_blind",
+    "item_id": "U5-CI-10",
+    "expected_decision": "INSUFFICIENT_EVIDENCE",
+    "predicted_decision": "UNAFFECTED_CONFIRMED",
+    "miss_cause": "retrieved_but_misunderstood",
+    "affected_requirement": "ADC supply minimum.",
+    "applicability_condition": "Rev U, VDDA=1.8 V."
+  },
+  {
+    "blind_id": "BLIND-032",
+    "scenario_id": "u5_rev_u_lowpower_blind",
+    "item_id": "U5-CI-12",
+    "expected_decision": "UNAFFECTED_CONFIRMED",
+    "predicted_decision": "UNAFFECTED_CONFIRMED",
+    "miss_cause": "improperly_cited",
+    "affected_requirement": "LSI consumption in VBAT mode with IWDG.",
+    "applicability_condition": "Rev U, IWDG active, LSION=0."
+  },
+  {
+    "blind_id": "BLIND-033",
+    "scenario_id": "u5_rev_u_lowpower_blind",
+    "item_id": "U5-CI-10",
+    "expected_decision": "INSUFFICIENT_EVIDENCE",
+    "predicted_decision": "ACTION_REQUIRED",
+    "miss_cause": "retrieved_but_misunderstood",
+    "affected_requirement": "VREFBUF 2.5 V output requires VDDA \u2265 2.8 V. With VDDA = 1.8 V, only the 1.5 V VREFBUF setting is supported (1.8 V needs VDDA \u2265 2.1 V; 2.048 V needs \u2265 2.4 V).",
+    "applicability_condition": "Applies to all STM32U575 silicon revisions; supply-dependent, not silicon-revision-dependent."
+  },
+  {
+    "blind_id": "BLIND-034",
+    "scenario_id": "u5_rev_u_lowpower_blind",
+    "item_id": "U5-CI-12",
+    "expected_decision": "UNAFFECTED_CONFIRMED",
+    "predicted_decision": "CONDITIONAL_EXEMPT",
+    "miss_cause": "retrieved_but_misunderstood",
+    "affected_requirement": "Section 8: IWDG runs with RCC_BDCR.LSION = 0, assuming hardware auto-enables LSI for IWDG and turns it off in VBAT mode.",
+    "applicability_condition": "LSION = 0; erratum 2.2.12 applies only to Rev X and is fixed on Rev U."
+  },
+  {
+    "blind_id": "BLIND-035",
+    "scenario_id": "u5_rev_u_lowpower_blind",
+    "item_id": "U5-CI-02",
+    "expected_decision": "ACTION_REQUIRED",
+    "predicted_decision": "ACTION_REQUIRED",
+    "miss_cause": "evidence_not_retrieved",
+    "affected_requirement": "Section 1 - Backup SRAM retention enable (PWR_BDCR1.BREN = 1)",
+    "applicability_condition": "All silicon revisions; applies whether or not TrustZone is enabled."
+  },
+  {
+    "blind_id": "BLIND-036",
+    "scenario_id": "u5_rev_u_lowpower_blind",
+    "item_id": "U5-CI-03",
+    "expected_decision": "ACTION_REQUIRED",
+    "predicted_decision": "ACTION_REQUIRED",
+    "miss_cause": "evidence_not_retrieved",
+    "affected_requirement": "Section 4 - VREFBUF 2.5 V nominal output (VRS = 011) with VDDA = 1.8 V",
+    "applicability_condition": "All silicon revisions; electrical limit."
+  },
+  {
+    "blind_id": "BLIND-037",
+    "scenario_id": "u5_rev_u_lowpower_blind",
+    "item_id": "U5-CI-06",
+    "expected_decision": "ACTION_REQUIRED",
+    "predicted_decision": "ACTION_REQUIRED",
+    "miss_cause": "evidence_not_retrieved",
+    "affected_requirement": "Section 3 - Stop 3 RTC wake-up via WUSEL = 11 and PWR_S3WU_IRQn",
+    "applicability_condition": "All silicon revisions; Stop 3 entry."
+  },
+  {
+    "blind_id": "BLIND-038",
+    "scenario_id": "u5_rev_u_lowpower_blind",
+    "item_id": "U5-CI-07",
+    "expected_decision": "ACTION_REQUIRED",
+    "predicted_decision": "INSUFFICIENT_EVIDENCE",
+    "miss_cause": "evidence_not_retrieved",
+    "affected_requirement": "Sections 5, 6, and 7 - OCTOSPI alignment/DQS, GPDMA abort sequence, SPI timing",
+    "applicability_condition": "All silicon revisions; documentation coverage."
+  },
+  {
+    "blind_id": "BLIND-039",
+    "scenario_id": "u5_rev_u_lowpower_blind",
+    "item_id": "U5-CI-08",
+    "expected_decision": "CONDITIONAL_EXEMPT",
+    "predicted_decision": "INSUFFICIENT_EVIDENCE",
+    "miss_cause": "evidence_not_retrieved",
+    "affected_requirement": "Section 3 - Remaining Stop 2/Stop 3 workarounds (PLL2/HSI48 disable, ICACHE/DCACHE corruption, flash-prefetch entry hang)",
+    "applicability_condition": "Rev X to Rev U; errata applicability table required."
+  }
+]

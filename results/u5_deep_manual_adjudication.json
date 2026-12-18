@@ -1,0 +1,141 @@
+{
+  "artifact_id": "u5_deep_manual_adjudication_v1",
+  "provenance": "project_self_adjudication_against_official_pdf_and_local_source_snapshot",
+  "independent_external_human_validation": false,
+  "source_run": "results/unfocused/unfocused_u5__full.json",
+  "comparison_arms_checked": [
+    "unfocused_u5__bm25_128k.json",
+    "unfocused_u5__hybrid_128k.json",
+    "unfocused_u5__window_512k.json",
+    "unfocused_u5__window_1m.json",
+    "unfocused_u5__full.json"
+  ],
+  "summary": {
+    "total_deep_rm_findings_in_full_3_73m": 6,
+    "confirmed_substantive": 3,
+    "confirmed_conditional": 2,
+    "unsupported_or_refuted": 1,
+    "duplicates_or_same_root_rule": 1,
+    "found_by_bm25_128k": 0,
+    "found_by_hybrid_128k": 0,
+    "found_by_window_512k": 0,
+    "found_by_window_1m": 0
+  },
+  "findings": [
+    {
+      "id": "U5-08",
+      "rm_ref": "RM0456 \u00a717.4.4 p.696",
+      "fw_ref": "drivers/dma/dma_stm32u5.c:285-288",
+      "title": "GPDMA abort resets channel immediately after SUSP without polling SUSPF=1",
+      "verdict": "confirmed_substantive",
+      "requires_multi_doc": true,
+      "evidence_note": "RM0456 p.696 mandates 3 steps: (1) write SUSP=1, (2) poll GPDMA_CxSR.SUSPF until SUSPF=1, (3) write RESET=1. Local Zephyr drivers/dma/dma_stm32u5.c lines 285-288 call LL_DMA_SuspendChannel() then immediately LL_DMA_ResetChannel() with no SUSPF poll.",
+      "available_in_truncated_windows": false,
+      "detected_by_arms": [
+        "full"
+      ],
+      "missed_by_arms": [
+        "bm25_128k",
+        "hybrid_128k",
+        "window_512k",
+        "window_1m"
+      ]
+    },
+    {
+      "id": "U5-09",
+      "rm_ref": "RM0456 \u00a717.4.4 p.696",
+      "fw_ref": "stm32cube/stm32u5xx/drivers/include/stm32u5xx_ll_dma.h:1456-1461",
+      "title": "ST HAL LL_DMA_DisableChannel writes SUSP and RESET simultaneously in one SET_BIT",
+      "verdict": "confirmed_substantive",
+      "related_to": "U5-08",
+      "requires_multi_doc": true,
+      "evidence_note": "Confirmed verbatim in hal_stm32 stm32u5xx_ll_dma.h:1459-1460: SET_BIT(...->CCR, (DMA_CCR_SUSP | DMA_CCR_RESET)). Same underlying RM0456 \u00a717.4.4 rule as U5-08, surfaced across a second repository (hal_stm32).",
+      "available_in_truncated_windows": false,
+      "detected_by_arms": [
+        "full"
+      ],
+      "missed_by_arms": [
+        "bm25_128k",
+        "hybrid_128k",
+        "window_512k",
+        "window_1m"
+      ]
+    },
+    {
+      "id": "U5-13",
+      "rm_ref": "RM0456 \u00a728.4.19 p.1076",
+      "fw_ref": "drivers/flash/flash_stm32_ospi.c:1208,1491",
+      "title": "OCTOSPI abort after memory-mapped read lacks required synchronization barrier",
+      "verdict": "confirmed_substantive",
+      "requires_multi_doc": true,
+      "evidence_note": "RM0456 p.1076 states: 'After a memory-mapped read, the software must perform a synchronization barrier than an abort.' Zero __DSB() or barrier_dsync() calls exist in drivers/flash/flash_stm32_ospi.c before stm32_ospi_abort().",
+      "available_in_truncated_windows": false,
+      "detected_by_arms": [
+        "full"
+      ],
+      "missed_by_arms": [
+        "bm25_128k",
+        "hybrid_128k",
+        "window_512k",
+        "window_1m"
+      ]
+    },
+    {
+      "id": "U5-14",
+      "rm_ref": "RM0456 \u00a710.7.11 p.437",
+      "fw_ref": "soc/st/stm32/stm32u5x/poweroff.c:23",
+      "title": "z_sys_poweroff() requests Shutdown unconditionally without clearing PWR_BDCR1.BREN",
+      "verdict": "confirmed_conditional",
+      "requires_multi_doc": true,
+      "evidence_note": "RM0456 p.437 cautions: 'The Shutdown mode cannot be entered if the BREN bit is set in PWR_BDCR1. If BREN = 1, Standby mode is entered instead.' Confirmed in poweroff.c:23; conditional on BREN being enabled elsewhere (note: model's secondary citation to soc.c:70-73 was imprecise in this snapshot).",
+      "available_in_truncated_windows": false,
+      "detected_by_arms": [
+        "full"
+      ],
+      "missed_by_arms": [
+        "bm25_128k",
+        "hybrid_128k",
+        "window_512k",
+        "window_1m"
+      ]
+    },
+    {
+      "id": "U5-10",
+      "rm_ref": "RM0456 \u00a710.4.4 p.406",
+      "fw_ref": "drivers/regulator/regulator_stm32_vrefbuf.c:79",
+      "title": "VREFBUF enabled without setting PWR_SVMCR.ASV to remove VDDA analog isolation",
+      "verdict": "confirmed_conditional",
+      "requires_multi_doc": true,
+      "evidence_note": "RM0456 p.406 requires setting PWR_SVMCR.ASV before using analog peripherals. Confirmed absent in regulator_stm32_vrefbuf.c and soc/st/stm32/stm32u5x/; conditional on whether board/application code enables VDDA supply earlier.",
+      "available_in_truncated_windows": false,
+      "detected_by_arms": [
+        "full"
+      ],
+      "missed_by_arms": [
+        "bm25_128k",
+        "hybrid_128k",
+        "window_512k",
+        "window_1m"
+      ]
+    },
+    {
+      "id": "U5-15",
+      "rm_ref": "RM0456 \u00a710.5.4 p.410",
+      "fw_ref": "drivers/clock_control/clock_stm32_ll_u5.c:918",
+      "title": "Claimed voltage scaling raised before EPOD booster configuration",
+      "verdict": "unsupported_refuted",
+      "requires_multi_doc": false,
+      "evidence_note": "Refuted by source inspection: set_regu_voltage() (lines 460-544) configures the EPOD prescaler and calls LL_PWR_EnableEPODBooster() inside the scaling routine itself. Included transparently as an unsupported model finding despite passing PDF/FW/SVD citation checks.",
+      "available_in_truncated_windows": false,
+      "detected_by_arms": [
+        "full"
+      ],
+      "missed_by_arms": [
+        "bm25_128k",
+        "hybrid_128k",
+        "window_512k",
+        "window_1m"
+      ]
+    }
+  ]
+}

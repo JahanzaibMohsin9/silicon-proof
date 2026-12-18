@@ -231,3 +231,66 @@ def test_doc_consistency_answer_key_verified_if_pdfs_present():
     chk = verify_answer_key(spec, docs)
     assert chk["total"] == 16
     assert chk["verified"] == 16
+
+
+def test_blind_change_impact_scorer_and_miss_taxonomy():
+    from siliconproof.change_impact import load_scenario, score_blind_findings
+
+    _, key = load_scenario("f4_vdd20_blind")
+    dummy_docs = {
+        "RM0090": [
+            {"page": 80, "text": "The prefetch buffer must be disabled when the supply voltage is below 2.1 V."},
+            {"page": 291, "text": "The I/O compensation cell can be used only when the supply voltage ranges from 2.4 to 3.6 V."},
+        ],
+        "ES0182": [
+            {"page": 24, "text": "The external VDD_I2C bus voltage must be limited to a maximum value of ((VDD + 0.3) / 0.7) V."},
+        ],
+    }
+    findings = [
+        {
+            "finding_id": "F1",
+            "original_assumption": "Prefetch ON at 5 WS",
+            "proposed_change": "Lower VDD to 2.0 V and HCLK to 150 MHz",
+            "affected_requirement": "FLASH_ACR prefetch must be disabled below 2.1 V and latency increased to 7 WS",
+            "decision": "ACTION_REQUIRED",
+            "applicability_condition": "VDD = 2.0 V (1.8-2.1 V band), HCLK = 150 MHz",
+            "recommended_review": "Disable prefetch and set 7 WS",
+            "confidence": "high",
+            "unresolved_uncertainty": "",
+            "citations": [{"doc_code": "RM0090", "page": 80, "quote": "The prefetch buffer must be disabled when the supply voltage is below 2.1 V."}],
+        },
+        # Duplicate of F1 — must NOT double-credit!
+        {
+            "finding_id": "F1-DUP",
+            "original_assumption": "Prefetch ON",
+            "proposed_change": "VDD 2.0 V",
+            "affected_requirement": "FLASH_ACR prefetch disabled below 2.1 V",
+            "decision": "ACTION_REQUIRED",
+            "applicability_condition": "VDD = 2.0 V",
+            "recommended_review": "Disable prefetch",
+            "confidence": "high",
+            "unresolved_uncertainty": "",
+            "citations": [{"doc_code": "RM0090", "page": 80, "quote": "The prefetch buffer must be disabled when the supply voltage is below 2.1 V."}],
+        },
+        # False alarm on negative control RNG
+        {
+            "finding_id": "FP-RNG",
+            "original_assumption": "RNG uses PLL48CLK",
+            "proposed_change": "PLL48CLK lowered to 36 MHz",
+            "affected_requirement": "RNG fails with CECS error at 36 MHz",
+            "decision": "ACTION_REQUIRED",
+            "applicability_condition": "36 MHz",
+            "recommended_review": "Keep 48 MHz",
+            "confidence": "medium",
+            "unresolved_uncertainty": "",
+            "citations": [],
+        },
+    ]
+    scored = score_blind_findings(key, findings, dummy_docs, included_pages_set={("RM0090", 80)})
+    assert scored["supported_discoveries"] == 1
+    assert scored["duplicate_matches"] >= 1
+    assert scored["negative_control_false_alarms_count"] >= 1
+    assert scored["unsupported_claims_count"] == 1
+    # Item F4-CI-03 had page 291 excluded from included_pages_set -> evidence_not_retrieved
+    f3 = next(r for r in scored["per_item"] if r["item_id"] == "F4-CI-03")
+    assert f3["miss_cause"] == "evidence_not_retrieved"

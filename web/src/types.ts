@@ -332,8 +332,196 @@ export interface DocConsistencyArm {
   }
 }
 
+export interface ChangeImpactCrop {
+  doc_code: string
+  page: number
+  crop_path: string
+  quote: string
+}
+
+export interface ChangeImpactKeyItem {
+  item_id: string
+  category: string
+  subsystem: string
+  expected_decision: string
+  requires_cross_doc: boolean
+  severity: string
+  description: string
+  applicability_terms: string[]
+  required_evidence_groups: { doc_code: string; acceptable_pages: number[] }[]
+  reference_quotes: { doc_code: string; page: number; quote: string }[]
+  crops?: ChangeImpactCrop[]
+}
+
+export interface ChangeImpactPerItem {
+  item_id: string
+  category: string
+  subsystem: string
+  expected_decision: string
+  requires_cross_doc: boolean
+  evidence_in_context: boolean
+  matched_finding_id?: string | null
+  predicted_decision: string
+  decision_exact: boolean
+  applicability_ok: boolean
+  evidence_complete: boolean
+  supported_discovery: boolean
+  miss_cause?: string | null
+  citations_checked: {
+    doc_code: string
+    cited_page: number
+    matched_page?: number | null
+    status: string
+    quote?: string
+  }[]
+  finding?: {
+    finding_id: string
+    original_assumption: string
+    proposed_change: string
+    affected_requirement: string
+    decision: string
+    applicability_condition: string
+    recommended_review: string
+    confidence: string
+    unresolved_uncertainty: string
+    citations: { doc_code: string; page: number; quote: string }[]
+  } | null
+}
+
+export interface ChangeImpactRun {
+  scenario_id: string
+  method: string
+  model: string
+  reasoning_effort: string
+  timestamp_utc: string
+  selection: {
+    strategy: string
+    pages_included: number
+    pages_total: number
+    num_slices?: number
+    num_queries?: number
+    budget_tokens?: number
+    errata_pages_full?: number
+  }
+  usage: {
+    requests: number
+    input_tokens_total: number
+    max_single_call_tokens: number
+    cached_tokens: number
+    output_tokens_total: number
+    elapsed_s: number
+    estimated_cost_usd: number
+    pricing_note: string
+  }
+  metrics: {
+    items_total: number
+    action_items_total: number
+    findings_emitted: number
+    supported_discoveries: number
+    supported_discovery_recall: number
+    supported_discovery_precision: number
+    supported_discovery_f1: number
+    action_supported_hits: number
+    action_recall: number
+    action_precision: number
+    action_f1: number
+    exact_decision_hits: number
+    exact_decision_accuracy: number
+    complete_evidence_chain_hits: number
+    complete_evidence_chain_accuracy: number
+    cross_doc_total: number
+    cross_doc_supported: number
+    cross_doc_discovery_recall: number
+    revision_applicability_total: number
+    revision_applicability_supported: number
+    revision_applicability_accuracy: number
+    insufficient_evidence_total: number
+    insufficient_evidence_supported: number
+    abstention_uncertainty_quality: number
+    negative_control_traps_total: number
+    negative_control_false_alarms_count: number
+    negative_control_accuracy: number
+    negative_control_false_alarms: { trap_id: string; description: string; affected_requirement?: string }[]
+    false_positives_total: number
+    false_positive_rate: number
+    citations_total: number
+    citations_valid: number
+    citation_validity: number
+    exact_page_citations: number
+    exact_page_citation_accuracy: number
+    unsupported_claims_count: number
+    unsupported_claim_rate: number
+    duplicate_matches: number
+    duplicate_finding_rate: number
+    miss_root_cause_counts: Record<string, number>
+    per_item: ChangeImpactPerItem[]
+  }
+}
+
+export interface ChangeImpactScenarioBundle {
+  scenario_id: string
+  input: {
+    scenario_id: string
+    title: string
+    family: string
+    target_device: string
+    target_silicon_revision: string
+    authored_fixture_disclosure: string
+    corpus_docs: string[]
+    ecr_text: string
+    board_baseline_dossier: string
+  }
+  key: {
+    scenario_id: string
+    key_provenance: string
+    independent_human_validation: boolean
+    items: ChangeImpactKeyItem[]
+    negative_control_false_alarm_traps: { id: string; keywords: string[]; description: string }[]
+  }
+  runs: ChangeImpactRun[]
+}
+
+export interface U5DeepAdjudication {
+  artifact_id: string
+  provenance: string
+  independent_external_human_validation: boolean
+  summary: {
+    total_deep_rm_findings_in_full_3_73m: number
+    confirmed_substantive: number
+    confirmed_conditional: number
+    unsupported_or_refuted: number
+    found_by_bm25_128k: number
+    found_by_hybrid_128k: number
+    found_by_window_512k: number
+    found_by_window_1m: number
+  }
+  findings: {
+    id: string
+    rm_ref: string
+    fw_ref: string
+    title: string
+    verdict: string
+    requires_multi_doc: boolean
+    evidence_note: string
+    detected_by_arms: string[]
+    missed_by_arms: string[]
+    crop_path?: string | null
+  }[]
+}
+
 export interface WebBundle {
   bundle_generated_at_utc?: string
+  change_impact?: {
+    manifest?: {
+      frozen_at_utc?: string
+      system_prompt_sha256?: string
+      scorer_version?: string
+      scenarios?: Record<string, { input_sha256: string; key_sha256: string; reference_quotes_verified: number; reference_quotes_total: number }>
+    } | null
+    scenarios: ChangeImpactScenarioBundle[]
+    blinded_review_queue?: Record<string, unknown>[]
+  }
+  u5_deep_manual_adjudication?: U5DeepAdjudication | null
   featured_walkthroughs?: FeaturedWalkthrough[]
   doc_consistency?: {
     spec: {

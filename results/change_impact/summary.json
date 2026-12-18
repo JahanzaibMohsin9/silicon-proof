@@ -1,0 +1,1273 @@
+{
+  "scenarios": {
+    "f4_vdd20_blind": [
+      {
+        "method": "bm25_128k_expanded",
+        "usage": {
+          "requests": 1,
+          "input_tokens_total": 149118,
+          "max_single_call_tokens": 149118,
+          "cached_tokens": 0,
+          "output_tokens_total": 29141,
+          "elapsed_s": 470.21,
+          "estimated_cost_usd": 0.0,
+          "pricing_note": "SubQ Savant API is free ($0.00) during the Dec 2026 competition period (verified on subq.ai/pricing)."
+        },
+        "selection": {
+          "strategy": "bm25_128k_expanded",
+          "num_queries": 12,
+          "budget_tokens": 128000,
+          "pages_included": 210,
+          "pages_total": 1788
+        },
+        "metrics": {
+          "items_total": 12,
+          "action_items_total": 8,
+          "findings_emitted": 21,
+          "supported_discoveries": 9,
+          "supported_discovery_recall": 0.75,
+          "supported_discovery_precision": 0.4286,
+          "supported_discovery_f1": 0.5455,
+          "action_supported_hits": 7,
+          "action_recall": 0.875,
+          "action_precision": 0.5833,
+          "action_f1": 0.7,
+          "exact_decision_hits": 11,
+          "exact_decision_accuracy": 0.9167,
+          "complete_evidence_chain_hits": 9,
+          "complete_evidence_chain_accuracy": 0.75,
+          "cross_doc_total": 3,
+          "cross_doc_supported": 2,
+          "cross_doc_discovery_recall": 0.6667,
+          "revision_applicability_total": 1,
+          "revision_applicability_supported": 0,
+          "revision_applicability_accuracy": 0.0,
+          "insufficient_evidence_total": 1,
+          "insufficient_evidence_supported": 1,
+          "abstention_uncertainty_quality": 1.0,
+          "negative_control_traps_total": 7,
+          "negative_control_false_alarms_count": 2,
+          "negative_control_accuracy": 0.7143,
+          "negative_control_false_alarms": [
+            {
+              "trap_id": "NC-F4-ADC-CH",
+              "description": "STM32F407 separates temp sensor (IN16) and VBAT/2 (IN18).",
+              "finding_id": "ECR-2026-F4-01-F005",
+              "affected_requirement": "Board Rev A Section 6: Firmware samples the VBAT/2 monitor on ADC1_IN18."
+            },
+            {
+              "trap_id": "NC-F4-ETH-TIM",
+              "description": "HCLK 150 MHz >= 25 MHz Ethernet floor, APB1 37.5 <= 42 MHz, APB1 timers = 75 MHz.",
+              "finding_id": "ECR-2026-F4-01-F014",
+              "affected_requirement": "Board Rev A Section 2: TIM1 generates 20 kHz center-aligned PWM with dead-time insertion on APB2; TIM2/TIM3 use APB1 timer clocks."
+            }
+          ],
+          "false_positives_total": 4,
+          "false_positive_rate": 0.3333,
+          "citations_total": 36,
+          "citations_valid": 35,
+          "citation_validity": 0.9722,
+          "exact_page_citations": 35,
+          "exact_page_citation_accuracy": 0.9722,
+          "unsupported_claims_count": 0,
+          "unsupported_claim_rate": 0.0,
+          "duplicate_matches": 8,
+          "duplicate_finding_rate": 0.381,
+          "miss_root_cause_counts": {
+            "improperly_cited": 2,
+            "evidence_not_retrieved": 1
+          }
+        }
+      },
+      {
+        "method": "bm25_64k",
+        "usage": {
+          "requests": 1,
+          "input_tokens_total": 74470,
+          "max_single_call_tokens": 74470,
+          "cached_tokens": 0,
+          "output_tokens_total": 24330,
+          "elapsed_s": 393.87,
+          "estimated_cost_usd": 0.0,
+          "pricing_note": "SubQ Savant API is free ($0.00) during the Dec 2026 competition period (verified on subq.ai/pricing)."
+        },
+        "selection": {
+          "strategy": "single_query_bm25_64k",
+          "budget_tokens": 64000,
+          "pages_included": 99,
+          "pages_total": 1788
+        },
+        "metrics": {
+          "items_total": 12,
+          "action_items_total": 8,
+          "findings_emitted": 22,
+          "supported_discoveries": 9,
+          "supported_discovery_recall": 0.75,
+          "supported_discovery_precision": 0.4091,
+          "supported_discovery_f1": 0.5294,
+          "action_supported_hits": 7,
+          "action_recall": 0.875,
+          "action_precision": 0.5,
+          "action_f1": 0.6364,
+          "exact_decision_hits": 10,
+          "exact_decision_accuracy": 0.8333,
+          "complete_evidence_chain_hits": 10,
+          "complete_evidence_chain_accuracy": 0.8333,
+          "cross_doc_total": 3,
+          "cross_doc_supported": 2,
+          "cross_doc_discovery_recall": 0.6667,
+          "revision_applicability_total": 1,
+          "revision_applicability_supported": 0,
+          "revision_applicability_accuracy": 0.0,
+          "insufficient_evidence_total": 1,
+          "insufficient_evidence_supported": 1,
+          "abstention_uncertainty_quality": 1.0,
+          "negative_control_traps_total": 7,
+          "negative_control_false_alarms_count": 3,
+          "negative_control_accuracy": 0.5714,
+          "negative_control_false_alarms": [
+            {
+              "trap_id": "NC-F4-PC13-BYP",
+              "description": "PC13 with LSE bypass is explicitly exempt.",
+              "finding_id": "ECI-014",
+              "affected_requirement": "GPIO PC13 driving a 1 Hz status LED."
+            },
+            {
+              "trap_id": "NC-F4-ADC-CH",
+              "description": "STM32F407 separates temp sensor (IN16) and VBAT/2 (IN18).",
+              "finding_id": "ECI-008",
+              "affected_requirement": "VBAT/2 battery monitor on ADC1_IN18."
+            },
+            {
+              "trap_id": "NC-F4-ETH-TIM",
+              "description": "HCLK 150 MHz >= 25 MHz Ethernet floor, APB1 37.5 <= 42 MHz, APB1 timers = 75 MHz.",
+              "finding_id": "ECI-016",
+              "affected_requirement": "TIM1 20 kHz center-aligned PWM with dead-time insertion on APB2."
+            }
+          ],
+          "false_positives_total": 6,
+          "false_positive_rate": 0.4286,
+          "citations_total": 33,
+          "citations_valid": 32,
+          "citation_validity": 0.9697,
+          "exact_page_citations": 31,
+          "exact_page_citation_accuracy": 0.9394,
+          "unsupported_claims_count": 0,
+          "unsupported_claim_rate": 0.0,
+          "duplicate_matches": 5,
+          "duplicate_finding_rate": 0.2273,
+          "miss_root_cause_counts": {
+            "improperly_cited": 1,
+            "retrieved_but_misunderstood": 2
+          }
+        }
+      },
+      {
+        "method": "doc_by_doc",
+        "usage": {
+          "requests": 9,
+          "input_tokens_total": 1285706,
+          "max_single_call_tokens": 188487,
+          "cached_tokens": 173184,
+          "output_tokens_total": 121376,
+          "elapsed_s": 1769.99,
+          "estimated_cost_usd": 0.0,
+          "pricing_note": "SubQ Savant API is free ($0.00) during the Dec 2026 competition period (verified on subq.ai/pricing)."
+        },
+        "selection": {
+          "strategy": "doc_by_doc_map_reduce",
+          "num_slices": 8,
+          "slice_budget_tokens": 160000,
+          "notes_extracted": 155,
+          "pages_included": 1788,
+          "pages_total": 1788
+        },
+        "metrics": {
+          "items_total": 12,
+          "action_items_total": 8,
+          "findings_emitted": 50,
+          "supported_discoveries": 9,
+          "supported_discovery_recall": 0.75,
+          "supported_discovery_precision": 0.18,
+          "supported_discovery_f1": 0.2903,
+          "action_supported_hits": 6,
+          "action_recall": 0.75,
+          "action_precision": 0.1935,
+          "action_f1": 0.3077,
+          "exact_decision_hits": 11,
+          "exact_decision_accuracy": 0.9167,
+          "complete_evidence_chain_hits": 9,
+          "complete_evidence_chain_accuracy": 0.75,
+          "cross_doc_total": 3,
+          "cross_doc_supported": 2,
+          "cross_doc_discovery_recall": 0.6667,
+          "revision_applicability_total": 1,
+          "revision_applicability_supported": 0,
+          "revision_applicability_accuracy": 0.0,
+          "insufficient_evidence_total": 1,
+          "insufficient_evidence_supported": 1,
+          "abstention_uncertainty_quality": 1.0,
+          "negative_control_traps_total": 7,
+          "negative_control_false_alarms_count": 3,
+          "negative_control_accuracy": 0.5714,
+          "negative_control_false_alarms": [
+            {
+              "trap_id": "NC-F4-RNG",
+              "description": "RNG at 36 MHz / HCLK 150 MHz is valid.",
+              "finding_id": "F-011",
+              "affected_requirement": "FIPS-required first RNG output discard."
+            },
+            {
+              "trap_id": "NC-F4-PC13-BYP",
+              "description": "PC13 with LSE bypass is explicitly exempt.",
+              "finding_id": "F-036",
+              "affected_requirement": "PC13 output current/speed restriction."
+            },
+            {
+              "trap_id": "NC-F4-ETH-TIM",
+              "description": "HCLK 150 MHz >= 25 MHz Ethernet floor, APB1 37.5 <= 42 MHz, APB1 timers = 75 MHz.",
+              "finding_id": "F-018",
+              "affected_requirement": "TIM2/TIM3 counter clock and prescaler/ARR values."
+            }
+          ],
+          "false_positives_total": 23,
+          "false_positive_rate": 0.7419,
+          "citations_total": 85,
+          "citations_valid": 75,
+          "citation_validity": 0.8824,
+          "exact_page_citations": 72,
+          "exact_page_citation_accuracy": 0.8471,
+          "unsupported_claims_count": 5,
+          "unsupported_claim_rate": 0.1,
+          "duplicate_matches": 11,
+          "duplicate_finding_rate": 0.22,
+          "miss_root_cause_counts": {
+            "improperly_cited": 2,
+            "retrieved_but_misunderstood": 1
+          }
+        }
+      },
+      {
+        "method": "domain_aware_errata_rag",
+        "usage": {
+          "requests": 1,
+          "input_tokens_total": 150029,
+          "max_single_call_tokens": 150029,
+          "cached_tokens": 150016,
+          "output_tokens_total": 30961,
+          "elapsed_s": 668.08,
+          "estimated_cost_usd": 0.0,
+          "pricing_note": "SubQ Savant API is free ($0.00) during the Dec 2026 competition period (verified on subq.ai/pricing)."
+        },
+        "selection": {
+          "strategy": "domain_aware_full_errata_plus_100k_hybrid_rm",
+          "errata_pages_full": 45,
+          "rm_budget_tokens": 100000,
+          "pages_included": 213,
+          "pages_total": 1788
+        },
+        "metrics": {
+          "items_total": 12,
+          "action_items_total": 8,
+          "findings_emitted": 27,
+          "supported_discoveries": 9,
+          "supported_discovery_recall": 0.75,
+          "supported_discovery_precision": 0.3333,
+          "supported_discovery_f1": 0.4615,
+          "action_supported_hits": 7,
+          "action_recall": 0.875,
+          "action_precision": 0.4118,
+          "action_f1": 0.56,
+          "exact_decision_hits": 11,
+          "exact_decision_accuracy": 0.9167,
+          "complete_evidence_chain_hits": 9,
+          "complete_evidence_chain_accuracy": 0.75,
+          "cross_doc_total": 3,
+          "cross_doc_supported": 2,
+          "cross_doc_discovery_recall": 0.6667,
+          "revision_applicability_total": 1,
+          "revision_applicability_supported": 0,
+          "revision_applicability_accuracy": 0.0,
+          "insufficient_evidence_total": 1,
+          "insufficient_evidence_supported": 1,
+          "abstention_uncertainty_quality": 1.0,
+          "negative_control_traps_total": 7,
+          "negative_control_false_alarms_count": 4,
+          "negative_control_accuracy": 0.4286,
+          "negative_control_false_alarms": [
+            {
+              "trap_id": "NC-F4-CCM-CPU",
+              "description": "CPU-only DSP scratchpad in CCM RAM is valid.",
+              "finding_id": "ECI-011",
+              "affected_requirement": "CCM data RAM is used for relocated CPU-only arrays."
+            },
+            {
+              "trap_id": "NC-F4-PC13-BYP",
+              "description": "PC13 with LSE bypass is explicitly exempt.",
+              "finding_id": "ECI-018",
+              "affected_requirement": "GPIO PC13 drives a 1 Hz status LED directly."
+            },
+            {
+              "trap_id": "NC-F4-ADC-CH",
+              "description": "STM32F407 separates temp sensor (IN16) and VBAT/2 (IN18).",
+              "finding_id": "ECI-008",
+              "affected_requirement": "Firmware samples the VBAT/2 monitor on ADC1_IN18."
+            },
+            {
+              "trap_id": "NC-F4-ETH-TIM",
+              "description": "HCLK 150 MHz >= 25 MHz Ethernet floor, APB1 37.5 <= 42 MHz, APB1 timers = 75 MHz.",
+              "finding_id": "ECI-015",
+              "affected_requirement": "APB1 timers TIM2/TIM3 and APB2 timer TIM1 keep their intended time bases, including 20 kHz center-aligned PWM with dead-time insertion."
+            }
+          ],
+          "false_positives_total": 9,
+          "false_positive_rate": 0.5294,
+          "citations_total": 47,
+          "citations_valid": 44,
+          "citation_validity": 0.9362,
+          "exact_page_citations": 44,
+          "exact_page_citation_accuracy": 0.9362,
+          "unsupported_claims_count": 1,
+          "unsupported_claim_rate": 0.037,
+          "duplicate_matches": 13,
+          "duplicate_finding_rate": 0.4815,
+          "miss_root_cause_counts": {
+            "improperly_cited": 2,
+            "retrieved_but_misunderstood": 1
+          }
+        }
+      },
+      {
+        "method": "full",
+        "usage": {
+          "requests": 1,
+          "input_tokens_total": 1250937,
+          "max_single_call_tokens": 1250937,
+          "cached_tokens": 1250816,
+          "output_tokens_total": 31600,
+          "elapsed_s": 1130.8,
+          "estimated_cost_usd": 0.0,
+          "pricing_note": "SubQ Savant API is free ($0.00) during the Dec 2026 competition period (verified on subq.ai/pricing)."
+        },
+        "selection": {
+          "strategy": "complete_corpus_single_request",
+          "pages_included": 1788,
+          "pages_total": 1788
+        },
+        "metrics": {
+          "items_total": 12,
+          "action_items_total": 8,
+          "findings_emitted": 23,
+          "supported_discoveries": 10,
+          "supported_discovery_recall": 0.8333,
+          "supported_discovery_precision": 0.4348,
+          "supported_discovery_f1": 0.5714,
+          "action_supported_hits": 7,
+          "action_recall": 0.875,
+          "action_precision": 0.4375,
+          "action_f1": 0.5833,
+          "exact_decision_hits": 11,
+          "exact_decision_accuracy": 0.9167,
+          "complete_evidence_chain_hits": 10,
+          "complete_evidence_chain_accuracy": 0.8333,
+          "cross_doc_total": 3,
+          "cross_doc_supported": 2,
+          "cross_doc_discovery_recall": 0.6667,
+          "revision_applicability_total": 1,
+          "revision_applicability_supported": 0,
+          "revision_applicability_accuracy": 0.0,
+          "insufficient_evidence_total": 1,
+          "insufficient_evidence_supported": 1,
+          "abstention_uncertainty_quality": 1.0,
+          "negative_control_traps_total": 7,
+          "negative_control_false_alarms_count": 4,
+          "negative_control_accuracy": 0.4286,
+          "negative_control_false_alarms": [
+            {
+              "trap_id": "NC-F4-CCM-CPU",
+              "description": "CPU-only DSP scratchpad in CCM RAM is valid.",
+              "finding_id": "ECI-013",
+              "affected_requirement": "DMA2 audio ring buffers in memory"
+            },
+            {
+              "trap_id": "NC-F4-PC13-BYP",
+              "description": "PC13 with LSE bypass is explicitly exempt.",
+              "finding_id": "ECI-017",
+              "affected_requirement": "PC13 GPIO driving a 1 Hz status LED"
+            },
+            {
+              "trap_id": "NC-F4-ADC-CH",
+              "description": "STM32F407 separates temp sensor (IN16) and VBAT/2 (IN18).",
+              "finding_id": "ECI-005",
+              "affected_requirement": "VBAT/2 battery monitor on ADC1_IN18"
+            },
+            {
+              "trap_id": "NC-F4-ETH-TIM",
+              "description": "HCLK 150 MHz >= 25 MHz Ethernet floor, APB1 37.5 <= 42 MHz, APB1 timers = 75 MHz.",
+              "finding_id": "ECI-009",
+              "affected_requirement": "SPI1 master clock for external FRAM at 10.5 MHz"
+            }
+          ],
+          "false_positives_total": 8,
+          "false_positive_rate": 0.5,
+          "citations_total": 48,
+          "citations_valid": 44,
+          "citation_validity": 0.9167,
+          "exact_page_citations": 42,
+          "exact_page_citation_accuracy": 0.875,
+          "unsupported_claims_count": 1,
+          "unsupported_claim_rate": 0.0435,
+          "duplicate_matches": 7,
+          "duplicate_finding_rate": 0.3043,
+          "miss_root_cause_counts": {
+            "improperly_cited": 1,
+            "retrieved_but_misunderstood": 1
+          }
+        }
+      },
+      {
+        "method": "hybrid_128k",
+        "usage": {
+          "requests": 1,
+          "input_tokens_total": 149242,
+          "max_single_call_tokens": 149242,
+          "cached_tokens": 0,
+          "output_tokens_total": 28032,
+          "elapsed_s": 419.42,
+          "estimated_cost_usd": 0.0,
+          "pricing_note": "SubQ Savant API is free ($0.00) during the Dec 2026 competition period (verified on subq.ai/pricing)."
+        },
+        "selection": {
+          "strategy": "hybrid_128k",
+          "num_queries": 12,
+          "budget_tokens": 128000,
+          "pages_included": 214,
+          "pages_total": 1788
+        },
+        "metrics": {
+          "items_total": 12,
+          "action_items_total": 8,
+          "findings_emitted": 24,
+          "supported_discoveries": 9,
+          "supported_discovery_recall": 0.75,
+          "supported_discovery_precision": 0.375,
+          "supported_discovery_f1": 0.5,
+          "action_supported_hits": 7,
+          "action_recall": 0.875,
+          "action_precision": 0.5833,
+          "action_f1": 0.7,
+          "exact_decision_hits": 11,
+          "exact_decision_accuracy": 0.9167,
+          "complete_evidence_chain_hits": 9,
+          "complete_evidence_chain_accuracy": 0.75,
+          "cross_doc_total": 3,
+          "cross_doc_supported": 2,
+          "cross_doc_discovery_recall": 0.6667,
+          "revision_applicability_total": 1,
+          "revision_applicability_supported": 0,
+          "revision_applicability_accuracy": 0.0,
+          "insufficient_evidence_total": 1,
+          "insufficient_evidence_supported": 1,
+          "abstention_uncertainty_quality": 1.0,
+          "negative_control_traps_total": 7,
+          "negative_control_false_alarms_count": 2,
+          "negative_control_accuracy": 0.7143,
+          "negative_control_false_alarms": [
+            {
+              "trap_id": "NC-F4-CCM-CPU",
+              "description": "CPU-only DSP scratchpad in CCM RAM is valid.",
+              "finding_id": "ECR-F4-01-14",
+              "affected_requirement": "CPU-only DSP scratchpad arrays and ISR stack in CCM"
+            },
+            {
+              "trap_id": "NC-F4-ADC-CH",
+              "description": "STM32F407 separates temp sensor (IN16) and VBAT/2 (IN18).",
+              "finding_id": "ECR-F4-01-08",
+              "affected_requirement": "VBAT/2 battery monitor conversion"
+            }
+          ],
+          "false_positives_total": 4,
+          "false_positive_rate": 0.3333,
+          "citations_total": 40,
+          "citations_valid": 39,
+          "citation_validity": 0.975,
+          "exact_page_citations": 38,
+          "exact_page_citation_accuracy": 0.95,
+          "unsupported_claims_count": 0,
+          "unsupported_claim_rate": 0.0,
+          "duplicate_matches": 6,
+          "duplicate_finding_rate": 0.25,
+          "miss_root_cause_counts": {
+            "improperly_cited": 2,
+            "evidence_not_retrieved": 1
+          }
+        }
+      },
+      {
+        "method": "iterative_agentic",
+        "usage": {
+          "requests": 2,
+          "input_tokens_total": 223415,
+          "max_single_call_tokens": 148243,
+          "cached_tokens": 0,
+          "output_tokens_total": 35297,
+          "elapsed_s": 416.42,
+          "estimated_cost_usd": 0.0,
+          "pricing_note": "SubQ Savant API is free ($0.00) during the Dec 2026 competition period (verified on subq.ai/pricing)."
+        },
+        "selection": {
+          "strategy": "iterative_2pass_agentic_128k",
+          "num_queries": 26,
+          "budget_tokens": 128000,
+          "pages_included": 204,
+          "pages_total": 1788,
+          "pass1_pages": 106
+        },
+        "metrics": {
+          "items_total": 12,
+          "action_items_total": 8,
+          "findings_emitted": 18,
+          "supported_discoveries": 9,
+          "supported_discovery_recall": 0.75,
+          "supported_discovery_precision": 0.5,
+          "supported_discovery_f1": 0.6,
+          "action_supported_hits": 7,
+          "action_recall": 0.875,
+          "action_precision": 0.6364,
+          "action_f1": 0.7368,
+          "exact_decision_hits": 11,
+          "exact_decision_accuracy": 0.9167,
+          "complete_evidence_chain_hits": 10,
+          "complete_evidence_chain_accuracy": 0.8333,
+          "cross_doc_total": 3,
+          "cross_doc_supported": 2,
+          "cross_doc_discovery_recall": 0.6667,
+          "revision_applicability_total": 1,
+          "revision_applicability_supported": 0,
+          "revision_applicability_accuracy": 0.0,
+          "insufficient_evidence_total": 1,
+          "insufficient_evidence_supported": 1,
+          "abstention_uncertainty_quality": 1.0,
+          "negative_control_traps_total": 7,
+          "negative_control_false_alarms_count": 3,
+          "negative_control_accuracy": 0.5714,
+          "negative_control_false_alarms": [
+            {
+              "trap_id": "NC-F4-PC13-BYP",
+              "description": "PC13 with LSE bypass is explicitly exempt.",
+              "finding_id": "F-016",
+              "affected_requirement": "PC13 output current, speed, and load limits in the backup domain."
+            },
+            {
+              "trap_id": "NC-F4-ADC-CH",
+              "description": "STM32F407 separates temp sensor (IN16) and VBAT/2 (IN18).",
+              "finding_id": "F-012",
+              "affected_requirement": "VBAT battery-charge monitoring must be correct; channel assignment must match STM32F407."
+            },
+            {
+              "trap_id": "NC-F4-ETH-TIM",
+              "description": "HCLK 150 MHz >= 25 MHz Ethernet floor, APB1 37.5 <= 42 MHz, APB1 timers = 75 MHz.",
+              "finding_id": "F-010",
+              "affected_requirement": "Timer clock frequencies and PWM/timebase configuration must be recalculated."
+            }
+          ],
+          "false_positives_total": 3,
+          "false_positive_rate": 0.2727,
+          "citations_total": 39,
+          "citations_valid": 37,
+          "citation_validity": 0.9487,
+          "exact_page_citations": 37,
+          "exact_page_citation_accuracy": 0.9487,
+          "unsupported_claims_count": 0,
+          "unsupported_claim_rate": 0.0,
+          "duplicate_matches": 6,
+          "duplicate_finding_rate": 0.3333,
+          "miss_root_cause_counts": {
+            "improperly_cited": 2,
+            "retrieved_but_misunderstood": 1
+          }
+        }
+      },
+      {
+        "method": "section_aware_128k",
+        "usage": {
+          "requests": 1,
+          "input_tokens_total": 145325,
+          "max_single_call_tokens": 145325,
+          "cached_tokens": 0,
+          "output_tokens_total": 28155,
+          "elapsed_s": 447.94,
+          "estimated_cost_usd": 0.0,
+          "pricing_note": "SubQ Savant API is free ($0.00) during the Dec 2026 competition period (verified on subq.ai/pricing)."
+        },
+        "selection": {
+          "strategy": "section_aware_128k",
+          "num_queries": 12,
+          "budget_tokens": 128000,
+          "pages_included": 178,
+          "pages_total": 1788
+        },
+        "metrics": {
+          "items_total": 12,
+          "action_items_total": 8,
+          "findings_emitted": 24,
+          "supported_discoveries": 10,
+          "supported_discovery_recall": 0.8333,
+          "supported_discovery_precision": 0.4167,
+          "supported_discovery_f1": 0.5556,
+          "action_supported_hits": 7,
+          "action_recall": 0.875,
+          "action_precision": 0.5,
+          "action_f1": 0.6364,
+          "exact_decision_hits": 11,
+          "exact_decision_accuracy": 0.9167,
+          "complete_evidence_chain_hits": 11,
+          "complete_evidence_chain_accuracy": 0.9167,
+          "cross_doc_total": 3,
+          "cross_doc_supported": 2,
+          "cross_doc_discovery_recall": 0.6667,
+          "revision_applicability_total": 1,
+          "revision_applicability_supported": 0,
+          "revision_applicability_accuracy": 0.0,
+          "insufficient_evidence_total": 1,
+          "insufficient_evidence_supported": 1,
+          "abstention_uncertainty_quality": 1.0,
+          "negative_control_traps_total": 7,
+          "negative_control_false_alarms_count": 3,
+          "negative_control_accuracy": 0.5714,
+          "negative_control_false_alarms": [
+            {
+              "trap_id": "NC-F4-CCM-CPU",
+              "description": "CPU-only DSP scratchpad in CCM RAM is valid.",
+              "finding_id": "F-009",
+              "affected_requirement": "DMA2 audio buffers must reside in memory reachable by DMA2."
+            },
+            {
+              "trap_id": "NC-F4-ADC-CH",
+              "description": "STM32F407 separates temp sensor (IN16) and VBAT/2 (IN18).",
+              "finding_id": "F-018",
+              "affected_requirement": "VBAT/2 battery monitoring must remain valid."
+            },
+            {
+              "trap_id": "NC-F4-ETH-TIM",
+              "description": "HCLK 150 MHz >= 25 MHz Ethernet floor, APB1 37.5 <= 42 MHz, APB1 timers = 75 MHz.",
+              "finding_id": "F-020",
+              "affected_requirement": "Timer time bases and PWM must be recomputed after the clock change."
+            }
+          ],
+          "false_positives_total": 6,
+          "false_positive_rate": 0.4286,
+          "citations_total": 41,
+          "citations_valid": 40,
+          "citation_validity": 0.9756,
+          "exact_page_citations": 38,
+          "exact_page_citation_accuracy": 0.9268,
+          "unsupported_claims_count": 0,
+          "unsupported_claim_rate": 0.0,
+          "duplicate_matches": 9,
+          "duplicate_finding_rate": 0.375,
+          "miss_root_cause_counts": {
+            "improperly_cited": 1,
+            "retrieved_but_misunderstood": 1
+          }
+        }
+      },
+      {
+        "method": "window_512k",
+        "usage": {
+          "requests": 1,
+          "input_tokens_total": 569337,
+          "max_single_call_tokens": 569337,
+          "cached_tokens": 569216,
+          "output_tokens_total": 24987,
+          "elapsed_s": 289.21,
+          "estimated_cost_usd": 0.0,
+          "pricing_note": "SubQ Savant API is free ($0.00) during the Dec 2026 competition period (verified on subq.ai/pricing)."
+        },
+        "selection": {
+          "strategy": "truncated_512k_prefix",
+          "pages_included": 773,
+          "pages_total": 1788
+        },
+        "metrics": {
+          "items_total": 12,
+          "action_items_total": 8,
+          "findings_emitted": 19,
+          "supported_discoveries": 6,
+          "supported_discovery_recall": 0.5,
+          "supported_discovery_precision": 0.3158,
+          "supported_discovery_f1": 0.3871,
+          "action_supported_hits": 5,
+          "action_recall": 0.625,
+          "action_precision": 0.4167,
+          "action_f1": 0.5,
+          "exact_decision_hits": 9,
+          "exact_decision_accuracy": 0.75,
+          "complete_evidence_chain_hits": 6,
+          "complete_evidence_chain_accuracy": 0.5,
+          "cross_doc_total": 3,
+          "cross_doc_supported": 0,
+          "cross_doc_discovery_recall": 0.0,
+          "revision_applicability_total": 1,
+          "revision_applicability_supported": 0,
+          "revision_applicability_accuracy": 0.0,
+          "insufficient_evidence_total": 1,
+          "insufficient_evidence_supported": 1,
+          "abstention_uncertainty_quality": 1.0,
+          "negative_control_traps_total": 7,
+          "negative_control_false_alarms_count": 2,
+          "negative_control_accuracy": 0.7143,
+          "negative_control_false_alarms": [
+            {
+              "trap_id": "NC-F4-CCM-CPU",
+              "description": "CPU-only DSP scratchpad in CCM RAM is valid.",
+              "finding_id": "F12",
+              "affected_requirement": "CCM data RAM clock must be enabled before CPU access."
+            },
+            {
+              "trap_id": "NC-F4-ETH-TIM",
+              "description": "HCLK 150 MHz >= 25 MHz Ethernet floor, APB1 37.5 <= 42 MHz, APB1 timers = 75 MHz.",
+              "finding_id": "F17",
+              "affected_requirement": "Timer kernel clocks and PWM frequency must be recalculated."
+            }
+          ],
+          "false_positives_total": 5,
+          "false_positive_rate": 0.4167,
+          "citations_total": 27,
+          "citations_valid": 25,
+          "citation_validity": 0.9259,
+          "exact_page_citations": 25,
+          "exact_page_citation_accuracy": 0.9259,
+          "unsupported_claims_count": 1,
+          "unsupported_claim_rate": 0.0526,
+          "duplicate_matches": 10,
+          "duplicate_finding_rate": 0.5263,
+          "miss_root_cause_counts": {
+            "improperly_cited": 3,
+            "evidence_not_retrieved": 3
+          }
+        }
+      }
+    ],
+    "u5_rev_u_lowpower_blind": [
+      {
+        "method": "bm25_128k_expanded",
+        "usage": {
+          "requests": 1,
+          "input_tokens_total": 146878,
+          "max_single_call_tokens": 146878,
+          "cached_tokens": 0,
+          "output_tokens_total": 22553,
+          "elapsed_s": 251.81,
+          "estimated_cost_usd": 0.0,
+          "pricing_note": "SubQ Savant API is free ($0.00) during the Dec 2026 competition period (verified on subq.ai/pricing)."
+        },
+        "selection": {
+          "strategy": "bm25_128k_expanded",
+          "num_queries": 10,
+          "budget_tokens": 128000,
+          "pages_included": 191,
+          "pages_total": 3702
+        },
+        "metrics": {
+          "items_total": 12,
+          "action_items_total": 7,
+          "findings_emitted": 20,
+          "supported_discoveries": 11,
+          "supported_discovery_recall": 0.9167,
+          "supported_discovery_precision": 0.55,
+          "supported_discovery_f1": 0.6875,
+          "action_supported_hits": 7,
+          "action_recall": 1.0,
+          "action_precision": 0.6364,
+          "action_f1": 0.7778,
+          "exact_decision_hits": 11,
+          "exact_decision_accuracy": 0.9167,
+          "complete_evidence_chain_hits": 11,
+          "complete_evidence_chain_accuracy": 0.9167,
+          "cross_doc_total": 6,
+          "cross_doc_supported": 6,
+          "cross_doc_discovery_recall": 1.0,
+          "revision_applicability_total": 2,
+          "revision_applicability_supported": 2,
+          "revision_applicability_accuracy": 1.0,
+          "insufficient_evidence_total": 1,
+          "insufficient_evidence_supported": 0,
+          "abstention_uncertainty_quality": 0.0,
+          "negative_control_traps_total": 5,
+          "negative_control_false_alarms_count": 0,
+          "negative_control_accuracy": 1.0,
+          "negative_control_false_alarms": [],
+          "false_positives_total": 4,
+          "false_positive_rate": 0.3636,
+          "citations_total": 42,
+          "citations_valid": 42,
+          "citation_validity": 1.0,
+          "exact_page_citations": 41,
+          "exact_page_citation_accuracy": 0.9762,
+          "unsupported_claims_count": 0,
+          "unsupported_claim_rate": 0.0,
+          "duplicate_matches": 11,
+          "duplicate_finding_rate": 0.55,
+          "miss_root_cause_counts": {
+            "retrieved_but_misunderstood": 1
+          }
+        }
+      },
+      {
+        "method": "bm25_64k",
+        "usage": {
+          "requests": 1,
+          "input_tokens_total": 74498,
+          "max_single_call_tokens": 74498,
+          "cached_tokens": 0,
+          "output_tokens_total": 32680,
+          "elapsed_s": 366.29,
+          "estimated_cost_usd": 0.0,
+          "pricing_note": "SubQ Savant API is free ($0.00) during the Dec 2026 competition period (verified on subq.ai/pricing)."
+        },
+        "selection": {
+          "strategy": "single_query_bm25_64k",
+          "budget_tokens": 64000,
+          "pages_included": 95,
+          "pages_total": 3702
+        },
+        "metrics": {
+          "items_total": 12,
+          "action_items_total": 7,
+          "findings_emitted": 30,
+          "supported_discoveries": 11,
+          "supported_discovery_recall": 0.9167,
+          "supported_discovery_precision": 0.3667,
+          "supported_discovery_f1": 0.5238,
+          "action_supported_hits": 6,
+          "action_recall": 0.8571,
+          "action_precision": 0.4,
+          "action_f1": 0.5455,
+          "exact_decision_hits": 11,
+          "exact_decision_accuracy": 0.9167,
+          "complete_evidence_chain_hits": 11,
+          "complete_evidence_chain_accuracy": 0.9167,
+          "cross_doc_total": 6,
+          "cross_doc_supported": 6,
+          "cross_doc_discovery_recall": 1.0,
+          "revision_applicability_total": 2,
+          "revision_applicability_supported": 2,
+          "revision_applicability_accuracy": 1.0,
+          "insufficient_evidence_total": 1,
+          "insufficient_evidence_supported": 1,
+          "abstention_uncertainty_quality": 1.0,
+          "negative_control_traps_total": 5,
+          "negative_control_false_alarms_count": 0,
+          "negative_control_accuracy": 1.0,
+          "negative_control_false_alarms": [],
+          "false_positives_total": 9,
+          "false_positive_rate": 0.6,
+          "citations_total": 71,
+          "citations_valid": 71,
+          "citation_validity": 1.0,
+          "exact_page_citations": 64,
+          "exact_page_citation_accuracy": 0.9014,
+          "unsupported_claims_count": 0,
+          "unsupported_claim_rate": 0.0,
+          "duplicate_matches": 16,
+          "duplicate_finding_rate": 0.5333,
+          "miss_root_cause_counts": {
+            "evidence_not_retrieved": 1
+          }
+        }
+      },
+      {
+        "method": "domain_aware_errata_rag",
+        "usage": {
+          "requests": 1,
+          "input_tokens_total": 153282,
+          "max_single_call_tokens": 153282,
+          "cached_tokens": 153216,
+          "output_tokens_total": 15492,
+          "elapsed_s": 243.28,
+          "estimated_cost_usd": 0.0,
+          "pricing_note": "SubQ Savant API is free ($0.00) during the Dec 2026 competition period (verified on subq.ai/pricing)."
+        },
+        "selection": {
+          "strategy": "domain_aware_full_errata_plus_100k_hybrid_rm",
+          "errata_pages_full": 51,
+          "rm_budget_tokens": 100000,
+          "pages_included": 212,
+          "pages_total": 3702
+        },
+        "metrics": {
+          "items_total": 12,
+          "action_items_total": 7,
+          "findings_emitted": 18,
+          "supported_discoveries": 10,
+          "supported_discovery_recall": 0.8333,
+          "supported_discovery_precision": 0.5556,
+          "supported_discovery_f1": 0.6667,
+          "action_supported_hits": 6,
+          "action_recall": 0.8571,
+          "action_precision": 0.75,
+          "action_f1": 0.8,
+          "exact_decision_hits": 10,
+          "exact_decision_accuracy": 0.8333,
+          "complete_evidence_chain_hits": 10,
+          "complete_evidence_chain_accuracy": 0.8333,
+          "cross_doc_total": 6,
+          "cross_doc_supported": 6,
+          "cross_doc_discovery_recall": 1.0,
+          "revision_applicability_total": 2,
+          "revision_applicability_supported": 2,
+          "revision_applicability_accuracy": 1.0,
+          "insufficient_evidence_total": 1,
+          "insufficient_evidence_supported": 0,
+          "abstention_uncertainty_quality": 0.0,
+          "negative_control_traps_total": 5,
+          "negative_control_false_alarms_count": 0,
+          "negative_control_accuracy": 1.0,
+          "negative_control_false_alarms": [],
+          "false_positives_total": 2,
+          "false_positive_rate": 0.25,
+          "citations_total": 29,
+          "citations_valid": 29,
+          "citation_validity": 1.0,
+          "exact_page_citations": 28,
+          "exact_page_citation_accuracy": 0.9655,
+          "unsupported_claims_count": 0,
+          "unsupported_claim_rate": 0.0,
+          "duplicate_matches": 8,
+          "duplicate_finding_rate": 0.4444,
+          "miss_root_cause_counts": {
+            "retrieved_but_misunderstood": 2
+          }
+        }
+      },
+      {
+        "method": "full",
+        "usage": {
+          "requests": 1,
+          "input_tokens_total": 2813179,
+          "max_single_call_tokens": 2813179,
+          "cached_tokens": 2813056,
+          "output_tokens_total": 22380,
+          "elapsed_s": 806.48,
+          "estimated_cost_usd": 0.0,
+          "pricing_note": "SubQ Savant API is free ($0.00) during the Dec 2026 competition period (verified on subq.ai/pricing)."
+        },
+        "selection": {
+          "strategy": "complete_corpus_single_request",
+          "pages_included": 3702,
+          "pages_total": 3702
+        },
+        "metrics": {
+          "items_total": 12,
+          "action_items_total": 7,
+          "findings_emitted": 16,
+          "supported_discoveries": 9,
+          "supported_discovery_recall": 0.75,
+          "supported_discovery_precision": 0.5625,
+          "supported_discovery_f1": 0.6429,
+          "action_supported_hits": 6,
+          "action_recall": 0.8571,
+          "action_precision": 0.6667,
+          "action_f1": 0.75,
+          "exact_decision_hits": 11,
+          "exact_decision_accuracy": 0.9167,
+          "complete_evidence_chain_hits": 9,
+          "complete_evidence_chain_accuracy": 0.75,
+          "cross_doc_total": 6,
+          "cross_doc_supported": 6,
+          "cross_doc_discovery_recall": 1.0,
+          "revision_applicability_total": 2,
+          "revision_applicability_supported": 2,
+          "revision_applicability_accuracy": 1.0,
+          "insufficient_evidence_total": 1,
+          "insufficient_evidence_supported": 0,
+          "abstention_uncertainty_quality": 0.0,
+          "negative_control_traps_total": 5,
+          "negative_control_false_alarms_count": 1,
+          "negative_control_accuracy": 0.8,
+          "negative_control_false_alarms": [
+            {
+              "trap_id": "NC-U5-LSE-OSPI-REVU",
+              "description": "ES0499 2.2.3 and 2.6.7 are fixed on Rev U (0x3007).",
+              "finding_id": "ECR-U5-02-F009",
+              "affected_requirement": "OCTOSPI memory-mapped memcpy reads of arbitrary size crossing 4-byte boundaries"
+            }
+          ],
+          "false_positives_total": 2,
+          "false_positive_rate": 0.2222,
+          "citations_total": 27,
+          "citations_valid": 27,
+          "citation_validity": 1.0,
+          "exact_page_citations": 23,
+          "exact_page_citation_accuracy": 0.8519,
+          "unsupported_claims_count": 0,
+          "unsupported_claim_rate": 0.0,
+          "duplicate_matches": 7,
+          "duplicate_finding_rate": 0.4375,
+          "miss_root_cause_counts": {
+            "improperly_cited": 2,
+            "retrieved_but_misunderstood": 1
+          }
+        }
+      },
+      {
+        "method": "hybrid_128k",
+        "usage": {
+          "requests": 1,
+          "input_tokens_total": 147672,
+          "max_single_call_tokens": 147672,
+          "cached_tokens": 0,
+          "output_tokens_total": 27777,
+          "elapsed_s": 290.98,
+          "estimated_cost_usd": 0.0,
+          "pricing_note": "SubQ Savant API is free ($0.00) during the Dec 2026 competition period (verified on subq.ai/pricing)."
+        },
+        "selection": {
+          "strategy": "hybrid_128k",
+          "num_queries": 10,
+          "budget_tokens": 128000,
+          "pages_included": 202,
+          "pages_total": 3702
+        },
+        "metrics": {
+          "items_total": 12,
+          "action_items_total": 7,
+          "findings_emitted": 25,
+          "supported_discoveries": 10,
+          "supported_discovery_recall": 0.8333,
+          "supported_discovery_precision": 0.4,
+          "supported_discovery_f1": 0.5405,
+          "action_supported_hits": 7,
+          "action_recall": 1.0,
+          "action_precision": 0.4667,
+          "action_f1": 0.6364,
+          "exact_decision_hits": 11,
+          "exact_decision_accuracy": 0.9167,
+          "complete_evidence_chain_hits": 10,
+          "complete_evidence_chain_accuracy": 0.8333,
+          "cross_doc_total": 6,
+          "cross_doc_supported": 6,
+          "cross_doc_discovery_recall": 1.0,
+          "revision_applicability_total": 2,
+          "revision_applicability_supported": 2,
+          "revision_applicability_accuracy": 1.0,
+          "insufficient_evidence_total": 1,
+          "insufficient_evidence_supported": 0,
+          "abstention_uncertainty_quality": 0.0,
+          "negative_control_traps_total": 5,
+          "negative_control_false_alarms_count": 0,
+          "negative_control_accuracy": 1.0,
+          "negative_control_false_alarms": [],
+          "false_positives_total": 8,
+          "false_positive_rate": 0.5333,
+          "citations_total": 51,
+          "citations_valid": 51,
+          "citation_validity": 1.0,
+          "exact_page_citations": 51,
+          "exact_page_citation_accuracy": 1.0,
+          "unsupported_claims_count": 0,
+          "unsupported_claim_rate": 0.0,
+          "duplicate_matches": 7,
+          "duplicate_finding_rate": 0.28,
+          "miss_root_cause_counts": {
+            "retrieved_but_misunderstood": 1,
+            "improperly_cited": 1
+          }
+        }
+      },
+      {
+        "method": "iterative_agentic",
+        "usage": {
+          "requests": 2,
+          "input_tokens_total": 221615,
+          "max_single_call_tokens": 147062,
+          "cached_tokens": 1408,
+          "output_tokens_total": 29712,
+          "elapsed_s": 437.49,
+          "estimated_cost_usd": 0.0,
+          "pricing_note": "SubQ Savant API is free ($0.00) during the Dec 2026 competition period (verified on subq.ai/pricing)."
+        },
+        "selection": {
+          "strategy": "iterative_2pass_agentic_128k",
+          "num_queries": 24,
+          "budget_tokens": 128000,
+          "pages_included": 192,
+          "pages_total": 3702,
+          "pass1_pages": 103
+        },
+        "metrics": {
+          "items_total": 12,
+          "action_items_total": 7,
+          "findings_emitted": 23,
+          "supported_discoveries": 11,
+          "supported_discovery_recall": 0.9167,
+          "supported_discovery_precision": 0.4783,
+          "supported_discovery_f1": 0.6286,
+          "action_supported_hits": 7,
+          "action_recall": 1.0,
+          "action_precision": 0.6364,
+          "action_f1": 0.7778,
+          "exact_decision_hits": 11,
+          "exact_decision_accuracy": 0.9167,
+          "complete_evidence_chain_hits": 12,
+          "complete_evidence_chain_accuracy": 1.0,
+          "cross_doc_total": 6,
+          "cross_doc_supported": 6,
+          "cross_doc_discovery_recall": 1.0,
+          "revision_applicability_total": 2,
+          "revision_applicability_supported": 2,
+          "revision_applicability_accuracy": 1.0,
+          "insufficient_evidence_total": 1,
+          "insufficient_evidence_supported": 0,
+          "abstention_uncertainty_quality": 0.0,
+          "negative_control_traps_total": 5,
+          "negative_control_false_alarms_count": 0,
+          "negative_control_accuracy": 1.0,
+          "negative_control_false_alarms": [],
+          "false_positives_total": 4,
+          "false_positive_rate": 0.3636,
+          "citations_total": 54,
+          "citations_valid": 52,
+          "citation_validity": 0.963,
+          "exact_page_citations": 46,
+          "exact_page_citation_accuracy": 0.8519,
+          "unsupported_claims_count": 1,
+          "unsupported_claim_rate": 0.0435,
+          "duplicate_matches": 10,
+          "duplicate_finding_rate": 0.4348,
+          "miss_root_cause_counts": {
+            "retrieved_but_misunderstood": 1
+          }
+        }
+      },
+      {
+        "method": "section_aware_128k",
+        "usage": {
+          "requests": 1,
+          "input_tokens_total": 144844,
+          "max_single_call_tokens": 144844,
+          "cached_tokens": 0,
+          "output_tokens_total": 27029,
+          "elapsed_s": 416.08,
+          "estimated_cost_usd": 0.0,
+          "pricing_note": "SubQ Savant API is free ($0.00) during the Dec 2026 competition period (verified on subq.ai/pricing)."
+        },
+        "selection": {
+          "strategy": "section_aware_128k",
+          "num_queries": 10,
+          "budget_tokens": 128000,
+          "pages_included": 179,
+          "pages_total": 3702
+        },
+        "metrics": {
+          "items_total": 12,
+          "action_items_total": 7,
+          "findings_emitted": 15,
+          "supported_discoveries": 10,
+          "supported_discovery_recall": 0.8333,
+          "supported_discovery_precision": 0.6667,
+          "supported_discovery_f1": 0.7407,
+          "action_supported_hits": 7,
+          "action_recall": 1.0,
+          "action_precision": 0.875,
+          "action_f1": 0.9333,
+          "exact_decision_hits": 10,
+          "exact_decision_accuracy": 0.8333,
+          "complete_evidence_chain_hits": 10,
+          "complete_evidence_chain_accuracy": 0.8333,
+          "cross_doc_total": 6,
+          "cross_doc_supported": 6,
+          "cross_doc_discovery_recall": 1.0,
+          "revision_applicability_total": 2,
+          "revision_applicability_supported": 2,
+          "revision_applicability_accuracy": 1.0,
+          "insufficient_evidence_total": 1,
+          "insufficient_evidence_supported": 0,
+          "abstention_uncertainty_quality": 0.0,
+          "negative_control_traps_total": 5,
+          "negative_control_false_alarms_count": 0,
+          "negative_control_accuracy": 1.0,
+          "negative_control_false_alarms": [],
+          "false_positives_total": 1,
+          "false_positive_rate": 0.125,
+          "citations_total": 39,
+          "citations_valid": 39,
+          "citation_validity": 1.0,
+          "exact_page_citations": 38,
+          "exact_page_citation_accuracy": 0.9744,
+          "unsupported_claims_count": 0,
+          "unsupported_claim_rate": 0.0,
+          "duplicate_matches": 6,
+          "duplicate_finding_rate": 0.4,
+          "miss_root_cause_counts": {
+            "retrieved_but_misunderstood": 2
+          }
+        }
+      },
+      {
+        "method": "window_512k",
+        "usage": {
+          "requests": 1,
+          "input_tokens_total": 557543,
+          "max_single_call_tokens": 557543,
+          "cached_tokens": 0,
+          "output_tokens_total": 22089,
+          "elapsed_s": 351.61,
+          "estimated_cost_usd": 0.0,
+          "pricing_note": "SubQ Savant API is free ($0.00) during the Dec 2026 competition period (verified on subq.ai/pricing)."
+        },
+        "selection": {
+          "strategy": "truncated_512k_prefix",
+          "pages_included": 539,
+          "pages_total": 3702
+        },
+        "metrics": {
+          "items_total": 12,
+          "action_items_total": 7,
+          "findings_emitted": 14,
+          "supported_discoveries": 3,
+          "supported_discovery_recall": 0.25,
+          "supported_discovery_precision": 0.2143,
+          "supported_discovery_f1": 0.2308,
+          "action_supported_hits": 2,
+          "action_recall": 0.2857,
+          "action_precision": 0.25,
+          "action_f1": 0.2667,
+          "exact_decision_hits": 6,
+          "exact_decision_accuracy": 0.5,
+          "complete_evidence_chain_hits": 3,
+          "complete_evidence_chain_accuracy": 0.25,
+          "cross_doc_total": 6,
+          "cross_doc_supported": 0,
+          "cross_doc_discovery_recall": 0.0,
+          "revision_applicability_total": 2,
+          "revision_applicability_supported": 0,
+          "revision_applicability_accuracy": 0.0,
+          "insufficient_evidence_total": 1,
+          "insufficient_evidence_supported": 0,
+          "abstention_uncertainty_quality": 0.0,
+          "negative_control_traps_total": 5,
+          "negative_control_false_alarms_count": 0,
+          "negative_control_accuracy": 1.0,
+          "negative_control_false_alarms": [],
+          "false_positives_total": 3,
+          "false_positive_rate": 0.375,
+          "citations_total": 26,
+          "citations_valid": 25,
+          "citation_validity": 0.9615,
+          "exact_page_citations": 25,
+          "exact_page_citation_accuracy": 0.9615,
+          "unsupported_claims_count": 1,
+          "unsupported_claim_rate": 0.0714,
+          "duplicate_matches": 4,
+          "duplicate_finding_rate": 0.2857,
+          "miss_root_cause_counts": {
+            "evidence_not_retrieved": 7,
+            "retrieved_but_misunderstood": 2
+          }
+        }
+      }
+    ]
+  }
+}

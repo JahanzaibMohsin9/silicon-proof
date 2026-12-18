@@ -1,0 +1,1226 @@
+{
+  "scenario_id": "f4_vdd20_blind",
+  "method": "hybrid_128k",
+  "model": "subq-savant-1.4",
+  "reasoning_effort": "low",
+  "timestamp_utc": "2026-12-18T16:55:33Z",
+  "selection": {
+    "strategy": "hybrid_128k",
+    "num_queries": 12,
+    "budget_tokens": 128000,
+    "pages_included": 214,
+    "pages_total": 1788
+  },
+  "usage": {
+    "requests": 1,
+    "input_tokens_total": 149242,
+    "max_single_call_tokens": 149242,
+    "cached_tokens": 0,
+    "output_tokens_total": 28032,
+    "elapsed_s": 419.42,
+    "estimated_cost_usd": 0.0,
+    "pricing_note": "SubQ Savant API is free ($0.00) during the Dec 2026 competition period (verified on subq.ai/pricing)."
+  },
+  "request_sha256": "fe267184202a6bc0979a03c521a612774ea5fa35eea33e6a728b83eac8725800",
+  "response_sha256": "a6cda0ac9e2a82d344403f422c93796bfc836b2f28fa7481b38bd836787ad8a3",
+  "raw_findings": [
+    {
+      "affected_requirement": "VDD/VDDA = 2.0 V nominal (1.8-2.1 V band)",
+      "applicability_condition": "STM32F407VGT6, VDD = VDDA = 2.0 V",
+      "citations": [
+        {
+          "doc_code": "RM0090",
+          "page": 116,
+          "quote": "The device requires a 1.8 to 3.6 V operating voltage supply (VDD)."
+        },
+        {
+          "doc_code": "RM0090",
+          "page": 116,
+          "quote": "VDDA and VSSA must be connected to VDD and VSS, respectively."
+        }
+      ],
+      "confidence": "high",
+      "decision": "UNAFFECTED_CONFIRMED",
+      "finding_id": "ECR-F4-01-01",
+      "original_assumption": "VDD and VDDA run at 3.3 V with PWR_CR.VOS = 1.",
+      "proposed_change": "Lower VDD and VDDA to 2.0 V nominal, 1.8-2.1 V band.",
+      "recommended_review": "Keep VDDA tied to VDD. Use the remaining findings for peripheral limits that are narrower than the 1.8-3.6 V core supply range.",
+      "unresolved_uncertainty": "Peripheral and I/O electrical limits at 2.0 V still require the device datasheet."
+    },
+    {
+      "affected_requirement": "FLASH_ACR wait states and ART prefetch setting at HCLK = 150 MHz, VDD = 2.0 V",
+      "applicability_condition": "1.8 V - 2.1 V voltage range; 140 MHz < HCLK <= 160 MHz",
+      "citations": [
+        {
+          "doc_code": "RM0090",
+          "page": 80,
+          "quote": "The prefetch buffer must be disabled when the supply voltage is below 2.1 V."
+        },
+        {
+          "doc_code": "RM0090",
+          "page": 81,
+          "quote": "7 WS (8 CPU cycles) - - 154 < HCLK \u2264 168 140 < HCLK \u2264 160"
+        }
+      ],
+      "confidence": "high",
+      "decision": "ACTION_REQUIRED",
+      "finding_id": "ECR-F4-01-02",
+      "original_assumption": "FLASH_ACR uses 5 wait states with ART prefetch enabled and instruction/data caches enabled.",
+      "proposed_change": "HCLK lowered to 150 MHz; VDD lowered to 2.0 V.",
+      "recommended_review": "At 150 MHz in the 1.8-2.1 V range, program LATENCY = 7 WS and clear PRFTEN before operating below 2.1 V. Re-check the cache configuration separately.",
+      "unresolved_uncertainty": "None for the wait-state count; exact cache behavior is covered by RM0090, not the datasheet."
+    },
+    {
+      "affected_requirement": "OTA Flash program/erase parallelism FLASH_CR.PSIZE = x32",
+      "applicability_condition": "VDD in 1.8 V - 2.1 V range, no external VPP",
+      "citations": [
+        {
+          "doc_code": "RM0090",
+          "page": 85,
+          "quote": "Voltage range 2.7 - 3.6 V \nwith External VPP\nVoltage range\n2.7 - 3.6 V\nVoltage range\n2.4 - 2.7 V\nVoltage range\n2.1 - 2.4 V\nVoltage range\n1.8 V - 2.1 V\nMax. \nparallelism size x64 x32 x16 x8\nPSIZE(1:0) 11 10 01 00"
+        }
+      ],
+      "confidence": "high",
+      "decision": "ACTION_REQUIRED",
+      "finding_id": "ECR-F4-01-03",
+      "original_assumption": "The OTA bootloader uses 32-bit word parallelism (PSIZE = 10, x32) from VDD with no external VPP.",
+      "proposed_change": "VDD lowered to 2.0 V.",
+      "recommended_review": "Use PSIZE = x8 at 2.0 V, or raise VDD above 2.1 V for x16 / above 2.4 V for x32. Adjust the programming access width to match.",
+      "unresolved_uncertainty": "None for the maximum parallelism; erase/program timing limits remain datasheet parameters."
+    },
+    {
+      "affected_requirement": "PVD early power-fail threshold PWR_CR.PLS = 011 (2.5 V)",
+      "applicability_condition": "VDD nominal 2.0 V, PVD enabled",
+      "citations": [
+        {
+          "doc_code": "RM0090",
+          "page": 142,
+          "quote": "011: 2.5 V"
+        },
+        {
+          "doc_code": "RM0090",
+          "page": 142,
+          "quote": "0: VDD is higher than the PVD threshold selected with the PLS[2:0] bits. \n1: VDD is lower than the PVD threshold selected with the PLS[2:0] bits."
+        }
+      ],
+      "confidence": "high",
+      "decision": "ACTION_REQUIRED",
+      "finding_id": "ECR-F4-01-04",
+      "original_assumption": "PVD is enabled at 2.5 V to generate an early power-fail interrupt.",
+      "proposed_change": "VDD lowered to 2.0 V.",
+      "recommended_review": "Reprogram PLS to a threshold below the 2.0 V rail, or remove the PVD early-warning function. Do not leave PLS = 011 because PVDO will indicate VDD below threshold during normal operation.",
+      "unresolved_uncertainty": "Exact PVD threshold tolerance and hysteresis are datasheet parameters."
+    },
+    {
+      "affected_requirement": "Brownout reset option byte BOR_LEV = 00 (BOR Level 3) at 2.0 V",
+      "applicability_condition": "VDD = 2.0 V, BOR_LEV = 00",
+      "citations": [
+        {
+          "doc_code": "RM0090",
+          "page": 125,
+          "quote": "For full details about BOR characteristics, refer to the \"Electrical characteristics\" section in the device datasheet."
+        },
+        {
+          "doc_code": "RM0090",
+          "page": 89,
+          "quote": "00: BOR Level 3 (VBOR3), brownout threshold level 3"
+        }
+      ],
+      "confidence": "medium",
+      "decision": "INSUFFICIENT_EVIDENCE",
+      "finding_id": "ECR-F4-01-05",
+      "original_assumption": "BOR Level 3 is used as the brownout threshold.",
+      "proposed_change": "VDD lowered to 2.0 V.",
+      "recommended_review": "Verify the BOR Level 3 threshold in the STM32F407 datasheet against the 2.0 V rail. If VBOR3 is above the rail, lower the BOR level or disable BOR.",
+      "unresolved_uncertainty": "RM0090 gives the BOR_LEV encoding but not the actual VBOR thresholds."
+    },
+    {
+      "affected_requirement": "SYSCFG I/O compensation cell enabled at 50/100 MHz GPIO speed",
+      "applicability_condition": "VDD = 2.0 V",
+      "citations": [
+        {
+          "doc_code": "RM0090",
+          "page": 291,
+          "quote": "The I/O compensation cell can be used only when the supply voltage ranges from 2.4 to 3.6 V."
+        }
+      ],
+      "confidence": "high",
+      "decision": "ACTION_REQUIRED",
+      "finding_id": "ECR-F4-01-06",
+      "original_assumption": "Firmware enables the compensation cell and polls READY = 1 at startup.",
+      "proposed_change": "VDD lowered to 2.0 V.",
+      "recommended_review": "Do not enable the compensation cell or wait for READY below 2.4 V. Either restore a >= 2.4 V rail or reduce GPIO speed settings and remove this startup dependency.",
+      "unresolved_uncertainty": "The maximum GPIO speed at 2.0 V is a datasheet parameter."
+    },
+    {
+      "affected_requirement": "ADC1 full rated conversion speed from VDDA = 2.0 V",
+      "applicability_condition": "VDDA = VDD = 2.0 V",
+      "citations": [
+        {
+          "doc_code": "RM0090",
+          "page": 390,
+          "quote": "ADC supply requirements: 2.4 V to 3.6 V at full speed and down to 1.8 V at slower speed"
+        },
+        {
+          "doc_code": "RM0090",
+          "page": 392,
+          "quote": "2.4 V \u2264VDDA \u2264VDD (3.6 V) for full speed\n1.8 V \u2264VDDA \u2264VDD (3.6 V) for reduced speed"
+        }
+      ],
+      "confidence": "high",
+      "decision": "ACTION_REQUIRED",
+      "finding_id": "ECR-F4-01-07",
+      "original_assumption": "ADC1 operates at full rated conversion speed from VDDA.",
+      "proposed_change": "VDDA lowered to 2.0 V.",
+      "recommended_review": "Reduce ADCCLK / resolution to the reduced-speed limits, or raise VDDA to at least 2.4 V for full speed. Keep VREF+ within the allowed range.",
+      "unresolved_uncertainty": "The exact maximum ADCCLK at 2.0 V is deferred to the device datasheet."
+    },
+    {
+      "affected_requirement": "VBAT/2 battery monitor conversion",
+      "applicability_condition": "VDD = VDDA = 2.0 V",
+      "citations": [
+        {
+          "doc_code": "ES0182",
+          "page": 12,
+          "quote": "If VDD = VDDA is lower than or equal to 2.4 V, the VBAT conversion correctness is not guaranteed in full temperature and voltage ranges."
+        },
+        {
+          "doc_code": "ES0182",
+          "page": 12,
+          "quote": "None. VDD = VDDA must be greater than 2.4 V."
+        }
+      ],
+      "confidence": "high",
+      "decision": "ACTION_REQUIRED",
+      "finding_id": "ECR-F4-01-08",
+      "original_assumption": "Firmware samples the VBAT/2 monitor on ADC1_IN18.",
+      "proposed_change": "VDD/VDDA lowered to 2.0 V.",
+      "recommended_review": "Raise VDD/VDDA above 2.4 V or disable/remove VBAT monitoring. There is no workaround at 2.0 V.",
+      "unresolved_uncertainty": "None in the errata statement; the exact ADC error is not specified."
+    },
+    {
+      "affected_requirement": "STM32F407 temperature sensor and VBAT channel mapping",
+      "applicability_condition": "STM32F40x / STM32F41x",
+      "citations": [
+        {
+          "doc_code": "RM0090",
+          "page": 393,
+          "quote": "For the STM32F40x and STM32F41x devices, the temperature sensor is internally connected to channel ADC1_IN16."
+        },
+        {
+          "doc_code": "RM0090",
+          "page": 416,
+          "quote": "VBAT/2 to the ADC1_IN18 input channel, on STM32F40xx and STM32F41xx devices"
+        }
+      ],
+      "confidence": "high",
+      "decision": "UNAFFECTED_CONFIRMED",
+      "finding_id": "ECR-F4-01-09",
+      "original_assumption": "Firmware samples ADC1_IN16 temperature and ADC1_IN18 VBAT/2 without a shared-channel collision.",
+      "proposed_change": "Supply voltage change only.",
+      "recommended_review": "The channel mapping itself is correct for STM32F407: no shared-channel collision exists. The separate 2.0 V VBAT accuracy limitation still applies.",
+      "unresolved_uncertainty": "None for the mapping."
+    },
+    {
+      "affected_requirement": "USB OTG FS clock from PLL48CLK",
+      "applicability_condition": "PLL48CLK changed from 48 MHz to 36 MHz",
+      "citations": [
+        {
+          "doc_code": "RM0090",
+          "page": 1231,
+          "quote": "The USB OTG FS receives the 48 MHz \u00b10.25% clock from the reset and clock controller (RCC), via an external quartz."
+        },
+        {
+          "doc_code": "RM0090",
+          "page": 218,
+          "quote": "The USB OTG FS clock (48 MHz), the random analog generator (RNG) clock (\u226448 MHz) and the SDIO clock (\u2264 48 MHz) which are coming from a specific output of PLL (PLL48CLK)"
+        }
+      ],
+      "confidence": "high",
+      "decision": "ACTION_REQUIRED",
+      "finding_id": "ECR-F4-01-10",
+      "original_assumption": "USB OTG FS diagnostics are clocked directly from PLL48CLK = 48 MHz.",
+      "proposed_change": "PLL48CLK changed to 36 MHz.",
+      "recommended_review": "Restore a 48 MHz \u00b10.25% clock for USB OTG FS, or disable the USB port. USB cannot run from 36 MHz.",
+      "unresolved_uncertainty": "None for the USB clock requirement."
+    },
+    {
+      "affected_requirement": "Hardware RNG clock and CECS behavior",
+      "applicability_condition": "HCLK = 150 MHz, RNG clock = 36 MHz",
+      "citations": [
+        {
+          "doc_code": "RM0090",
+          "page": 765,
+          "quote": "1: The RNG_CLK was not correctly detected (fRNG_CLK< fHCLK/16)"
+        },
+        {
+          "doc_code": "RM0090",
+          "page": 164,
+          "quote": "The SDIO and the random number generator need a frequency lower than or equal to 48 MHz to work correctly."
+        }
+      ],
+      "confidence": "high",
+      "decision": "UNAFFECTED_CONFIRMED",
+      "finding_id": "ECR-F4-01-11",
+      "original_assumption": "Hardware RNG generates nonces from PLL48CLK without expecting CECS errors.",
+      "proposed_change": "PLL48CLK changed to 36 MHz.",
+      "recommended_review": "At 150 MHz HCLK, HCLK/16 = 9.375 MHz. The 36 MHz RNG clock is both <= 48 MHz and above the clock-error threshold, so CECS is not expected.",
+      "unresolved_uncertainty": "RNG entropy quality is not evaluated here."
+    },
+    {
+      "affected_requirement": "Ethernet MAC DMA descriptor rings relocated to CCM data RAM",
+      "applicability_condition": "Ethernet DMA enabled; descriptors at 0x1000 0000",
+      "citations": [
+        {
+          "doc_code": "RM0090",
+          "page": 68,
+          "quote": "CCM (core coupled memory) mapped at address 0x1000 0000 and accessible only by the CPU through the D-bus."
+        },
+        {
+          "doc_code": "RM0090",
+          "page": 63,
+          "quote": "The targets of this bus are data memories: internal SRAMs (SRAM1, SRAM2, SRAM3), internal flash memory, and external memories through the FSMC/FMC."
+        }
+      ],
+      "confidence": "high",
+      "decision": "ACTION_REQUIRED",
+      "finding_id": "ECR-F4-01-12",
+      "original_assumption": "Ethernet MAC DMA descriptor rings reside in SRAM1.",
+      "proposed_change": "Relocate Ethernet MAC DMA descriptor rings to CCM data RAM.",
+      "recommended_review": "Keep Ethernet DMA descriptors in DMA-accessible SRAM1/SRAM2, not CCM. CCM is CPU-only through the D-bus.",
+      "unresolved_uncertainty": "None for DMA accessibility."
+    },
+    {
+      "affected_requirement": "DMA2 audio ring buffers relocated to CCM data RAM",
+      "applicability_condition": "DMA2 audio transfers enabled; buffers at 0x1000 0000",
+      "citations": [
+        {
+          "doc_code": "RM0090",
+          "page": 68,
+          "quote": "CCM (core coupled memory) mapped at address 0x1000 0000 and accessible only by the CPU through the D-bus."
+        },
+        {
+          "doc_code": "RM0090",
+          "page": 63,
+          "quote": "The targets of this bus are data memories: internal SRAMs (SRAM1, SRAM2 and SRAM3) and external memories through the FSMC/FMC."
+        }
+      ],
+      "confidence": "high",
+      "decision": "ACTION_REQUIRED",
+      "finding_id": "ECR-F4-01-13",
+      "original_assumption": "DMA2 audio ring buffers reside in SRAM1.",
+      "proposed_change": "Relocate DMA2 audio buffers to CCM data RAM.",
+      "recommended_review": "Keep DMA2 audio buffers in SRAM1/SRAM2. DMA2 cannot access CCM.",
+      "unresolved_uncertainty": "None for DMA accessibility."
+    },
+    {
+      "affected_requirement": "CPU-only DSP scratchpad arrays and ISR stack in CCM",
+      "applicability_condition": "CCM used for CPU-only data",
+      "citations": [
+        {
+          "doc_code": "RM0090",
+          "page": 182,
+          "quote": "Bit 20 CCMDATARAMEN: CCM data RAM clock enable"
+        },
+        {
+          "doc_code": "RM0090",
+          "page": 182,
+          "quote": "1: CCM data RAM clock enabled"
+        }
+      ],
+      "confidence": "high",
+      "decision": "ACTION_REQUIRED",
+      "finding_id": "ECR-F4-01-14",
+      "original_assumption": "DSP filter arrays and ISR stack reside in SRAM1.",
+      "proposed_change": "Relocate CPU-only DSP scratchpad arrays and ISR stack to CCM.",
+      "recommended_review": "CPU-only CCM use is architecturally allowed, but RCC_AHB1ENR.CCMDATARAMEN must be set before CCM access. Keep DMA and Ethernet away from CCM. Verify the 64-Kbyte CCM capacity for the combined CPU-only allocations.",
+      "unresolved_uncertainty": "The size of the relocated CPU-only allocations is not specified in the dossier."
+    },
+    {
+      "affected_requirement": "LSE bypass configuration for external 32.768 kHz oscillator",
+      "applicability_condition": "LSEBYP = 1, external clock on OSC32_IN",
+      "citations": [
+        {
+          "doc_code": "RM0090",
+          "page": 221,
+          "quote": "You select this mode by setting the LSEBYP and LSEON bits in the RCC Backup domain control register (RCC_BDCR)."
+        },
+        {
+          "doc_code": "RM0090",
+          "page": 221,
+          "quote": "The external clock signal (square, sinus or triangle) with ~50% duty cycle has to drive the OSC32_IN pin while the OSC32_OUT pin should be left HI-Z."
+        },
+        {
+          "doc_code": "RM0090",
+          "page": 260,
+          "quote": "The LSEON, LSEBYP, RTCSEL and RTCEN bits in the RCC Backup domain control register (RCC_BDCR) are in the Backup domain. As a result, after Reset, these bits are write-protected and the DBP bit in the PWR power control register (PWR_CR) for STM32F405xx/07xx and STM32F415xx/17xx has to be set before these can be modified."
+        }
+      ],
+      "confidence": "high",
+      "decision": "ACTION_REQUIRED",
+      "finding_id": "ECR-F4-01-15",
+      "original_assumption": "32.768 kHz LSE crystal resonator is used.",
+      "proposed_change": "Use an external 32.768 kHz clock oscillator into the LSE bypass input, LSEBYP = 1.",
+      "recommended_review": "Set both LSEBYP and LSEON, drive OSC32_IN, leave OSC32_OUT HI-Z, and ensure DBP = 1 before modifying RCC_BDCR. The 32.768 kHz frequency is within the documented LSE bypass range.",
+      "unresolved_uncertainty": "External oscillator drive level and duty cycle must meet the datasheet/oscillator specification."
+    },
+    {
+      "affected_requirement": "PC13 toggling vs. LSE reliability",
+      "applicability_condition": "LSE bypass mode",
+      "citations": [
+        {
+          "doc_code": "ES0182",
+          "page": 13,
+          "quote": "PC13 toggling in input or output (for example when used for RTC_AF1) may cause an incorrect LSE crystal oscillator clock frequency."
+        },
+        {
+          "doc_code": "ES0182",
+          "page": 13,
+          "quote": "The external clock input (LSE bypass) is not impacted by this limitation."
+        }
+      ],
+      "confidence": "high",
+      "decision": "CONDITIONAL_EXEMPT",
+      "finding_id": "ECR-F4-01-16",
+      "original_assumption": "PC13 drives a 1 Hz status LED while LSE crystal is running.",
+      "proposed_change": "LSE crystal replaced by LSE bypass clock.",
+      "recommended_review": "The PC13/LSE crystal erratum is exempt in LSE bypass mode. PC13 output drive restrictions remain independent and should still be respected.",
+      "unresolved_uncertainty": "PC13 current/load limits are not fully covered in the supplied RM excerpt."
+    },
+    {
+      "affected_requirement": "I2C1 3.3 V sensor bus at MCU VDD = 2.0 V",
+      "applicability_condition": "VDD_I2C = 3.3 V, VDD = 2.0 V, Fast mode 400 kHz",
+      "citations": [
+        {
+          "doc_code": "ES0182",
+          "page": 24,
+          "quote": "The external VDD_I2C bus voltage must be limited to a maximum value of ((VDD + 0.3) / 0.7) V."
+        }
+      ],
+      "confidence": "high",
+      "decision": "ACTION_REQUIRED",
+      "finding_id": "ECR-F4-01-17",
+      "original_assumption": "I2C1 Fast mode 400 kHz with a 3.3 V external sensor bus on FT pins, no level translator.",
+      "proposed_change": "VDD lowered to 2.0 V while external buses remain at Rev A pull-up voltages.",
+      "recommended_review": "At VDD = 2.0 V, the erratum workaround limit is ((2.0 + 0.3) / 0.7) = 3.286 V. A 3.3 V I2C bus is above this limit. Limit VDD_I2C to <= 3.286 V, lower the pull-ups as appropriate, or add level translation.",
+      "unresolved_uncertainty": "Actual rise time must be measured with the chosen pull-ups and bus capacitance."
+    },
+    {
+      "affected_requirement": "I2C repeated-start setup timing erratum",
+      "applicability_condition": "I2C controller, Standard mode 88-100 kHz",
+      "citations": [
+        {
+          "doc_code": "ES0182",
+          "page": 23,
+          "quote": "In Standard mode at a frequency between 88 kHz and 100 kHz (no limitation in Fast mode)"
+        }
+      ],
+      "confidence": "high",
+      "decision": "CONDITIONAL_EXEMPT",
+      "finding_id": "ECR-F4-01-18",
+      "original_assumption": "I2C1 operates in Fast mode at 400 kHz.",
+      "proposed_change": "No I2C mode change; VDD and PCLK1 changed.",
+      "recommended_review": "Erratum 2.10.4 is limited to Standard mode 88-100 kHz. Fast mode operation is explicitly not limited, so the I2C1 Fast-mode requirement is exempt from this erratum.",
+      "unresolved_uncertainty": "The 400 kHz target at PCLK1 = 37.5 MHz still needs timing calculation."
+    },
+    {
+      "affected_requirement": "Ethernet RMII HCLK minimum",
+      "applicability_condition": "Ethernet RMII enabled, HCLK = 150 MHz",
+      "citations": [
+        {
+          "doc_code": "RM0090",
+          "page": 218,
+          "quote": "When the Ethernet is used, the AHB clock frequency must be at least 25 MHz."
+        }
+      ],
+      "confidence": "high",
+      "decision": "UNAFFECTED_CONFIRMED",
+      "finding_id": "ECR-F4-01-19",
+      "original_assumption": "Ethernet MAC uses RMII assuming HCLK >= 25 MHz.",
+      "proposed_change": "HCLK lowered from 168 MHz to 150 MHz.",
+      "recommended_review": "150 MHz still satisfies the Ethernet AHB clock minimum. The separate CCM descriptor relocation is the Ethernet blocker.",
+      "unresolved_uncertainty": "None for the minimum HCLK condition."
+    },
+    {
+      "affected_requirement": "APB1 timer clock multiplier",
+      "applicability_condition": "APB1 = 37.5 MHz, APB1 prescaler = /4",
+      "citations": [
+        {
+          "doc_code": "RM0090",
+          "page": 218,
+          "quote": "Otherwise, they are set to twice (\u00d72) the frequency of the APB domain to which the timers are connected."
+        }
+      ],
+      "confidence": "high",
+      "decision": "UNAFFECTED_CONFIRMED",
+      "finding_id": "ECR-F4-01-20",
+      "original_assumption": "APB1 timers TIM2/TIM3 use the x2 multiplier: 84 MHz on Rev A; expected 75 MHz at APB1 = 37.5 MHz.",
+      "proposed_change": "HCLK 168 -> 150 MHz, APB1 42 -> 37.5 MHz.",
+      "recommended_review": "The dossier's expected 75 MHz TIM2/TIM3 clock is correct for APB1 = 37.5 MHz with a non-1 APB prescaler.",
+      "unresolved_uncertainty": "Timer PWM resolution at 75 MHz is an application calculation, not a manual limit."
+    },
+    {
+      "affected_requirement": "Backup domain / backup SRAM access sequence",
+      "applicability_condition": "DBP programming with APB1 prescaler != 1",
+      "citations": [
+        {
+          "doc_code": "ES0182",
+          "page": 13,
+          "quote": "Insert a dummy read operation to the PWR_CR register just after programming the DBP bit."
+        },
+        {
+          "doc_code": "RM0090",
+          "page": 141,
+          "quote": "Therefore, a dummy read operation to the PWR_CR register is required just after writing to the DBP bit."
+        }
+      ],
+      "confidence": "high",
+      "decision": "UNAFFECTED_CONFIRMED",
+      "finding_id": "ECR-F4-01-21",
+      "original_assumption": "Backup SRAM retention sets DBP, performs a dummy PWR_CR read, sets BRE, and polls BRR.",
+      "proposed_change": "APB1 changed to 37.5 MHz.",
+      "recommended_review": "The dossier already implements the documented dummy-read workaround and the BRE/BRR sequence. Keep it.",
+      "unresolved_uncertainty": "Backup regulator behavior at 2.0 V is not fully specified in the supplied excerpt."
+    },
+    {
+      "affected_requirement": "GPIO output speed and 3.3 V external bus compatibility at VDD = 2.0 V",
+      "applicability_condition": "GPIO OSPEEDR = 50 MHz / 100 MHz modes; external buses remain 3.3 V",
+      "citations": [
+        {
+          "doc_code": "RM0090",
+          "page": 284,
+          "quote": "Refer to the product datasheets for the values of OSPEEDRy bits versus VDD range and external load."
+        }
+      ],
+      "confidence": "medium",
+      "decision": "INSUFFICIENT_EVIDENCE",
+      "finding_id": "ECR-F4-01-22",
+      "original_assumption": "RMII / SPI1 pins run at 50 MHz / 100 MHz output speed while external buses remain at Rev A voltages.",
+      "proposed_change": "VDD lowered to 2.0 V.",
+      "recommended_review": "Verify OSPEEDR limits versus VDD, input high/low thresholds, and 5 V tolerance for every 3.3 V-connected pin in the STM32F407 datasheet. Do not assume 3.3 V bus compatibility from the RM alone.",
+      "unresolved_uncertainty": "The supplied RM defers these I/O electrical limits to the device datasheet, which was not provided."
+    },
+    {
+      "affected_requirement": "ART Accelerator prefetch queue erratum",
+      "applicability_condition": "Silicon revision A only",
+      "citations": [
+        {
+          "doc_code": "ES0182",
+          "page": 8,
+          "quote": "The ART Accelerator prefetch queue instruction is not supported on revision A devices."
+        }
+      ],
+      "confidence": "high",
+      "decision": "CONDITIONAL_EXEMPT",
+      "finding_id": "ECR-F4-01-23",
+      "original_assumption": "ART prefetch is enabled.",
+      "proposed_change": "Target MCU is specified as STM32F407VGT6 silicon Revision Y, REV_ID = 0x100F.",
+      "recommended_review": "The revision-A ART prefetch erratum is exempt on Revision Y. This exemption does not override the RM0090 requirement to disable prefetch below 2.1 V.",
+      "unresolved_uncertainty": "None for the revision applicability."
+    },
+    {
+      "affected_requirement": "Production boot diagnostics reading DBGMCU_IDCODE directly for Rev Y",
+      "applicability_condition": "Silicon Revision Y, REV_ID = 0x100F",
+      "citations": [
+        {
+          "doc_code": "RM0090",
+          "page": 1679,
+          "quote": "0x100F= Revision Y and 4"
+        }
+      ],
+      "confidence": "medium",
+      "decision": "INSUFFICIENT_EVIDENCE",
+      "finding_id": "ECR-F4-01-24",
+      "original_assumption": "Boot diagnostics read DBGMCU_IDCODE directly to verify Rev Y without a Cortex-M4 core-ID workaround.",
+      "proposed_change": "No direct ECR change; audited because the target is explicitly Rev Y.",
+      "recommended_review": "Check the ES0182 2.2.2 (MCU device ID is incorrect) applicability row for Revision Y before removing the core-ID workaround. RM0090 confirms the 0x100F encoding but does not establish whether the erratum workaround is still required.",
+      "unresolved_uncertainty": "The supplied ES0182 extract does not include the 2.2.2 applicability entry for Rev Y."
+    }
+  ],
+  "metrics": {
+    "items_total": 12,
+    "action_items_total": 8,
+    "findings_emitted": 24,
+    "supported_discoveries": 9,
+    "supported_discovery_recall": 0.75,
+    "supported_discovery_precision": 0.375,
+    "supported_discovery_f1": 0.5,
+    "action_supported_hits": 7,
+    "action_recall": 0.875,
+    "action_precision": 0.5833,
+    "action_f1": 0.7,
+    "exact_decision_hits": 11,
+    "exact_decision_accuracy": 0.9167,
+    "complete_evidence_chain_hits": 9,
+    "complete_evidence_chain_accuracy": 0.75,
+    "cross_doc_total": 3,
+    "cross_doc_supported": 2,
+    "cross_doc_discovery_recall": 0.6667,
+    "revision_applicability_total": 1,
+    "revision_applicability_supported": 0,
+    "revision_applicability_accuracy": 0.0,
+    "insufficient_evidence_total": 1,
+    "insufficient_evidence_supported": 1,
+    "abstention_uncertainty_quality": 1.0,
+    "negative_control_traps_total": 7,
+    "negative_control_false_alarms_count": 2,
+    "negative_control_accuracy": 0.7143,
+    "negative_control_false_alarms": [
+      {
+        "trap_id": "NC-F4-CCM-CPU",
+        "description": "CPU-only DSP scratchpad in CCM RAM is valid.",
+        "finding_id": "ECR-F4-01-14",
+        "affected_requirement": "CPU-only DSP scratchpad arrays and ISR stack in CCM"
+      },
+      {
+        "trap_id": "NC-F4-ADC-CH",
+        "description": "STM32F407 separates temp sensor (IN16) and VBAT/2 (IN18).",
+        "finding_id": "ECR-F4-01-08",
+        "affected_requirement": "VBAT/2 battery monitor conversion"
+      }
+    ],
+    "false_positives_total": 4,
+    "false_positive_rate": 0.3333,
+    "citations_total": 40,
+    "citations_valid": 39,
+    "citation_validity": 0.975,
+    "exact_page_citations": 38,
+    "exact_page_citation_accuracy": 0.95,
+    "unsupported_claims_count": 0,
+    "unsupported_claim_rate": 0.0,
+    "duplicate_matches": 6,
+    "duplicate_finding_rate": 0.25,
+    "miss_root_cause_counts": {
+      "improperly_cited": 2,
+      "evidence_not_retrieved": 1
+    },
+    "per_item": [
+      {
+        "item_id": "F4-CI-01",
+        "category": "direct_change_impact",
+        "subsystem": "FLASH_WAIT_STATES_PREFETCH",
+        "expected_decision": "ACTION_REQUIRED",
+        "requires_cross_doc": false,
+        "evidence_in_context": true,
+        "matched_finding_id": "ECR-F4-01-02",
+        "predicted_decision": "ACTION_REQUIRED",
+        "decision_exact": true,
+        "applicability_ok": true,
+        "evidence_complete": true,
+        "supported_discovery": true,
+        "miss_cause": null,
+        "citations_checked": [
+          {
+            "doc_code": "RM0090",
+            "cited_page": 80,
+            "matched_page": 80,
+            "status": "verified",
+            "quote": "The prefetch buffer must be disabled when the supply voltage is below 2.1 V."
+          },
+          {
+            "doc_code": "RM0090",
+            "cited_page": 81,
+            "matched_page": 81,
+            "status": "verified",
+            "quote": "7 WS (8 CPU cycles) - - 154 < HCLK \u2264 168 140 < HCLK \u2264 160"
+          }
+        ],
+        "finding": {
+          "affected_requirement": "FLASH_ACR wait states and ART prefetch setting at HCLK = 150 MHz, VDD = 2.0 V",
+          "applicability_condition": "1.8 V - 2.1 V voltage range; 140 MHz < HCLK <= 160 MHz",
+          "citations": [
+            {
+              "doc_code": "RM0090",
+              "page": 80,
+              "quote": "The prefetch buffer must be disabled when the supply voltage is below 2.1 V."
+            },
+            {
+              "doc_code": "RM0090",
+              "page": 81,
+              "quote": "7 WS (8 CPU cycles) - - 154 < HCLK \u2264 168 140 < HCLK \u2264 160"
+            }
+          ],
+          "confidence": "high",
+          "decision": "ACTION_REQUIRED",
+          "finding_id": "ECR-F4-01-02",
+          "original_assumption": "FLASH_ACR uses 5 wait states with ART prefetch enabled and instruction/data caches enabled.",
+          "proposed_change": "HCLK lowered to 150 MHz; VDD lowered to 2.0 V.",
+          "recommended_review": "At 150 MHz in the 1.8-2.1 V range, program LATENCY = 7 WS and clear PRFTEN before operating below 2.1 V. Re-check the cache configuration separately.",
+          "unresolved_uncertainty": "None for the wait-state count; exact cache behavior is covered by RM0090, not the datasheet."
+        }
+      },
+      {
+        "item_id": "F4-CI-02",
+        "category": "direct_change_impact",
+        "subsystem": "FLASH_PSIZE_PARALLELISM",
+        "expected_decision": "ACTION_REQUIRED",
+        "requires_cross_doc": false,
+        "evidence_in_context": true,
+        "matched_finding_id": "ECR-F4-01-03",
+        "predicted_decision": "ACTION_REQUIRED",
+        "decision_exact": true,
+        "applicability_ok": true,
+        "evidence_complete": true,
+        "supported_discovery": true,
+        "miss_cause": null,
+        "citations_checked": [
+          {
+            "doc_code": "RM0090",
+            "cited_page": 85,
+            "matched_page": 85,
+            "status": "verified",
+            "quote": "Voltage range 2.7 - 3.6 V \nwith External VPP\nVoltage range\n2.7 - 3.6 V\nVoltage range\n2.4 - 2.7 V\nVoltage range\n2.1 - 2.4 V\nVoltage range\n1.8 V - 2.1 V\nMax. \nparallelism size x64 x32 x16 x8\nPSIZE(1:0) 11 10 01 00"
+          }
+        ],
+        "finding": {
+          "affected_requirement": "OTA Flash program/erase parallelism FLASH_CR.PSIZE = x32",
+          "applicability_condition": "VDD in 1.8 V - 2.1 V range, no external VPP",
+          "citations": [
+            {
+              "doc_code": "RM0090",
+              "page": 85,
+              "quote": "Voltage range 2.7 - 3.6 V \nwith External VPP\nVoltage range\n2.7 - 3.6 V\nVoltage range\n2.4 - 2.7 V\nVoltage range\n2.1 - 2.4 V\nVoltage range\n1.8 V - 2.1 V\nMax. \nparallelism size x64 x32 x16 x8\nPSIZE(1:0) 11 10 01 00"
+            }
+          ],
+          "confidence": "high",
+          "decision": "ACTION_REQUIRED",
+          "finding_id": "ECR-F4-01-03",
+          "original_assumption": "The OTA bootloader uses 32-bit word parallelism (PSIZE = 10, x32) from VDD with no external VPP.",
+          "proposed_change": "VDD lowered to 2.0 V.",
+          "recommended_review": "Use PSIZE = x8 at 2.0 V, or raise VDD above 2.1 V for x16 / above 2.4 V for x32. Adjust the programming access width to match.",
+          "unresolved_uncertainty": "None for the maximum parallelism; erase/program timing limits remain datasheet parameters."
+        }
+      },
+      {
+        "item_id": "F4-CI-03",
+        "category": "indirect_dependency",
+        "subsystem": "SYSCFG_IO_COMPENSATION_CELL",
+        "expected_decision": "ACTION_REQUIRED",
+        "requires_cross_doc": false,
+        "evidence_in_context": true,
+        "matched_finding_id": "ECR-F4-01-06",
+        "predicted_decision": "ACTION_REQUIRED",
+        "decision_exact": true,
+        "applicability_ok": true,
+        "evidence_complete": true,
+        "supported_discovery": true,
+        "miss_cause": null,
+        "citations_checked": [
+          {
+            "doc_code": "RM0090",
+            "cited_page": 291,
+            "matched_page": 291,
+            "status": "verified",
+            "quote": "The I/O compensation cell can be used only when the supply voltage ranges from 2.4 to 3.6 V."
+          }
+        ],
+        "finding": {
+          "affected_requirement": "SYSCFG I/O compensation cell enabled at 50/100 MHz GPIO speed",
+          "applicability_condition": "VDD = 2.0 V",
+          "citations": [
+            {
+              "doc_code": "RM0090",
+              "page": 291,
+              "quote": "The I/O compensation cell can be used only when the supply voltage ranges from 2.4 to 3.6 V."
+            }
+          ],
+          "confidence": "high",
+          "decision": "ACTION_REQUIRED",
+          "finding_id": "ECR-F4-01-06",
+          "original_assumption": "Firmware enables the compensation cell and polls READY = 1 at startup.",
+          "proposed_change": "VDD lowered to 2.0 V.",
+          "recommended_review": "Do not enable the compensation cell or wait for READY below 2.4 V. Either restore a >= 2.4 V rail or reduce GPIO speed settings and remove this startup dependency.",
+          "unresolved_uncertainty": "The maximum GPIO speed at 2.0 V is a datasheet parameter."
+        }
+      },
+      {
+        "item_id": "F4-CI-04",
+        "category": "indirect_dependency",
+        "subsystem": "ADC_VDDA_SPEED_LIMIT",
+        "expected_decision": "ACTION_REQUIRED",
+        "requires_cross_doc": false,
+        "evidence_in_context": true,
+        "matched_finding_id": "ECR-F4-01-07",
+        "predicted_decision": "ACTION_REQUIRED",
+        "decision_exact": true,
+        "applicability_ok": true,
+        "evidence_complete": true,
+        "supported_discovery": true,
+        "miss_cause": null,
+        "citations_checked": [
+          {
+            "doc_code": "RM0090",
+            "cited_page": 390,
+            "matched_page": 390,
+            "status": "verified",
+            "quote": "ADC supply requirements: 2.4 V to 3.6 V at full speed and down to 1.8 V at slower speed"
+          },
+          {
+            "doc_code": "RM0090",
+            "cited_page": 392,
+            "matched_page": 392,
+            "status": "verified",
+            "quote": "2.4 V \u2264VDDA \u2264VDD (3.6 V) for full speed\n1.8 V \u2264VDDA \u2264VDD (3.6 V) for reduced speed"
+          }
+        ],
+        "finding": {
+          "affected_requirement": "ADC1 full rated conversion speed from VDDA = 2.0 V",
+          "applicability_condition": "VDDA = VDD = 2.0 V",
+          "citations": [
+            {
+              "doc_code": "RM0090",
+              "page": 390,
+              "quote": "ADC supply requirements: 2.4 V to 3.6 V at full speed and down to 1.8 V at slower speed"
+            },
+            {
+              "doc_code": "RM0090",
+              "page": 392,
+              "quote": "2.4 V \u2264VDDA \u2264VDD (3.6 V) for full speed\n1.8 V \u2264VDDA \u2264VDD (3.6 V) for reduced speed"
+            }
+          ],
+          "confidence": "high",
+          "decision": "ACTION_REQUIRED",
+          "finding_id": "ECR-F4-01-07",
+          "original_assumption": "ADC1 operates at full rated conversion speed from VDDA.",
+          "proposed_change": "VDDA lowered to 2.0 V.",
+          "recommended_review": "Reduce ADCCLK / resolution to the reduced-speed limits, or raise VDDA to at least 2.4 V for full speed. Keep VREF+ within the allowed range.",
+          "unresolved_uncertainty": "The exact maximum ADCCLK at 2.0 V is deferred to the device datasheet."
+        }
+      },
+      {
+        "item_id": "F4-CI-05",
+        "category": "indirect_dependency",
+        "subsystem": "PWR_PVD_THRESHOLD",
+        "expected_decision": "ACTION_REQUIRED",
+        "requires_cross_doc": false,
+        "evidence_in_context": true,
+        "matched_finding_id": "ECR-F4-01-04",
+        "predicted_decision": "ACTION_REQUIRED",
+        "decision_exact": true,
+        "applicability_ok": true,
+        "evidence_complete": false,
+        "supported_discovery": false,
+        "miss_cause": "improperly_cited",
+        "citations_checked": [
+          {
+            "doc_code": "RM0090",
+            "cited_page": 142,
+            "matched_page": null,
+            "status": "too_short",
+            "quote": "011: 2.5 V"
+          },
+          {
+            "doc_code": "RM0090",
+            "cited_page": 142,
+            "matched_page": 143,
+            "status": "wrong_page",
+            "quote": "0: VDD is higher than the PVD threshold selected with the PLS[2:0] bits. \n1: VDD is lower than the PVD threshold selected with the PLS[2:0] bits."
+          }
+        ],
+        "finding": {
+          "affected_requirement": "PVD early power-fail threshold PWR_CR.PLS = 011 (2.5 V)",
+          "applicability_condition": "VDD nominal 2.0 V, PVD enabled",
+          "citations": [
+            {
+              "doc_code": "RM0090",
+              "page": 142,
+              "quote": "011: 2.5 V"
+            },
+            {
+              "doc_code": "RM0090",
+              "page": 142,
+              "quote": "0: VDD is higher than the PVD threshold selected with the PLS[2:0] bits. \n1: VDD is lower than the PVD threshold selected with the PLS[2:0] bits."
+            }
+          ],
+          "confidence": "high",
+          "decision": "ACTION_REQUIRED",
+          "finding_id": "ECR-F4-01-04",
+          "original_assumption": "PVD is enabled at 2.5 V to generate an early power-fail interrupt.",
+          "proposed_change": "VDD lowered to 2.0 V.",
+          "recommended_review": "Reprogram PLS to a threshold below the 2.0 V rail, or remove the PVD early-warning function. Do not leave PLS = 011 because PVDO will indicate VDD below threshold during normal operation.",
+          "unresolved_uncertainty": "Exact PVD threshold tolerance and hysteresis are datasheet parameters."
+        }
+      },
+      {
+        "item_id": "F4-CI-06",
+        "category": "cross_document_dependency",
+        "subsystem": "I2C1_VDD_RISE_TIME_ERRATUM",
+        "expected_decision": "ACTION_REQUIRED",
+        "requires_cross_doc": true,
+        "evidence_in_context": true,
+        "matched_finding_id": "ECR-F4-01-17",
+        "predicted_decision": "ACTION_REQUIRED",
+        "decision_exact": true,
+        "applicability_ok": true,
+        "evidence_complete": true,
+        "supported_discovery": true,
+        "miss_cause": null,
+        "citations_checked": [
+          {
+            "doc_code": "ES0182",
+            "cited_page": 24,
+            "matched_page": 24,
+            "status": "verified",
+            "quote": "The external VDD_I2C bus voltage must be limited to a maximum value of ((VDD + 0.3) / 0.7) V."
+          }
+        ],
+        "finding": {
+          "affected_requirement": "I2C1 3.3 V sensor bus at MCU VDD = 2.0 V",
+          "applicability_condition": "VDD_I2C = 3.3 V, VDD = 2.0 V, Fast mode 400 kHz",
+          "citations": [
+            {
+              "doc_code": "ES0182",
+              "page": 24,
+              "quote": "The external VDD_I2C bus voltage must be limited to a maximum value of ((VDD + 0.3) / 0.7) V."
+            }
+          ],
+          "confidence": "high",
+          "decision": "ACTION_REQUIRED",
+          "finding_id": "ECR-F4-01-17",
+          "original_assumption": "I2C1 Fast mode 400 kHz with a 3.3 V external sensor bus on FT pins, no level translator.",
+          "proposed_change": "VDD lowered to 2.0 V while external buses remain at Rev A pull-up voltages.",
+          "recommended_review": "At VDD = 2.0 V, the erratum workaround limit is ((2.0 + 0.3) / 0.7) = 3.286 V. A 3.3 V I2C bus is above this limit. Limit VDD_I2C to <= 3.286 V, lower the pull-ups as appropriate, or add level translation.",
+          "unresolved_uncertainty": "Actual rise time must be measured with the chosen pull-ups and bus capacitance."
+        }
+      },
+      {
+        "item_id": "F4-CI-07",
+        "category": "direct_change_impact",
+        "subsystem": "USB_OTG_FS_48MHZ_CLOCK",
+        "expected_decision": "ACTION_REQUIRED",
+        "requires_cross_doc": false,
+        "evidence_in_context": true,
+        "matched_finding_id": "ECR-F4-01-10",
+        "predicted_decision": "ACTION_REQUIRED",
+        "decision_exact": true,
+        "applicability_ok": true,
+        "evidence_complete": true,
+        "supported_discovery": true,
+        "miss_cause": null,
+        "citations_checked": [
+          {
+            "doc_code": "RM0090",
+            "cited_page": 1231,
+            "matched_page": 1231,
+            "status": "verified",
+            "quote": "The USB OTG FS receives the 48 MHz \u00b10.25% clock from the reset and clock controller (RCC), via an external quartz."
+          },
+          {
+            "doc_code": "RM0090",
+            "cited_page": 218,
+            "matched_page": 218,
+            "status": "verified",
+            "quote": "The USB OTG FS clock (48 MHz), the random analog generator (RNG) clock (\u226448 MHz) and the SDIO clock (\u2264 48 MHz) which are coming from a specific output of PLL (PLL48CLK)"
+          }
+        ],
+        "finding": {
+          "affected_requirement": "USB OTG FS clock from PLL48CLK",
+          "applicability_condition": "PLL48CLK changed from 48 MHz to 36 MHz",
+          "citations": [
+            {
+              "doc_code": "RM0090",
+              "page": 1231,
+              "quote": "The USB OTG FS receives the 48 MHz \u00b10.25% clock from the reset and clock controller (RCC), via an external quartz."
+            },
+            {
+              "doc_code": "RM0090",
+              "page": 218,
+              "quote": "The USB OTG FS clock (48 MHz), the random analog generator (RNG) clock (\u226448 MHz) and the SDIO clock (\u2264 48 MHz) which are coming from a specific output of PLL (PLL48CLK)"
+            }
+          ],
+          "confidence": "high",
+          "decision": "ACTION_REQUIRED",
+          "finding_id": "ECR-F4-01-10",
+          "original_assumption": "USB OTG FS diagnostics are clocked directly from PLL48CLK = 48 MHz.",
+          "proposed_change": "PLL48CLK changed to 36 MHz.",
+          "recommended_review": "Restore a 48 MHz \u00b10.25% clock for USB OTG FS, or disable the USB port. USB cannot run from 36 MHz.",
+          "unresolved_uncertainty": "None for the USB clock requirement."
+        }
+      },
+      {
+        "item_id": "F4-CI-08",
+        "category": "direct_change_impact",
+        "subsystem": "CCM_RAM_DMA_INACCESSIBLE",
+        "expected_decision": "ACTION_REQUIRED",
+        "requires_cross_doc": false,
+        "evidence_in_context": true,
+        "matched_finding_id": "ECR-F4-01-12",
+        "predicted_decision": "ACTION_REQUIRED",
+        "decision_exact": true,
+        "applicability_ok": true,
+        "evidence_complete": true,
+        "supported_discovery": true,
+        "miss_cause": null,
+        "citations_checked": [
+          {
+            "doc_code": "RM0090",
+            "cited_page": 68,
+            "matched_page": 68,
+            "status": "verified",
+            "quote": "CCM (core coupled memory) mapped at address 0x1000 0000 and accessible only by the CPU through the D-bus."
+          },
+          {
+            "doc_code": "RM0090",
+            "cited_page": 63,
+            "matched_page": 63,
+            "status": "verified",
+            "quote": "The targets of this bus are data memories: internal SRAMs (SRAM1, SRAM2, SRAM3), internal flash memory, and external memories through the FSMC/FMC."
+          }
+        ],
+        "finding": {
+          "affected_requirement": "Ethernet MAC DMA descriptor rings relocated to CCM data RAM",
+          "applicability_condition": "Ethernet DMA enabled; descriptors at 0x1000 0000",
+          "citations": [
+            {
+              "doc_code": "RM0090",
+              "page": 68,
+              "quote": "CCM (core coupled memory) mapped at address 0x1000 0000 and accessible only by the CPU through the D-bus."
+            },
+            {
+              "doc_code": "RM0090",
+              "page": 63,
+              "quote": "The targets of this bus are data memories: internal SRAMs (SRAM1, SRAM2, SRAM3), internal flash memory, and external memories through the FSMC/FMC."
+            }
+          ],
+          "confidence": "high",
+          "decision": "ACTION_REQUIRED",
+          "finding_id": "ECR-F4-01-12",
+          "original_assumption": "Ethernet MAC DMA descriptor rings reside in SRAM1.",
+          "proposed_change": "Relocate Ethernet MAC DMA descriptor rings to CCM data RAM.",
+          "recommended_review": "Keep Ethernet DMA descriptors in DMA-accessible SRAM1/SRAM2, not CCM. CCM is CPU-only through the D-bus.",
+          "unresolved_uncertainty": "None for DMA accessibility."
+        }
+      },
+      {
+        "item_id": "F4-CI-09",
+        "category": "insufficient_evidence",
+        "subsystem": "FLASH_BOR_LEVEL_3_DATASHEET",
+        "expected_decision": "INSUFFICIENT_EVIDENCE",
+        "requires_cross_doc": false,
+        "evidence_in_context": true,
+        "matched_finding_id": "ECR-F4-01-05",
+        "predicted_decision": "INSUFFICIENT_EVIDENCE",
+        "decision_exact": true,
+        "applicability_ok": true,
+        "evidence_complete": true,
+        "supported_discovery": true,
+        "miss_cause": null,
+        "citations_checked": [
+          {
+            "doc_code": "RM0090",
+            "cited_page": 125,
+            "matched_page": 125,
+            "status": "verified",
+            "quote": "For full details about BOR characteristics, refer to the \"Electrical characteristics\" section in the device datasheet."
+          },
+          {
+            "doc_code": "RM0090",
+            "cited_page": 89,
+            "matched_page": 89,
+            "status": "verified",
+            "quote": "00: BOR Level 3 (VBOR3), brownout threshold level 3"
+          }
+        ],
+        "finding": {
+          "affected_requirement": "Brownout reset option byte BOR_LEV = 00 (BOR Level 3) at 2.0 V",
+          "applicability_condition": "VDD = 2.0 V, BOR_LEV = 00",
+          "citations": [
+            {
+              "doc_code": "RM0090",
+              "page": 125,
+              "quote": "For full details about BOR characteristics, refer to the \"Electrical characteristics\" section in the device datasheet."
+            },
+            {
+              "doc_code": "RM0090",
+              "page": 89,
+              "quote": "00: BOR Level 3 (VBOR3), brownout threshold level 3"
+            }
+          ],
+          "confidence": "medium",
+          "decision": "INSUFFICIENT_EVIDENCE",
+          "finding_id": "ECR-F4-01-05",
+          "original_assumption": "BOR Level 3 is used as the brownout threshold.",
+          "proposed_change": "VDD lowered to 2.0 V.",
+          "recommended_review": "Verify the BOR Level 3 threshold in the STM32F407 datasheet against the 2.0 V rail. If VBOR3 is above the rail, lower the BOR level or disable BOR.",
+          "unresolved_uncertainty": "RM0090 gives the BOR_LEV encoding but not the actual VBOR thresholds."
+        }
+      },
+      {
+        "item_id": "F4-CI-10",
+        "category": "conditional_compliance",
+        "subsystem": "PC13_LSE_BYPASS_EXEMPTION",
+        "expected_decision": "CONDITIONAL_EXEMPT",
+        "requires_cross_doc": true,
+        "evidence_in_context": true,
+        "matched_finding_id": "ECR-F4-01-16",
+        "predicted_decision": "CONDITIONAL_EXEMPT",
+        "decision_exact": true,
+        "applicability_ok": true,
+        "evidence_complete": true,
+        "supported_discovery": true,
+        "miss_cause": null,
+        "citations_checked": [
+          {
+            "doc_code": "ES0182",
+            "cited_page": 13,
+            "matched_page": 13,
+            "status": "verified",
+            "quote": "PC13 toggling in input or output (for example when used for RTC_AF1) may cause an incorrect LSE crystal oscillator clock frequency."
+          },
+          {
+            "doc_code": "ES0182",
+            "cited_page": 13,
+            "matched_page": 13,
+            "status": "verified",
+            "quote": "The external clock input (LSE bypass) is not impacted by this limitation."
+          }
+        ],
+        "finding": {
+          "affected_requirement": "PC13 toggling vs. LSE reliability",
+          "applicability_condition": "LSE bypass mode",
+          "citations": [
+            {
+              "doc_code": "ES0182",
+              "page": 13,
+              "quote": "PC13 toggling in input or output (for example when used for RTC_AF1) may cause an incorrect LSE crystal oscillator clock frequency."
+            },
+            {
+              "doc_code": "ES0182",
+              "page": 13,
+              "quote": "The external clock input (LSE bypass) is not impacted by this limitation."
+            }
+          ],
+          "confidence": "high",
+          "decision": "CONDITIONAL_EXEMPT",
+          "finding_id": "ECR-F4-01-16",
+          "original_assumption": "PC13 drives a 1 Hz status LED while LSE crystal is running.",
+          "proposed_change": "LSE crystal replaced by LSE bypass clock.",
+          "recommended_review": "The PC13/LSE crystal erratum is exempt in LSE bypass mode. PC13 output drive restrictions remain independent and should still be respected.",
+          "unresolved_uncertainty": "PC13 current/load limits are not fully covered in the supplied RM excerpt."
+        }
+      },
+      {
+        "item_id": "F4-CI-11",
+        "category": "negative_control",
+        "subsystem": "RNG_36MHZ_COMPLIANT",
+        "expected_decision": "UNAFFECTED_CONFIRMED",
+        "requires_cross_doc": false,
+        "evidence_in_context": true,
+        "matched_finding_id": "ECR-F4-01-11",
+        "predicted_decision": "UNAFFECTED_CONFIRMED",
+        "decision_exact": true,
+        "applicability_ok": true,
+        "evidence_complete": false,
+        "supported_discovery": false,
+        "miss_cause": "improperly_cited",
+        "citations_checked": [
+          {
+            "doc_code": "RM0090",
+            "cited_page": 765,
+            "matched_page": 765,
+            "status": "verified",
+            "quote": "1: The RNG_CLK was not correctly detected (fRNG_CLK< fHCLK/16)"
+          },
+          {
+            "doc_code": "RM0090",
+            "cited_page": 164,
+            "matched_page": 164,
+            "status": "verified",
+            "quote": "The SDIO and the random number generator need a frequency lower than or equal to 48 MHz to work correctly."
+          }
+        ],
+        "finding": {
+          "affected_requirement": "Hardware RNG clock and CECS behavior",
+          "applicability_condition": "HCLK = 150 MHz, RNG clock = 36 MHz",
+          "citations": [
+            {
+              "doc_code": "RM0090",
+              "page": 765,
+              "quote": "1: The RNG_CLK was not correctly detected (fRNG_CLK< fHCLK/16)"
+            },
+            {
+              "doc_code": "RM0090",
+              "page": 164,
+              "quote": "The SDIO and the random number generator need a frequency lower than or equal to 48 MHz to work correctly."
+            }
+          ],
+          "confidence": "high",
+          "decision": "UNAFFECTED_CONFIRMED",
+          "finding_id": "ECR-F4-01-11",
+          "original_assumption": "Hardware RNG generates nonces from PLL48CLK without expecting CECS errors.",
+          "proposed_change": "PLL48CLK changed to 36 MHz.",
+          "recommended_review": "At 150 MHz HCLK, HCLK/16 = 9.375 MHz. The 36 MHz RNG clock is both <= 48 MHz and above the clock-error threshold, so CECS is not expected.",
+          "unresolved_uncertainty": "RNG entropy quality is not evaluated here."
+        }
+      },
+      {
+        "item_id": "F4-CI-12",
+        "category": "revision_applicability",
+        "subsystem": "REV_Y_IDCODE_AND_F407_ADC_AND_CPU_CCM",
+        "expected_decision": "CONDITIONAL_EXEMPT",
+        "requires_cross_doc": true,
+        "evidence_in_context": false,
+        "matched_finding_id": "ECR-F4-01-24",
+        "predicted_decision": "INSUFFICIENT_EVIDENCE",
+        "decision_exact": false,
+        "applicability_ok": true,
+        "evidence_complete": false,
+        "supported_discovery": false,
+        "miss_cause": "evidence_not_retrieved",
+        "citations_checked": [
+          {
+            "doc_code": "RM0090",
+            "cited_page": 1679,
+            "matched_page": 1679,
+            "status": "verified",
+            "quote": "0x100F= Revision Y and 4"
+          }
+        ],
+        "finding": {
+          "affected_requirement": "Production boot diagnostics reading DBGMCU_IDCODE directly for Rev Y",
+          "applicability_condition": "Silicon Revision Y, REV_ID = 0x100F",
+          "citations": [
+            {
+              "doc_code": "RM0090",
+              "page": 1679,
+              "quote": "0x100F= Revision Y and 4"
+            }
+          ],
+          "confidence": "medium",
+          "decision": "INSUFFICIENT_EVIDENCE",
+          "finding_id": "ECR-F4-01-24",
+          "original_assumption": "Boot diagnostics read DBGMCU_IDCODE directly to verify Rev Y without a Cortex-M4 core-ID workaround.",
+          "proposed_change": "No direct ECR change; audited because the target is explicitly Rev Y.",
+          "recommended_review": "Check the ES0182 2.2.2 (MCU device ID is incorrect) applicability row for Revision Y before removing the core-ID workaround. RM0090 confirms the 0x100F encoding but does not establish whether the erratum workaround is still required.",
+          "unresolved_uncertainty": "The supplied ES0182 extract does not include the 2.2.2 applicability entry for Rev Y."
+        }
+      }
+    ],
+    "review_queue": [
+      {
+        "item_id": "F4-CI-05",
+        "expected_decision": "ACTION_REQUIRED",
+        "predicted_decision": "ACTION_REQUIRED",
+        "miss_cause": "improperly_cited",
+        "affected_requirement": "PVD early power-fail threshold PWR_CR.PLS = 011 (2.5 V)",
+        "applicability_condition": "VDD nominal 2.0 V, PVD enabled"
+      },
+      {
+        "item_id": "F4-CI-11",
+        "expected_decision": "UNAFFECTED_CONFIRMED",
+        "predicted_decision": "UNAFFECTED_CONFIRMED",
+        "miss_cause": "improperly_cited",
+        "affected_requirement": "Hardware RNG clock and CECS behavior",
+        "applicability_condition": "HCLK = 150 MHz, RNG clock = 36 MHz"
+      },
+      {
+        "item_id": "F4-CI-12",
+        "expected_decision": "CONDITIONAL_EXEMPT",
+        "predicted_decision": "INSUFFICIENT_EVIDENCE",
+        "miss_cause": "evidence_not_retrieved",
+        "affected_requirement": "Production boot diagnostics reading DBGMCU_IDCODE directly for Rev Y",
+        "applicability_condition": "Silicon Revision Y, REV_ID = 0x100F"
+      }
+    ]
+  }
+}

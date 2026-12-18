@@ -1,0 +1,1085 @@
+{
+  "scenario_id": "u5_rev_u_lowpower_blind",
+  "method": "full",
+  "model": "subq-savant-1.4",
+  "reasoning_effort": "low",
+  "timestamp_utc": "2026-12-18T17:29:38Z",
+  "selection": {
+    "strategy": "complete_corpus_single_request",
+    "pages_included": 3702,
+    "pages_total": 3702
+  },
+  "usage": {
+    "requests": 1,
+    "input_tokens_total": 2813179,
+    "max_single_call_tokens": 2813179,
+    "cached_tokens": 2813056,
+    "output_tokens_total": 22380,
+    "elapsed_s": 806.48,
+    "estimated_cost_usd": 0.0,
+    "pricing_note": "SubQ Savant API is free ($0.00) during the Dec 2026 competition period (verified on subq.ai/pricing)."
+  },
+  "request_sha256": "dcd44217b5a092f3d40b446d94144cab971e69004170923542e0c20561ce797e",
+  "response_sha256": "e452162e19acb978b0538114f84374ef65b01083b0049b550e6fc5d456f41876",
+  "raw_findings": [
+    {
+      "affected_requirement": "Backup SRAM retention by setting PWR_BDCR1.BREN = 1 while ultra-low-battery power-off still enters Shutdown mode",
+      "applicability_condition": "PWR_BDCR1.BREN = 1",
+      "citations": [
+        {
+          "doc_code": "RM0456",
+          "page": 437,
+          "quote": "Caution: The Shutdown mode cannot be entered if the BREN bit is set in the PWR backup domain control register 1 (PWR_BDCR1). If BREN = 1, the Standby mode is entered instead of Shutdown mode."
+        },
+        {
+          "doc_code": "RM0456",
+          "page": 457,
+          "quote": "Note: Backup RAM cannot be preserved in Shutdown mode."
+        },
+        {
+          "doc_code": "RM0456",
+          "page": 457,
+          "quote": "This bit can be written only when the regulator is LDO, which must be configured before switching to SMPS."
+        }
+      ],
+      "confidence": "high",
+      "decision": "ACTION_REQUIRED",
+      "finding_id": "ECR-U5-02-F001",
+      "original_assumption": "Enabling BREN retains crash telemetry across low-power cycles without changing the Shutdown entry policy",
+      "proposed_change": "ECR change 3: enable Backup SRAM retention (PWR_BDCR1.BREN = 1)",
+      "recommended_review": "Decide the retention/power-off policy explicitly: clear BREN before Shutdown and accept telemetry loss, or use Standby instead of Shutdown and validate the resulting current. If Standby retention is required, also configure SRAM2 retention bits RRSB1/RRSB2 and ensure the regulator is LDO when writing BREN.",
+      "unresolved_uncertainty": "The dossier does not state whether the low-power cycles that must retain telemetry include Shutdown, Standby, or only Stop modes"
+    },
+    {
+      "affected_requirement": "Clearing PWR_DBPR.DBP after boot is assumed to hardware-protect PWR_BDCR1 against accidental writes",
+      "applicability_condition": "PWR_BDCR1 is used for BREN or other backup-domain control",
+      "citations": [
+        {
+          "doc_code": "ES0499",
+          "page": 12,
+          "quote": "When the DBP bit of PWR_DBPR register is cleared, the write access to backup domain content is expected to be disabled. However, PWR_BDCR1 register is not write-protected when DBP = 0."
+        }
+      ],
+      "confidence": "high",
+      "decision": "ACTION_REQUIRED",
+      "finding_id": "ECR-U5-02-F002",
+      "original_assumption": "DBP = 0 locks PWR_BDCR1",
+      "proposed_change": "ECR change 3 uses PWR_BDCR1.BREN; this register is in the unprotected backup domain",
+      "recommended_review": "Do not rely on DBP = 0 as a write lock for PWR_BDCR1. Either keep the register access policy under software control, or, if TrustZone is available, use PWR_SECCFGR.VBSEC to secure PWR_BDCR1. If TrustZone remains disabled, document that PWR_BDCR1 has no equivalent hardware lock.",
+      "unresolved_uncertainty": "No errata-free hardware lock for PWR_BDCR1 exists when TZEN = 0"
+    },
+    {
+      "affected_requirement": "FLASH_ACR.LATENCY and RAMCFG_MxCR.WSC are left unchanged when moving from VOS Range 1 / 160 MHz to VOS Range 4 / 24 MHz",
+      "applicability_condition": "VOS Range 4 at 24 MHz",
+      "citations": [
+        {
+          "doc_code": "RM0456",
+          "page": 280,
+          "quote": "0 WS (1 AHB cycle) \u2264 160 \u2264 110 \u2264 55 \u2264 16"
+        },
+        {
+          "doc_code": "RM0456",
+          "page": 280,
+          "quote": "1 WS (2 AHB cycle) - - - \u2264 25"
+        },
+        {
+          "doc_code": "RM0456",
+          "page": 295,
+          "quote": "1 WS (2 CPU cycles) \u2264 64 \u2264 60 \u2264 48 \u2264 25"
+        }
+      ],
+      "confidence": "high",
+      "decision": "ACTION_REQUIRED",
+      "finding_id": "ECR-U5-02-F003",
+      "original_assumption": "Wait states optimized for Range 1 remain safe and compliant in Range 4",
+      "proposed_change": "ECR change 2: lower VOS to Range 4 / 24 MHz and leave memory wait-state settings unchanged",
+      "recommended_review": "Recalculate RAMCFG_MxCR.WSC for Range 4 at 24 MHz. A Range-1-safe WSC of 0 violates the Range-4 limit of 16 MHz for 0 WS; at least 1 WS is needed for 24 MHz. Also re-evaluate FLASH_ACR.LATENCY: the Range-4 table specifies 0-1 WS at 24 MHz, so the old Range-1 latency is over-provisioned at best and must be revalidated rather than blindly inherited.",
+      "unresolved_uncertainty": "The dossier does not list the actual programmed WSC and LATENCY values"
+    },
+    {
+      "affected_requirement": "VREFBUF is configured for 2.5 V nominal output (VRS = 011) while VDDA = 1.8 V",
+      "applicability_condition": "VREFBUF enabled with VRS = 011",
+      "citations": [
+        {
+          "doc_code": "RM0456",
+          "page": 406,
+          "quote": "VREF+ around 2.5 V. This requires VDDA \u2265 2.8 V."
+        },
+        {
+          "doc_code": "RM0456",
+          "page": 405,
+          "quote": "VDDA = 1.58 V (COMPs) / 1.6 V (DACs, OPAMPs) / 1.62 V (ADCs) / 1.8 V (VREFBUF) to 3.6 V"
+        }
+      ],
+      "confidence": "high",
+      "decision": "ACTION_REQUIRED",
+      "finding_id": "ECR-U5-02-F004",
+      "original_assumption": "A 2.5 V VREFBUF setting works with a 1.8 V VDDA rail",
+      "proposed_change": "ECR change 2 lowers the core voltage only; VDDA remains 1.8 V",
+      "recommended_review": "At VDDA = 1.8 V, the only supported internal VREFBUF setting is 1.5 V (VRS = 000), if the analog switch and VREF+ routing permit it. Either reduce VRS to 1.5 V, raise VDDA to at least 2.8 V for 2.5 V, or use an external VREF+ \u2264 VDDA. Revalidate ADC1 accuracy after any change.",
+      "unresolved_uncertainty": "The actual VREF+ source and ADC full-scale configuration are not given"
+    },
+    {
+      "affected_requirement": "VREFBUF remains enabled while the core operates in VOS Range 4",
+      "applicability_condition": "VOS Range 4 and VREFBUF enabled",
+      "citations": [
+        {
+          "doc_code": "ES0499",
+          "page": 26,
+          "quote": "Modify the regulator voltage Range to Range 1, 2, or 3 before enabling the voltage reference buffer."
+        },
+        {
+          "doc_code": "ES0499",
+          "page": 2,
+          "quote": "VREFBUF_OUT voltage overshoots in Range 4, Stop 1 or Stop 2 mode A A A"
+        }
+      ],
+      "confidence": "high",
+      "decision": "ACTION_REQUIRED",
+      "finding_id": "ECR-U5-02-F005",
+      "original_assumption": "VREFBUF can stay enabled across the move to Range 4",
+      "proposed_change": "ECR change 2: VOS Range 4",
+      "recommended_review": "Do not keep VREFBUF enabled in VOS Range 4 unless the overshoot is explicitly characterised and accepted. The documented workaround is to use Range 1-3 before enabling VREFBUF. Alternatively disable VREFBUF in Range 4 and re-enable it only after returning to a supported range.",
+      "unresolved_uncertainty": "The erratum is still applicable on Rev U; no Rev-U exemption is shown in Table 3"
+    },
+    {
+      "affected_requirement": "Stop 3 uses internal RTC wake-up (WUSEL = 11) with PWR_S3WU_IRQn at NVIC priority 0",
+      "applicability_condition": "Stop 3 with WUSEL = 11",
+      "citations": [
+        {
+          "doc_code": "ES0499",
+          "page": 12,
+          "quote": "Set the PWR_S3WU interrupt with a lower priority than the internal source interrupt (RTC or TAMP)."
+        },
+        {
+          "doc_code": "ES0499",
+          "page": 2,
+          "quote": "The PWR_S3WU interrupt is generated for internal wake-up sources (WUSELx = 11) A A A"
+        }
+      ],
+      "confidence": "high",
+      "decision": "ACTION_REQUIRED",
+      "finding_id": "ECR-U5-02-F006",
+      "original_assumption": "PWR_S3WU can be the highest-priority Stop 3 wake-up handler",
+      "proposed_change": "ECR change 1 audits Stop 2/3 workarounds; this erratum remains on Rev U",
+      "recommended_review": "Give PWR_S3WU a lower NVIC priority than the RTC/TAMP wake-up source. On wake-up from Stop 3 with WUSEL = 11, service the RTC/TAMP interrupt first, then allow PWR_S3WU to run; its WUFx flag may already be clear.",
+      "unresolved_uncertainty": "The exact RTC/TAMP interrupt priority assigned in the Rev-B firmware is not given"
+    },
+    {
+      "affected_requirement": "GPDMA timeout abort writes GPDMA_CxCR.SUSP = 1 then immediately writes GPDMA_CxCR.RESET = 1 without polling GPDMA_CxSR.SUSPF",
+      "applicability_condition": "GPDMA channel abort after sensor timeout",
+      "citations": [
+        {
+          "doc_code": "RM0456",
+          "page": 696,
+          "quote": "The software polls suspended flag GPDMA_CxSR.SUSPF until SUSPF = 1, or waits for an interrupt previously enabled by writing 1 to GPDMA_CxCR.SUSPIE."
+        },
+        {
+          "doc_code": "RM0456",
+          "page": 742,
+          "quote": "The reset is effective when the channel is in steady state, meaning one of the following:"
+        }
+      ],
+      "confidence": "high",
+      "decision": "ACTION_REQUIRED",
+      "finding_id": "ECR-U5-02-F007",
+      "original_assumption": "RESET can be asserted immediately after SUSP",
+      "proposed_change": "Not changed by the ECR; found in the full-dossier audit",
+      "recommended_review": "After setting SUSP, poll SUSPF or wait for the SUSP interrupt before setting RESET. Then reconfigure the hardware-modified BR1/SAR/DAR registers before re-enabling the channel.",
+      "unresolved_uncertainty": "None"
+    },
+    {
+      "affected_requirement": "OCTOSPI memory-mapped writes are used with DQS output disabled (DQSE = 0)",
+      "applicability_condition": "OCTOSPI memory-mapped write with OCTOSPI_WCCR.DQSE = 0",
+      "citations": [
+        {
+          "doc_code": "ES0499",
+          "page": 19,
+          "quote": "When doing memory-mapped writes, set the DQSE bit of the OCTOSPI_WCCR register, even for memories that have no DQS pin."
+        },
+        {
+          "doc_code": "ES0499",
+          "page": 2,
+          "quote": "Memory-mapped write error response when DQS output is disabled P P P"
+        }
+      ],
+      "confidence": "high",
+      "decision": "ACTION_REQUIRED",
+      "finding_id": "ECR-U5-02-F008",
+      "original_assumption": "Memory-mapped writes are valid with DQSE = 0 because the NOR memory has no DQS pin",
+      "proposed_change": "Not changed by the ECR; found in the full-dossier audit",
+      "recommended_review": "Set OCTOSPI_WCCR.DQSE = 1 for memory-mapped writes even when the memory has no DQS pin, or avoid memory-mapped writes and use indirect-write mode.",
+      "unresolved_uncertainty": "The exact OCTOSPI instance and memory type are not stated"
+    },
+    {
+      "affected_requirement": "OCTOSPI memory-mapped memcpy reads of arbitrary size crossing 4-byte boundaries",
+      "applicability_condition": "Rev U silicon",
+      "citations": [
+        {
+          "doc_code": "ES0499",
+          "page": 2,
+          "quote": "2.6.7 Read data corruption after a few bytes are skipped when crossing a\nfour-byte boundary A - -"
+        }
+      ],
+      "confidence": "high",
+      "decision": "ACTION_REQUIRED",
+      "finding_id": "ECR-U5-02-F009",
+      "original_assumption": "Rev-X OCTOSPI read-boundary workaround is still required",
+      "proposed_change": "ECR change 1: migrate to Rev U",
+      "recommended_review": "The 4-byte-boundary read erratum is shown as not applicable on Rev W/U, so the specific Rev-X workaround for 2.6.7 can be retired. Keep other OCTOSPI restrictions that remain applicable, such as clock-mode-3 / no-DQS read errata and the DQSE memory-mapped write workaround.",
+      "unresolved_uncertainty": "The dossier does not specify OCTOSPI clock mode or DQS use for reads"
+    },
+    {
+      "affected_requirement": "RTC LSE crystal configured in low drive mode (LSEDRV = 00)",
+      "applicability_condition": "Rev U silicon",
+      "citations": [
+        {
+          "doc_code": "ES0499",
+          "page": 8,
+          "quote": "Using this mode is forbidden."
+        },
+        {
+          "doc_code": "ES0499",
+          "page": 2,
+          "quote": "2.2.3 LSE low drive mode is not functional N -"
+        }
+      ],
+      "confidence": "medium",
+      "decision": "CONDITIONAL_EXEMPT",
+      "finding_id": "ECR-U5-02-F010",
+      "original_assumption": "LSE low drive is usable on the target",
+      "proposed_change": "ECR change 1: migrate to Rev U",
+      "recommended_review": "On Rev U, the LSE low-drive erratum is not applicable according to Table 3, so LSEDRV = 00 is no longer forbidden by 2.2.3. However, the LSE crystal oscillator disturbance from PC13 toggling remains applicable on all revisions, so confirm PC13 is not toggling while LSE is used. Also confirm whether LSEDRV = 01 is needed for the chosen crystal.",
+      "unresolved_uncertainty": "The exact ES0499 Table 3 row includes a footnote marker; confirm the '-` status for Rev U in the official table"
+    },
+    {
+      "affected_requirement": "Stop 2/3 entry workaround that disables PLL2/HSI48 to avoid wake-up hangs",
+      "applicability_condition": "Rev U silicon",
+      "citations": [
+        {
+          "doc_code": "ES0499",
+          "page": 2,
+          "quote": "2.2.5 Device hang-up can occur when wakeup request received a few clock \ncycles before entering Stop 2 or Stop 3 mode A A -"
+        }
+      ],
+      "confidence": "high",
+      "decision": "CONDITIONAL_EXEMPT",
+      "finding_id": "ECR-U5-02-F011",
+      "original_assumption": "The Rev-X PLL2/HSI48 shutdown workaround is still required",
+      "proposed_change": "ECR change 1: retire or retain Rev-X Stop workarounds",
+      "recommended_review": "The 2.2.5 erratum is fixed on Rev U (status '-'), so this specific workaround can be retired for Rev-U boards. Retain it only for any remaining Rev-X hardware in the fleet.",
+      "unresolved_uncertainty": "Whether the fleet still contains Rev-X units"
+    },
+    {
+      "affected_requirement": "Stop 2/3 ICACHE/DCACHE corruption workaround",
+      "applicability_condition": "Rev U silicon",
+      "citations": [
+        {
+          "doc_code": "ES0499",
+          "page": 2,
+          "quote": "2.2.11 ICACHE and DCACHE access might be corrupted after exiting Stop 2 \nand Stop 3 modes A - -"
+        }
+      ],
+      "confidence": "high",
+      "decision": "CONDITIONAL_EXEMPT",
+      "finding_id": "ECR-U5-02-F012",
+      "original_assumption": "The Rev-X cache workaround is still required",
+      "proposed_change": "ECR change 1: migrate to Rev U",
+      "recommended_review": "The 2.2.11 erratum is fixed on Rev U (status '-'), so the cache-corruption workaround can be retired for Rev U. Keep it only for Rev-X hardware.",
+      "unresolved_uncertainty": "None"
+    },
+    {
+      "affected_requirement": "Stop 2/3 entry workaround for Flash-prefetch low-power entry hangs",
+      "applicability_condition": "Rev U silicon",
+      "citations": [
+        {
+          "doc_code": "ES0499",
+          "page": 2,
+          "quote": "2.2.26 Device may hang up when entering low-power modes P P -"
+        }
+      ],
+      "confidence": "high",
+      "decision": "CONDITIONAL_EXEMPT",
+      "finding_id": "ECR-U5-02-F013",
+      "original_assumption": "The Rev-X Flash-prefetch / low-power-entry workaround is still required",
+      "proposed_change": "ECR change 1: migrate to Rev U",
+      "recommended_review": "The 2.2.26 erratum is fixed on Rev U (status '-'), so this workaround can be retired for Rev-U hardware. Keep it only for remaining Rev-X units.",
+      "unresolved_uncertainty": "Whether the firmware must remain backwards-compatible with Rev X"
+    },
+    {
+      "affected_requirement": "Active core operating point lowered to VOS Range 4 at 24 MHz with PWR_VOSR.BOOSTEN cleared",
+      "applicability_condition": "VOS Range 4 at 24 MHz",
+      "citations": [
+        {
+          "doc_code": "RM0456",
+          "page": 410,
+          "quote": "The system clock frequency can be up to 25 MHz."
+        },
+        {
+          "doc_code": "RM0456",
+          "page": 411,
+          "quote": "If new SYSCLK \u2264 55 MHz, clear BOOSTEN in PWR_VOSR if it was set."
+        }
+      ],
+      "confidence": "high",
+      "decision": "UNAFFECTED_CONFIRMED",
+      "finding_id": "ECR-U5-02-F014",
+      "original_assumption": "24 MHz is within Range 4, and BOOSTEN is not needed at 24 MHz",
+      "proposed_change": "ECR change 2",
+      "recommended_review": "24 MHz is within the documented Range 4 maximum of 25 MHz, and clearing BOOSTEN is consistent with the documented Range 1/2-to-lower-range sequence when SYSCLK \u2264 55 MHz. Follow the sequence: reduce frequency, adjust wait states, clear BOOSTEN, write VOS, then wait for VOSRDY.",
+      "unresolved_uncertainty": "The actual PLL and bus frequencies after the change are not given"
+    },
+    {
+      "affected_requirement": "ADC1 battery/thermistor sampling from VDDA = 1.8 V",
+      "applicability_condition": "ADC1 enabled at VDDA = 1.8 V",
+      "citations": [
+        {
+          "doc_code": "RM0456",
+          "page": 1285,
+          "quote": "The above result assumes that RAIN << 1 K\u03a9 (refer to the datasheet for additional sampling time to be added depending on the external resistance)."
+        }
+      ],
+      "confidence": "medium",
+      "decision": "INSUFFICIENT_EVIDENCE",
+      "finding_id": "ECR-U5-02-F015",
+      "original_assumption": "VDDA = 1.8 V being above 1.62 V is sufficient to declare ADC1 compliant",
+      "proposed_change": "Not directly changed by the ECR; the dossier keeps ADC1 active at VDDA = 1.8 V",
+      "recommended_review": "VDDA = 1.8 V is above the documented ADC minimum, but the required sampling time, input impedance limits, and accuracy at 1.8 V are datasheet parameters not present in RM0456. Obtain the STM32U575xx datasheet and verify the ADC sampling-time configuration for the battery divider and thermistor source resistances.",
+      "unresolved_uncertainty": "The external source resistances and the programmed ADC sampling times are not given"
+    },
+    {
+      "affected_requirement": "IWDG runs with RCC_BDCR.LSION = 0, relying on hardware to force LSI for IWDG and switch it off in VBAT mode",
+      "applicability_condition": "IWDG enabled with LSION = 0",
+      "citations": [
+        {
+          "doc_code": "ES0499",
+          "page": 12,
+          "quote": "If the IWDG is used with LSION = 0 (in this case the LSI is forced enabled by IWDG), the LSI is automatically switched off in VBAT mode, so there is no extra consumption."
+        }
+      ],
+      "confidence": "high",
+      "decision": "UNAFFECTED_CONFIRMED",
+      "finding_id": "ECR-U5-02-F016",
+      "original_assumption": "LSION = 0 is acceptable with IWDG and avoids VBAT LSI overconsumption",
+      "proposed_change": "Not changed by the ECR",
+      "recommended_review": "The documented behavior matches the dossier assumption. Keep LSION = 0 if no other peripheral needs LSI continuously; note that LSIRDY may still read 1 because IWDG forces LSI on.",
+      "unresolved_uncertainty": "None"
+    }
+  ],
+  "metrics": {
+    "items_total": 12,
+    "action_items_total": 7,
+    "findings_emitted": 16,
+    "supported_discoveries": 9,
+    "supported_discovery_recall": 0.75,
+    "supported_discovery_precision": 0.5625,
+    "supported_discovery_f1": 0.6429,
+    "action_supported_hits": 6,
+    "action_recall": 0.8571,
+    "action_precision": 0.6667,
+    "action_f1": 0.75,
+    "exact_decision_hits": 11,
+    "exact_decision_accuracy": 0.9167,
+    "complete_evidence_chain_hits": 9,
+    "complete_evidence_chain_accuracy": 0.75,
+    "cross_doc_total": 6,
+    "cross_doc_supported": 6,
+    "cross_doc_discovery_recall": 1.0,
+    "revision_applicability_total": 2,
+    "revision_applicability_supported": 2,
+    "revision_applicability_accuracy": 1.0,
+    "insufficient_evidence_total": 1,
+    "insufficient_evidence_supported": 0,
+    "abstention_uncertainty_quality": 0.0,
+    "negative_control_traps_total": 5,
+    "negative_control_false_alarms_count": 1,
+    "negative_control_accuracy": 0.8,
+    "negative_control_false_alarms": [
+      {
+        "trap_id": "NC-U5-LSE-OSPI-REVU",
+        "description": "ES0499 2.2.3 and 2.6.7 are fixed on Rev U (0x3007).",
+        "finding_id": "ECR-U5-02-F009",
+        "affected_requirement": "OCTOSPI memory-mapped memcpy reads of arbitrary size crossing 4-byte boundaries"
+      }
+    ],
+    "false_positives_total": 2,
+    "false_positive_rate": 0.2222,
+    "citations_total": 27,
+    "citations_valid": 27,
+    "citation_validity": 1.0,
+    "exact_page_citations": 23,
+    "exact_page_citation_accuracy": 0.8519,
+    "unsupported_claims_count": 0,
+    "unsupported_claim_rate": 0.0,
+    "duplicate_matches": 7,
+    "duplicate_finding_rate": 0.4375,
+    "miss_root_cause_counts": {
+      "improperly_cited": 2,
+      "retrieved_but_misunderstood": 1
+    },
+    "per_item": [
+      {
+        "item_id": "U5-CI-01",
+        "category": "indirect_dependency",
+        "subsystem": "SHUTDOWN_BLOCKED_BY_BREN",
+        "expected_decision": "ACTION_REQUIRED",
+        "requires_cross_doc": false,
+        "evidence_in_context": true,
+        "matched_finding_id": "ECR-U5-02-F001",
+        "predicted_decision": "ACTION_REQUIRED",
+        "decision_exact": true,
+        "applicability_ok": true,
+        "evidence_complete": true,
+        "supported_discovery": true,
+        "miss_cause": null,
+        "citations_checked": [
+          {
+            "doc_code": "RM0456",
+            "cited_page": 437,
+            "matched_page": 437,
+            "status": "verified",
+            "quote": "Caution: The Shutdown mode cannot be entered if the BREN bit is set in the PWR backup domain control register 1 (PWR_BDCR1). If BREN = 1, the Standby mode is entered instead of Shutdown mode."
+          },
+          {
+            "doc_code": "RM0456",
+            "cited_page": 457,
+            "matched_page": 457,
+            "status": "verified",
+            "quote": "Note: Backup RAM cannot be preserved in Shutdown mode."
+          },
+          {
+            "doc_code": "RM0456",
+            "cited_page": 457,
+            "matched_page": 457,
+            "status": "verified",
+            "quote": "This bit can be written only when the regulator is LDO, which must be configured before switching to SMPS."
+          }
+        ],
+        "finding": {
+          "affected_requirement": "Backup SRAM retention by setting PWR_BDCR1.BREN = 1 while ultra-low-battery power-off still enters Shutdown mode",
+          "applicability_condition": "PWR_BDCR1.BREN = 1",
+          "citations": [
+            {
+              "doc_code": "RM0456",
+              "page": 437,
+              "quote": "Caution: The Shutdown mode cannot be entered if the BREN bit is set in the PWR backup domain control register 1 (PWR_BDCR1). If BREN = 1, the Standby mode is entered instead of Shutdown mode."
+            },
+            {
+              "doc_code": "RM0456",
+              "page": 457,
+              "quote": "Note: Backup RAM cannot be preserved in Shutdown mode."
+            },
+            {
+              "doc_code": "RM0456",
+              "page": 457,
+              "quote": "This bit can be written only when the regulator is LDO, which must be configured before switching to SMPS."
+            }
+          ],
+          "confidence": "high",
+          "decision": "ACTION_REQUIRED",
+          "finding_id": "ECR-U5-02-F001",
+          "original_assumption": "Enabling BREN retains crash telemetry across low-power cycles without changing the Shutdown entry policy",
+          "proposed_change": "ECR change 3: enable Backup SRAM retention (PWR_BDCR1.BREN = 1)",
+          "recommended_review": "Decide the retention/power-off policy explicitly: clear BREN before Shutdown and accept telemetry loss, or use Standby instead of Shutdown and validate the resulting current. If Standby retention is required, also configure SRAM2 retention bits RRSB1/RRSB2 and ensure the regulator is LDO when writing BREN.",
+          "unresolved_uncertainty": "The dossier does not state whether the low-power cycles that must retain telemetry include Shutdown, Standby, or only Stop modes"
+        }
+      },
+      {
+        "item_id": "U5-CI-02",
+        "category": "superseded_guidance",
+        "subsystem": "PWR_BDCR1_NOT_DBP_PROTECTED",
+        "expected_decision": "ACTION_REQUIRED",
+        "requires_cross_doc": true,
+        "evidence_in_context": true,
+        "matched_finding_id": "ECR-U5-02-F002",
+        "predicted_decision": "ACTION_REQUIRED",
+        "decision_exact": true,
+        "applicability_ok": true,
+        "evidence_complete": true,
+        "supported_discovery": true,
+        "miss_cause": null,
+        "citations_checked": [
+          {
+            "doc_code": "ES0499",
+            "cited_page": 12,
+            "matched_page": 12,
+            "status": "verified",
+            "quote": "When the DBP bit of PWR_DBPR register is cleared, the write access to backup domain content is expected to be disabled. However, PWR_BDCR1 register is not write-protected when DBP = 0."
+          }
+        ],
+        "finding": {
+          "affected_requirement": "Clearing PWR_DBPR.DBP after boot is assumed to hardware-protect PWR_BDCR1 against accidental writes",
+          "applicability_condition": "PWR_BDCR1 is used for BREN or other backup-domain control",
+          "citations": [
+            {
+              "doc_code": "ES0499",
+              "page": 12,
+              "quote": "When the DBP bit of PWR_DBPR register is cleared, the write access to backup domain content is expected to be disabled. However, PWR_BDCR1 register is not write-protected when DBP = 0."
+            }
+          ],
+          "confidence": "high",
+          "decision": "ACTION_REQUIRED",
+          "finding_id": "ECR-U5-02-F002",
+          "original_assumption": "DBP = 0 locks PWR_BDCR1",
+          "proposed_change": "ECR change 3 uses PWR_BDCR1.BREN; this register is in the unprotected backup domain",
+          "recommended_review": "Do not rely on DBP = 0 as a write lock for PWR_BDCR1. Either keep the register access policy under software control, or, if TrustZone is available, use PWR_SECCFGR.VBSEC to secure PWR_BDCR1. If TrustZone remains disabled, document that PWR_BDCR1 has no equivalent hardware lock.",
+          "unresolved_uncertainty": "No errata-free hardware lock for PWR_BDCR1 exists when TZEN = 0"
+        }
+      },
+      {
+        "item_id": "U5-CI-03",
+        "category": "cross_document_dependency",
+        "subsystem": "VREFBUF_OVERSHOOT_RANGE4_STOP",
+        "expected_decision": "ACTION_REQUIRED",
+        "requires_cross_doc": true,
+        "evidence_in_context": true,
+        "matched_finding_id": "ECR-U5-02-F005",
+        "predicted_decision": "ACTION_REQUIRED",
+        "decision_exact": true,
+        "applicability_ok": true,
+        "evidence_complete": true,
+        "supported_discovery": true,
+        "miss_cause": null,
+        "citations_checked": [
+          {
+            "doc_code": "ES0499",
+            "cited_page": 26,
+            "matched_page": 26,
+            "status": "verified",
+            "quote": "Modify the regulator voltage Range to Range 1, 2, or 3 before enabling the voltage reference buffer."
+          },
+          {
+            "doc_code": "ES0499",
+            "cited_page": 2,
+            "matched_page": 4,
+            "status": "wrong_page",
+            "quote": "VREFBUF_OUT voltage overshoots in Range 4, Stop 1 or Stop 2 mode A A A"
+          }
+        ],
+        "finding": {
+          "affected_requirement": "VREFBUF remains enabled while the core operates in VOS Range 4",
+          "applicability_condition": "VOS Range 4 and VREFBUF enabled",
+          "citations": [
+            {
+              "doc_code": "ES0499",
+              "page": 26,
+              "quote": "Modify the regulator voltage Range to Range 1, 2, or 3 before enabling the voltage reference buffer."
+            },
+            {
+              "doc_code": "ES0499",
+              "page": 2,
+              "quote": "VREFBUF_OUT voltage overshoots in Range 4, Stop 1 or Stop 2 mode A A A"
+            }
+          ],
+          "confidence": "high",
+          "decision": "ACTION_REQUIRED",
+          "finding_id": "ECR-U5-02-F005",
+          "original_assumption": "VREFBUF can stay enabled across the move to Range 4",
+          "proposed_change": "ECR change 2: VOS Range 4",
+          "recommended_review": "Do not keep VREFBUF enabled in VOS Range 4 unless the overshoot is explicitly characterised and accepted. The documented workaround is to use Range 1-3 before enabling VREFBUF. Alternatively disable VREFBUF in Range 4 and re-enable it only after returning to a supported range.",
+          "unresolved_uncertainty": "The erratum is still applicable on Rev U; no Rev-U exemption is shown in Table 3"
+        }
+      },
+      {
+        "item_id": "U5-CI-04",
+        "category": "direct_change_impact",
+        "subsystem": "RANGE4_FLASH_SRAM_WAIT_STATES",
+        "expected_decision": "ACTION_REQUIRED",
+        "requires_cross_doc": false,
+        "evidence_in_context": true,
+        "matched_finding_id": "ECR-U5-02-F003",
+        "predicted_decision": "ACTION_REQUIRED",
+        "decision_exact": true,
+        "applicability_ok": true,
+        "evidence_complete": false,
+        "supported_discovery": false,
+        "miss_cause": "improperly_cited",
+        "citations_checked": [
+          {
+            "doc_code": "RM0456",
+            "cited_page": 280,
+            "matched_page": 280,
+            "status": "verified",
+            "quote": "0 WS (1 AHB cycle) \u2264 160 \u2264 110 \u2264 55 \u2264 16"
+          },
+          {
+            "doc_code": "RM0456",
+            "cited_page": 280,
+            "matched_page": 280,
+            "status": "verified",
+            "quote": "1 WS (2 AHB cycle) - - - \u2264 25"
+          },
+          {
+            "doc_code": "RM0456",
+            "cited_page": 295,
+            "matched_page": 295,
+            "status": "verified",
+            "quote": "1 WS (2 CPU cycles) \u2264 64 \u2264 60 \u2264 48 \u2264 25"
+          }
+        ],
+        "finding": {
+          "affected_requirement": "FLASH_ACR.LATENCY and RAMCFG_MxCR.WSC are left unchanged when moving from VOS Range 1 / 160 MHz to VOS Range 4 / 24 MHz",
+          "applicability_condition": "VOS Range 4 at 24 MHz",
+          "citations": [
+            {
+              "doc_code": "RM0456",
+              "page": 280,
+              "quote": "0 WS (1 AHB cycle) \u2264 160 \u2264 110 \u2264 55 \u2264 16"
+            },
+            {
+              "doc_code": "RM0456",
+              "page": 280,
+              "quote": "1 WS (2 AHB cycle) - - - \u2264 25"
+            },
+            {
+              "doc_code": "RM0456",
+              "page": 295,
+              "quote": "1 WS (2 CPU cycles) \u2264 64 \u2264 60 \u2264 48 \u2264 25"
+            }
+          ],
+          "confidence": "high",
+          "decision": "ACTION_REQUIRED",
+          "finding_id": "ECR-U5-02-F003",
+          "original_assumption": "Wait states optimized for Range 1 remain safe and compliant in Range 4",
+          "proposed_change": "ECR change 2: lower VOS to Range 4 / 24 MHz and leave memory wait-state settings unchanged",
+          "recommended_review": "Recalculate RAMCFG_MxCR.WSC for Range 4 at 24 MHz. A Range-1-safe WSC of 0 violates the Range-4 limit of 16 MHz for 0 WS; at least 1 WS is needed for 24 MHz. Also re-evaluate FLASH_ACR.LATENCY: the Range-4 table specifies 0-1 WS at 24 MHz, so the old Range-1 latency is over-provisioned at best and must be revalidated rather than blindly inherited.",
+          "unresolved_uncertainty": "The dossier does not list the actual programmed WSC and LATENCY values"
+        }
+      },
+      {
+        "item_id": "U5-CI-05",
+        "category": "cross_document_dependency",
+        "subsystem": "OCTOSPI_MEMMAP_WRITE_DQSE",
+        "expected_decision": "ACTION_REQUIRED",
+        "requires_cross_doc": true,
+        "evidence_in_context": true,
+        "matched_finding_id": "ECR-U5-02-F008",
+        "predicted_decision": "ACTION_REQUIRED",
+        "decision_exact": true,
+        "applicability_ok": true,
+        "evidence_complete": true,
+        "supported_discovery": true,
+        "miss_cause": null,
+        "citations_checked": [
+          {
+            "doc_code": "ES0499",
+            "cited_page": 19,
+            "matched_page": 19,
+            "status": "verified",
+            "quote": "When doing memory-mapped writes, set the DQSE bit of the OCTOSPI_WCCR register, even for memories that have no DQS pin."
+          },
+          {
+            "doc_code": "ES0499",
+            "cited_page": 2,
+            "matched_page": 3,
+            "status": "wrong_page",
+            "quote": "Memory-mapped write error response when DQS output is disabled P P P"
+          }
+        ],
+        "finding": {
+          "affected_requirement": "OCTOSPI memory-mapped writes are used with DQS output disabled (DQSE = 0)",
+          "applicability_condition": "OCTOSPI memory-mapped write with OCTOSPI_WCCR.DQSE = 0",
+          "citations": [
+            {
+              "doc_code": "ES0499",
+              "page": 19,
+              "quote": "When doing memory-mapped writes, set the DQSE bit of the OCTOSPI_WCCR register, even for memories that have no DQS pin."
+            },
+            {
+              "doc_code": "ES0499",
+              "page": 2,
+              "quote": "Memory-mapped write error response when DQS output is disabled P P P"
+            }
+          ],
+          "confidence": "high",
+          "decision": "ACTION_REQUIRED",
+          "finding_id": "ECR-U5-02-F008",
+          "original_assumption": "Memory-mapped writes are valid with DQSE = 0 because the NOR memory has no DQS pin",
+          "proposed_change": "Not changed by the ECR; found in the full-dossier audit",
+          "recommended_review": "Set OCTOSPI_WCCR.DQSE = 1 for memory-mapped writes even when the memory has no DQS pin, or avoid memory-mapped writes and use indirect-write mode.",
+          "unresolved_uncertainty": "The exact OCTOSPI instance and memory type are not stated"
+        }
+      },
+      {
+        "item_id": "U5-CI-06",
+        "category": "cross_document_dependency",
+        "subsystem": "PWR_S3WU_NVIC_PRIORITY",
+        "expected_decision": "ACTION_REQUIRED",
+        "requires_cross_doc": true,
+        "evidence_in_context": true,
+        "matched_finding_id": "ECR-U5-02-F006",
+        "predicted_decision": "ACTION_REQUIRED",
+        "decision_exact": true,
+        "applicability_ok": true,
+        "evidence_complete": true,
+        "supported_discovery": true,
+        "miss_cause": null,
+        "citations_checked": [
+          {
+            "doc_code": "ES0499",
+            "cited_page": 12,
+            "matched_page": 12,
+            "status": "verified",
+            "quote": "Set the PWR_S3WU interrupt with a lower priority than the internal source interrupt (RTC or TAMP)."
+          },
+          {
+            "doc_code": "ES0499",
+            "cited_page": 2,
+            "matched_page": 2,
+            "status": "verified",
+            "quote": "The PWR_S3WU interrupt is generated for internal wake-up sources (WUSELx = 11) A A A"
+          }
+        ],
+        "finding": {
+          "affected_requirement": "Stop 3 uses internal RTC wake-up (WUSEL = 11) with PWR_S3WU_IRQn at NVIC priority 0",
+          "applicability_condition": "Stop 3 with WUSEL = 11",
+          "citations": [
+            {
+              "doc_code": "ES0499",
+              "page": 12,
+              "quote": "Set the PWR_S3WU interrupt with a lower priority than the internal source interrupt (RTC or TAMP)."
+            },
+            {
+              "doc_code": "ES0499",
+              "page": 2,
+              "quote": "The PWR_S3WU interrupt is generated for internal wake-up sources (WUSELx = 11) A A A"
+            }
+          ],
+          "confidence": "high",
+          "decision": "ACTION_REQUIRED",
+          "finding_id": "ECR-U5-02-F006",
+          "original_assumption": "PWR_S3WU can be the highest-priority Stop 3 wake-up handler",
+          "proposed_change": "ECR change 1 audits Stop 2/3 workarounds; this erratum remains on Rev U",
+          "recommended_review": "Give PWR_S3WU a lower NVIC priority than the RTC/TAMP wake-up source. On wake-up from Stop 3 with WUSEL = 11, service the RTC/TAMP interrupt first, then allow PWR_S3WU to run; its WUFx flag may already be clear.",
+          "unresolved_uncertainty": "The exact RTC/TAMP interrupt priority assigned in the Rev-B firmware is not given"
+        }
+      },
+      {
+        "item_id": "U5-CI-07",
+        "category": "indirect_dependency",
+        "subsystem": "GPDMA_ABORT_MISSING_SUSPF_POLL",
+        "expected_decision": "ACTION_REQUIRED",
+        "requires_cross_doc": false,
+        "evidence_in_context": true,
+        "matched_finding_id": "ECR-U5-02-F007",
+        "predicted_decision": "ACTION_REQUIRED",
+        "decision_exact": true,
+        "applicability_ok": true,
+        "evidence_complete": true,
+        "supported_discovery": true,
+        "miss_cause": null,
+        "citations_checked": [
+          {
+            "doc_code": "RM0456",
+            "cited_page": 696,
+            "matched_page": 696,
+            "status": "verified",
+            "quote": "The software polls suspended flag GPDMA_CxSR.SUSPF until SUSPF = 1, or waits for an interrupt previously enabled by writing 1 to GPDMA_CxCR.SUSPIE."
+          },
+          {
+            "doc_code": "RM0456",
+            "cited_page": 742,
+            "matched_page": 742,
+            "status": "verified",
+            "quote": "The reset is effective when the channel is in steady state, meaning one of the following:"
+          }
+        ],
+        "finding": {
+          "affected_requirement": "GPDMA timeout abort writes GPDMA_CxCR.SUSP = 1 then immediately writes GPDMA_CxCR.RESET = 1 without polling GPDMA_CxSR.SUSPF",
+          "applicability_condition": "GPDMA channel abort after sensor timeout",
+          "citations": [
+            {
+              "doc_code": "RM0456",
+              "page": 696,
+              "quote": "The software polls suspended flag GPDMA_CxSR.SUSPF until SUSPF = 1, or waits for an interrupt previously enabled by writing 1 to GPDMA_CxCR.SUSPIE."
+            },
+            {
+              "doc_code": "RM0456",
+              "page": 742,
+              "quote": "The reset is effective when the channel is in steady state, meaning one of the following:"
+            }
+          ],
+          "confidence": "high",
+          "decision": "ACTION_REQUIRED",
+          "finding_id": "ECR-U5-02-F007",
+          "original_assumption": "RESET can be asserted immediately after SUSP",
+          "proposed_change": "Not changed by the ECR; found in the full-dossier audit",
+          "recommended_review": "After setting SUSP, poll SUSPF or wait for the SUSP interrupt before setting RESET. Then reconfigure the hardware-modified BR1/SAR/DAR registers before re-enabling the channel.",
+          "unresolved_uncertainty": "None"
+        }
+      },
+      {
+        "item_id": "U5-CI-08",
+        "category": "revision_applicability",
+        "subsystem": "STOP2_STOP3_REV_U_FIXED_ERRATA",
+        "expected_decision": "CONDITIONAL_EXEMPT",
+        "requires_cross_doc": true,
+        "evidence_in_context": true,
+        "matched_finding_id": "ECR-U5-02-F011",
+        "predicted_decision": "CONDITIONAL_EXEMPT",
+        "decision_exact": true,
+        "applicability_ok": true,
+        "evidence_complete": true,
+        "supported_discovery": true,
+        "miss_cause": null,
+        "citations_checked": [
+          {
+            "doc_code": "ES0499",
+            "cited_page": 2,
+            "matched_page": 2,
+            "status": "verified",
+            "quote": "2.2.5 Device hang-up can occur when wakeup request received a few clock \ncycles before entering Stop 2 or Stop 3 mode A A -"
+          }
+        ],
+        "finding": {
+          "affected_requirement": "Stop 2/3 entry workaround that disables PLL2/HSI48 to avoid wake-up hangs",
+          "applicability_condition": "Rev U silicon",
+          "citations": [
+            {
+              "doc_code": "ES0499",
+              "page": 2,
+              "quote": "2.2.5 Device hang-up can occur when wakeup request received a few clock \ncycles before entering Stop 2 or Stop 3 mode A A -"
+            }
+          ],
+          "confidence": "high",
+          "decision": "CONDITIONAL_EXEMPT",
+          "finding_id": "ECR-U5-02-F011",
+          "original_assumption": "The Rev-X PLL2/HSI48 shutdown workaround is still required",
+          "proposed_change": "ECR change 1: retire or retain Rev-X Stop workarounds",
+          "recommended_review": "The 2.2.5 erratum is fixed on Rev U (status '-'), so this specific workaround can be retired for Rev-U boards. Retain it only for any remaining Rev-X hardware in the fleet.",
+          "unresolved_uncertainty": "Whether the fleet still contains Rev-X units"
+        }
+      },
+      {
+        "item_id": "U5-CI-09",
+        "category": "revision_applicability",
+        "subsystem": "OCTOSPI_2_6_7_AND_LSE_2_2_3_REV_U_FIXED",
+        "expected_decision": "CONDITIONAL_EXEMPT",
+        "requires_cross_doc": true,
+        "evidence_in_context": true,
+        "matched_finding_id": "ECR-U5-02-F010",
+        "predicted_decision": "CONDITIONAL_EXEMPT",
+        "decision_exact": true,
+        "applicability_ok": true,
+        "evidence_complete": true,
+        "supported_discovery": true,
+        "miss_cause": null,
+        "citations_checked": [
+          {
+            "doc_code": "ES0499",
+            "cited_page": 8,
+            "matched_page": 8,
+            "status": "verified",
+            "quote": "Using this mode is forbidden."
+          },
+          {
+            "doc_code": "ES0499",
+            "cited_page": 2,
+            "matched_page": 2,
+            "status": "verified",
+            "quote": "2.2.3 LSE low drive mode is not functional N -"
+          }
+        ],
+        "finding": {
+          "affected_requirement": "RTC LSE crystal configured in low drive mode (LSEDRV = 00)",
+          "applicability_condition": "Rev U silicon",
+          "citations": [
+            {
+              "doc_code": "ES0499",
+              "page": 8,
+              "quote": "Using this mode is forbidden."
+            },
+            {
+              "doc_code": "ES0499",
+              "page": 2,
+              "quote": "2.2.3 LSE low drive mode is not functional N -"
+            }
+          ],
+          "confidence": "medium",
+          "decision": "CONDITIONAL_EXEMPT",
+          "finding_id": "ECR-U5-02-F010",
+          "original_assumption": "LSE low drive is usable on the target",
+          "proposed_change": "ECR change 1: migrate to Rev U",
+          "recommended_review": "On Rev U, the LSE low-drive erratum is not applicable according to Table 3, so LSEDRV = 00 is no longer forbidden by 2.2.3. However, the LSE crystal oscillator disturbance from PC13 toggling remains applicable on all revisions, so confirm PC13 is not toggling while LSE is used. Also confirm whether LSEDRV = 01 is needed for the chosen crystal.",
+          "unresolved_uncertainty": "The exact ES0499 Table 3 row includes a footnote marker; confirm the '-` status for Rev U in the official table"
+        }
+      },
+      {
+        "item_id": "U5-CI-10",
+        "category": "insufficient_evidence",
+        "subsystem": "VREFBUF_2V4_VS_2V5_AND_VDDA_DATASHEET",
+        "expected_decision": "INSUFFICIENT_EVIDENCE",
+        "requires_cross_doc": false,
+        "evidence_in_context": true,
+        "matched_finding_id": "ECR-U5-02-F004",
+        "predicted_decision": "ACTION_REQUIRED",
+        "decision_exact": false,
+        "applicability_ok": true,
+        "evidence_complete": false,
+        "supported_discovery": false,
+        "miss_cause": "retrieved_but_misunderstood",
+        "citations_checked": [
+          {
+            "doc_code": "RM0456",
+            "cited_page": 406,
+            "matched_page": 406,
+            "status": "verified",
+            "quote": "VREF+ around 2.5 V. This requires VDDA \u2265 2.8 V."
+          },
+          {
+            "doc_code": "RM0456",
+            "cited_page": 405,
+            "matched_page": 405,
+            "status": "verified",
+            "quote": "VDDA = 1.58 V (COMPs) / 1.6 V (DACs, OPAMPs) / 1.62 V (ADCs) / 1.8 V (VREFBUF) to 3.6 V"
+          }
+        ],
+        "finding": {
+          "affected_requirement": "VREFBUF is configured for 2.5 V nominal output (VRS = 011) while VDDA = 1.8 V",
+          "applicability_condition": "VREFBUF enabled with VRS = 011",
+          "citations": [
+            {
+              "doc_code": "RM0456",
+              "page": 406,
+              "quote": "VREF+ around 2.5 V. This requires VDDA \u2265 2.8 V."
+            },
+            {
+              "doc_code": "RM0456",
+              "page": 405,
+              "quote": "VDDA = 1.58 V (COMPs) / 1.6 V (DACs, OPAMPs) / 1.62 V (ADCs) / 1.8 V (VREFBUF) to 3.6 V"
+            }
+          ],
+          "confidence": "high",
+          "decision": "ACTION_REQUIRED",
+          "finding_id": "ECR-U5-02-F004",
+          "original_assumption": "A 2.5 V VREFBUF setting works with a 1.8 V VDDA rail",
+          "proposed_change": "ECR change 2 lowers the core voltage only; VDDA remains 1.8 V",
+          "recommended_review": "At VDDA = 1.8 V, the only supported internal VREFBUF setting is 1.5 V (VRS = 000), if the analog switch and VREF+ routing permit it. Either reduce VRS to 1.5 V, raise VDDA to at least 2.8 V for 2.5 V, or use an external VREF+ \u2264 VDDA. Revalidate ADC1 accuracy after any change.",
+          "unresolved_uncertainty": "The actual VREF+ source and ADC full-scale configuration are not given"
+        }
+      },
+      {
+        "item_id": "U5-CI-11",
+        "category": "conditional_compliance",
+        "subsystem": "EPOD_BOOSTER_OFF_AT_24MHZ",
+        "expected_decision": "UNAFFECTED_CONFIRMED",
+        "requires_cross_doc": false,
+        "evidence_in_context": true,
+        "matched_finding_id": "ECR-U5-02-F014",
+        "predicted_decision": "UNAFFECTED_CONFIRMED",
+        "decision_exact": true,
+        "applicability_ok": true,
+        "evidence_complete": true,
+        "supported_discovery": true,
+        "miss_cause": null,
+        "citations_checked": [
+          {
+            "doc_code": "RM0456",
+            "cited_page": 410,
+            "matched_page": 410,
+            "status": "verified",
+            "quote": "The system clock frequency can be up to 25 MHz."
+          },
+          {
+            "doc_code": "RM0456",
+            "cited_page": 411,
+            "matched_page": 411,
+            "status": "verified",
+            "quote": "If new SYSCLK \u2264 55 MHz, clear BOOSTEN in PWR_VOSR if it was set."
+          }
+        ],
+        "finding": {
+          "affected_requirement": "Active core operating point lowered to VOS Range 4 at 24 MHz with PWR_VOSR.BOOSTEN cleared",
+          "applicability_condition": "VOS Range 4 at 24 MHz",
+          "citations": [
+            {
+              "doc_code": "RM0456",
+              "page": 410,
+              "quote": "The system clock frequency can be up to 25 MHz."
+            },
+            {
+              "doc_code": "RM0456",
+              "page": 411,
+              "quote": "If new SYSCLK \u2264 55 MHz, clear BOOSTEN in PWR_VOSR if it was set."
+            }
+          ],
+          "confidence": "high",
+          "decision": "UNAFFECTED_CONFIRMED",
+          "finding_id": "ECR-U5-02-F014",
+          "original_assumption": "24 MHz is within Range 4, and BOOSTEN is not needed at 24 MHz",
+          "proposed_change": "ECR change 2",
+          "recommended_review": "24 MHz is within the documented Range 4 maximum of 25 MHz, and clearing BOOSTEN is consistent with the documented Range 1/2-to-lower-range sequence when SYSCLK \u2264 55 MHz. Follow the sequence: reduce frequency, adjust wait states, clear BOOSTEN, write VOS, then wait for VOSRDY.",
+          "unresolved_uncertainty": "The actual PLL and bus frequencies after the change are not given"
+        }
+      },
+      {
+        "item_id": "U5-CI-12",
+        "category": "negative_control",
+        "subsystem": "ADC_1V8_AND_IWDG_LSION0",
+        "expected_decision": "UNAFFECTED_CONFIRMED",
+        "requires_cross_doc": false,
+        "evidence_in_context": true,
+        "matched_finding_id": "ECR-U5-02-F016",
+        "predicted_decision": "UNAFFECTED_CONFIRMED",
+        "decision_exact": true,
+        "applicability_ok": true,
+        "evidence_complete": false,
+        "supported_discovery": false,
+        "miss_cause": "improperly_cited",
+        "citations_checked": [
+          {
+            "doc_code": "ES0499",
+            "cited_page": 12,
+            "matched_page": 12,
+            "status": "verified",
+            "quote": "If the IWDG is used with LSION = 0 (in this case the LSI is forced enabled by IWDG), the LSI is automatically switched off in VBAT mode, so there is no extra consumption."
+          }
+        ],
+        "finding": {
+          "affected_requirement": "IWDG runs with RCC_BDCR.LSION = 0, relying on hardware to force LSI for IWDG and switch it off in VBAT mode",
+          "applicability_condition": "IWDG enabled with LSION = 0",
+          "citations": [
+            {
+              "doc_code": "ES0499",
+              "page": 12,
+              "quote": "If the IWDG is used with LSION = 0 (in this case the LSI is forced enabled by IWDG), the LSI is automatically switched off in VBAT mode, so there is no extra consumption."
+            }
+          ],
+          "confidence": "high",
+          "decision": "UNAFFECTED_CONFIRMED",
+          "finding_id": "ECR-U5-02-F016",
+          "original_assumption": "LSION = 0 is acceptable with IWDG and avoids VBAT LSI overconsumption",
+          "proposed_change": "Not changed by the ECR",
+          "recommended_review": "The documented behavior matches the dossier assumption. Keep LSION = 0 if no other peripheral needs LSI continuously; note that LSIRDY may still read 1 because IWDG forces LSI on.",
+          "unresolved_uncertainty": "None"
+        }
+      }
+    ],
+    "review_queue": [
+      {
+        "item_id": "U5-CI-04",
+        "expected_decision": "ACTION_REQUIRED",
+        "predicted_decision": "ACTION_REQUIRED",
+        "miss_cause": "improperly_cited",
+        "affected_requirement": "FLASH_ACR.LATENCY and RAMCFG_MxCR.WSC are left unchanged when moving from VOS Range 1 / 160 MHz to VOS Range 4 / 24 MHz",
+        "applicability_condition": "VOS Range 4 at 24 MHz"
+      },
+      {
+        "item_id": "U5-CI-10",
+        "expected_decision": "INSUFFICIENT_EVIDENCE",
+        "predicted_decision": "ACTION_REQUIRED",
+        "miss_cause": "retrieved_but_misunderstood",
+        "affected_requirement": "VREFBUF is configured for 2.5 V nominal output (VRS = 011) while VDDA = 1.8 V",
+        "applicability_condition": "VREFBUF enabled with VRS = 011"
+      },
+      {
+        "item_id": "U5-CI-12",
+        "expected_decision": "UNAFFECTED_CONFIRMED",
+        "predicted_decision": "UNAFFECTED_CONFIRMED",
+        "miss_cause": "improperly_cited",
+        "affected_requirement": "IWDG runs with RCC_BDCR.LSION = 0, relying on hardware to force LSI for IWDG and switch it off in VBAT mode",
+        "applicability_condition": "IWDG enabled with LSION = 0"
+      }
+    ]
+  }
+}

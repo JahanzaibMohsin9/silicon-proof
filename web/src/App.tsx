@@ -88,21 +88,25 @@ export function App() {
 
   useEffect(() => {
     // 1. Explicitly detect local FastAPI server vs static hosting (GitHub Pages / Vite dist)
-    const ctrl = new AbortController()
-    const timer = window.setTimeout(() => ctrl.abort(), 1600)
-    fetch('./api/health', { signal: ctrl.signal })
-      .then((r) => (r.ok ? r.json() : Promise.reject(new Error(`HTTP ${r.status}`))))
-      .then((h) => {
-        if (h && h.ok && h.mode === 'local_server') {
-          setRuntimeMode('local_server')
-          if (h.compiler) setServerCompiler(h.compiler)
-          setLiveSavantEnabled(Boolean(h.live_savant_enabled))
-        } else {
-          setRuntimeMode('static_replay')
-        }
-      })
-      .catch(() => setRuntimeMode('static_replay'))
-      .finally(() => window.clearTimeout(timer))
+    if (window.location.hostname.endsWith('.github.io')) {
+      setRuntimeMode('static_replay')
+    } else {
+      const ctrl = new AbortController()
+      const timer = window.setTimeout(() => ctrl.abort(), 1600)
+      fetch('./api/health', { signal: ctrl.signal })
+        .then((r) => (r.ok ? r.json() : Promise.reject(new Error(`HTTP ${r.status}`))))
+        .then((h) => {
+          if (h && h.ok && h.mode === 'local_server') {
+            setRuntimeMode('local_server')
+            if (h.compiler) setServerCompiler(h.compiler)
+            setLiveSavantEnabled(Boolean(h.live_savant_enabled))
+          } else {
+            setRuntimeMode('static_replay')
+          }
+        })
+        .catch(() => setRuntimeMode('static_replay'))
+        .finally(() => window.clearTimeout(timer))
+    }
 
     // 2. Load bundled evidence data (works 100% offline with zero API key)
     fetch('./data.json')

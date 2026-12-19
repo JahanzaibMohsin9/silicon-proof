@@ -1,5 +1,7 @@
 # SiliconProof
 
+[**Open the interactive demo**](https://jahanzaibmohsin9.github.io/silicon-proof/) · [Judge walkthrough](JUDGES.md) · [Benchmark results](RESULTS.md)
+
 **One engineering change. Thousands of pages of silicon documentation. What else needs to change?**
 
 Microcontroller reference manuals span 1,700–3,650 pages plus separate datasheets, silicon errata sheets, application notes, and ARM CMSIS-SVD register blueprints. When a hardware team lowers a core regulator voltage, changes flash frequency, or swaps a package revision, critical constraints collide across unrelated chapters and separate PDFs.
@@ -20,7 +22,7 @@ Built for Subquadratic's [Contextmaxxing Competition](https://subq.ai/contextmax
 
 - **Why Retrieval & Truncated Windows Failed (`0 / 10` non-full baselines succeeded):**
   - `window_512k` (`558K` tok) filled on early `RM0456` chapters (`0 / 11` supported discoveries).
-  - Across **10 non-full V2-A & V2-B runs** (`bm25_64k`, `bm25_128k_expanded`, `bm25_128k_v2`, `section_aware_128k`, `section_aware_v2`, `hybrid_128k`, `domain_aware_errata_rag`, `iterative_agentic`, `iterative_agentic_v2`, `window_512k`), `9/10` found `ES0499 §2.6.1 p.19` (`DQSE=0` write fault), yet **0 / 10** linked **`DS13737 p.286` Table 140** showing that Voltage Range 4 simultaneously cuts maximum `OCTOSPI1` speed from `93/100 MHz` down to **`24 MHz`** (`< 40 MHz`).
+  - **Clarification for the demo film at 00:22** — None of the 10 baselines assembled the required evidence from both documents. [BM25 64K](results/change_impact/u5_multidoc_unstructured__bm25_64k.json) did cite the datasheet table on DS13737 p.286 but missed the erratum on ES0499 p.19. The other nine missed the required datasheet evidence. [See the run comparison](RESULTS.md).
 - **What `SubQ Savant 1.4 Full Context` Discovered & How It Was Independently Verified:**
   - `full` (`3.14M`), `full_consolidated` (`3.14M`), and `full_audited` (2-pass KV-cached `3.14M`) all united **3 independent official ST PDFs** (`ES0499 p.19` + `RM0456 p.1068/1098` + `DS13737 p.286/287`) verbatim.
   - **Independent Upstream Corroboration:** Public [`zephyrproject-rtos/zephyr/drivers/flash/flash_stm32_ospi.c`](https://github.com/zephyrproject-rtos/zephyr/blob/main/drivers/flash/flash_stm32_ospi.c#L1049-L1102) lines `1049–1102` explicitly configure `HAL_OSPI_OPTYPE_WRITE_CFG` with `DQSMode = HAL_OSPI_DQS_DISABLE` (`DQSE = 0`) right before `HAL_OSPI_MemoryMapped()` under `CONFIG_SOC_SERIES_STM32U5X` (with line `1462` warning memory-mapped writes are not guaranteed).
